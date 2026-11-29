@@ -48,4 +48,4 @@
 
 1. Instructor approves (or edits) the D2-2…D6-4 slide plans.
 2. Instructor runs decks 02–05 notebooks on Colab T4, pins versions, replaces placeholders.
-3. Open items carried from roadmap §14: company name, cloud-LLM key policy, NC assets in a paid course, VisA hosting, delivery channel.
+3. Open items carried from roadmap §14: company name, cloud-LLM key policy, NC assets in a paid course, VisA hosting. (Delivery channel closed 2026-11-30: GitHub Pages student site, see CLAUDE.md.)

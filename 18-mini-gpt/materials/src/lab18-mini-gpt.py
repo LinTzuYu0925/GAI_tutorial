@@ -37,10 +37,10 @@ if device == "cuda":
 SEED = 0
 torch.manual_seed(SEED)
 
-RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/day5-done/18-mini-gpt/materials/data"
+RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/main/18-mini-gpt/materials/data"
 def fetch(name):
     """下載課程資料到目前資料夾（已下載就不重抓）"""
-    local = os.environ.get("LAB_DATA_DIR")          # 只有講師本機測試會設定
+    local = os.environ.get("LAB_DATA_DIR") or ("data" if os.path.exists(os.path.join("data", name)) else None)  # 講師本機測試，或 zip／git 下載時筆記本旁的 data/；Colab 從網址下載
     if local:
         return os.path.join(local, name)
     path = os.path.join("data/download", name)

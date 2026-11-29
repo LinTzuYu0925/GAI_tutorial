@@ -36,9 +36,9 @@ print("torch", torch.__version__, "| transformers", transformers.__version__, "|
 device = "cuda" if torch.cuda.is_available() else "cpu"
 dtype = torch.float16 if device == "cuda" else torch.float32
 
-RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/day6-done/22-catalog-search/materials/data"
+RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/main/22-catalog-search/materials/data"
 def fetch_bytes(path):
-    local = os.environ.get("LAB_DATA_DIR")          # 只有講師本機測試會設定
+    local = os.environ.get("LAB_DATA_DIR") or ("data" if os.path.exists(os.path.join("data", path)) else None)  # 講師本機測試，或 zip／git 下載時筆記本旁的 data/；Colab 從網址下載
     if local:
         return open(os.path.join(local, path), "rb").read()
     return urllib.request.urlopen(f"{RAW}/{path}").read()

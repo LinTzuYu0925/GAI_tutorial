@@ -37,9 +37,9 @@ if device == "cuda":
 SEED = 0
 torch.manual_seed(SEED)
 
-RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/day5-done/20-qlora-sft/materials/data"
+RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/main/20-qlora-sft/materials/data"
 def load_jsonl(name):
-    local = os.environ.get("LAB_DATA_DIR")          # 只有講師本機測試會設定；Colab 一律從網址下載
+    local = os.environ.get("LAB_DATA_DIR") or ("data" if os.path.exists(os.path.join("data", name)) else None)  # 講師本機測試，或 zip／git 下載時筆記本旁的 data/；Colab 從網址下載
     text = open(os.path.join(local, name), encoding="utf-8").read() if local else \
         urllib.request.urlopen(f"{RAW}/{name}").read().decode("utf-8")
     return [json.loads(line) for line in text.splitlines() if line.strip()]

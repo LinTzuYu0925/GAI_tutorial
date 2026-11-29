@@ -1021,7 +1021,7 @@ This keeps 個資法 out of scope, and it is safe to send to free-tier APIs.
 - [ ] **Company name** (曜嶼電子 is a placeholder).
 - [x] **Slide format:** decided 2026-11-22. Slidev in the Vibe Coding style (CLAUDE.md, Slides).
 - [x] **Deck split:** decided 2026-11-23. One deck per session, numbered 01–24 (see [COURSE-PLAN.md](COURSE-PLAN.md)).
-- [ ] **Delivery channel.** How do students receive slides and notebooks? The Vibe Coding student site is not ported yet (CLAUDE.md).
+- [x] **Delivery channel.** Closed 2026-11-30: GitHub Pages student site built from this (public) repo; Colab links, per-deck zip with `data/`, git clone (CLAUDE.md → Student site).
 - [ ] **Class size.** It decides whether D6-4 demos are live or recorded.
 - [ ] **Calendar.** Are the six days consecutive 8-hour days? If so, D6-3's capstone build time is essential.
 - [ ] **TensorFlow mandate.** Confirm with 艾鍗 that TensorFlow is not required program-wide (existing item).

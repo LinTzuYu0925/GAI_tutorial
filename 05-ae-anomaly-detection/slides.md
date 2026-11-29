@@ -50,7 +50,7 @@ class: cover
   <dl>
     <dt>問題</dt><dd>AOI（自動光學檢測）把太多好板判成不良（過殺），新型瑕疵卻會漏掉（漏檢）</dd>
     <dt>現況痛點</dt><dd>每天人工複判大量過殺板；新瑕疵每月出現，來不及標註</dd>
-    <dt>成功指標（KPI）</dt><dd>漏檢率 ≤ 5% 的前提下，過殺率比現況低；附 AUROC（排序品質指標，第 19 頁）</dd>
+    <dt>成功指標（KPI）</dt><dd>漏檢率 ≤ 5% 的前提下，過殺率比現況低；附 AUROC（排序品質指標，第 29 頁）</dd>
     <dt>可用資料</dt><dd>數百張良品；瑕疵很少、沒有新瑕疵（用公開資料集 VisA PCB1 代替）</dd>
     <dt>限制與法規</dt><dd>Colab T4；資料集授權（VisA：CC BY 4.0，待確認）</dd>
     <dt>為何現有工具不夠</dt><dd>CNN 分類器需要每一類瑕疵都有標註，沒看過的瑕疵分不出來</dd>
@@ -58,7 +58,7 @@ class: cover
 </div>
 
 <!--
-★ 需求單（3 分）：三個工廠用語：過殺（好的被判壞）、漏檢（壞的被放過）、AOI（自動光學檢測）。第 16 頁會對應到 FP、FN。
+★ 需求單（3 分）：三個工廠用語：過殺（好的被判壞）、漏檢（壞的被放過）、AOI（自動光學檢測）。第 26 頁會對應到 FP、FN。
 -->
 
 ---
@@ -233,7 +233,7 @@ x̂ 讀作「x hat」：模型重建出來的 x。
 <!--
 ★ 提問（3 分）：先不給答案，讓學員和隔壁討論 30 秒。
 期待的答案：AE 沒看過彎針，筆記裡沒有「彎針」這種寫法，只能畫出它最熟的直針 → 輸入和重建在彎針處差最多。
-接下來三頁：換個問法（只學正常）→ 修掉的機制 → 實跑結果。
+接下來兩頁：換個問法（只學正常）→ 修掉的機制；然後打開筆記本自己跑，第 23 頁看熱力圖。
 -->
 
 ---
@@ -294,71 +294,370 @@ x̂ 讀作「x hat」：模型重建出來的 x。
 
 ---
 
-<div class="eyebrow">03 · Try（實際跑跑看）</div>
+<div class="eyebrow">03 · Try（實際跑跑看）· Lab L2-1</div>
 
-# 實跑：熱力圖會亮在瑕疵上嗎？
+# Lab：我們要做出什麼？
 
-<div class="grid grid-cols-[1.25fr_1fr] gap-5 mt-0 items-start">
+<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:19px">
 <div>
-  <img class="photo" src="/lab05-heatmaps.png" alt="四張測試集不良品：第一排輸入、第二排重建、第三排誤差熱力圖" style="width:100%;max-height:345px;object-fit:contain;border:none">
+
+接下來自己跑一次，回答三個問題：
+
+1. 重建圖會不會把瑕疵「修掉」？
+2. 良品和不良品的分數分得開嗎？
+3. 漏檢 ≤ 5% 時，要攔下多少好板？
+
 </div>
-<div style="font-size:17px">
-  <div class="node node--secondary"><strong>第 2 張（針腳彎掉）</strong><small>重建把針「拉直」了，誤差最亮的地方就在彎針上 ✓</small></div>
-  <div class="node mt-2"><strong>第 4 張（左邊探頭的網子不見）</strong><small>重建補回一部分網子，誤差散在整個探頭上</small></div>
-  <div class="node node--warm mt-2"><strong>每一張的零件邊緣都有一點亮</strong><small>重建本來就比較糊，邊緣一定有誤差 → 良品也會有分數</small></div>
+<div>
+
+<img class="photo" src="/lab05-hist.png" alt="驗證集分數直方圖：藍色良品集中在左邊，橘色不良品偏右，中間有重疊" style="width:100%;border:none">
+<div class="shot-cap">講師實跑（Colab T4）：驗證集分數直方圖。測試集 AUROC 0.908；漏檢 ≤ 5% 的門檻下，測試集過殺 36.4%、漏檢 2.0%</div>
+
 </div>
 </div>
 
-<div class="takeaway mt-2">會亮在瑕疵上，但不乾淨：這就是今天的基準線（測試集 AUROC 0.908，第 19 頁）。</div>
-
-<div class="src">實跑：lab05 解答筆記本「熱力圖」格，Colab T4，2026-11-26 紀錄（research/lab-runs.md）；測試集前 4 張不良品，VisA PCB1（CC BY 4.0，S1）</div>
+<div class="takeaway mt-3">接下來一頁一格：S1 → A1…A6（資料、模型、訓練）→ B1…B3（誤差與分數）→ C1、C2（門檻、檢測站）。</div>
 
 <!--
-★ 實跑（5 分）：先問「哪一張最明顯？」再一張一張看。第 2 張是上一頁講的「修掉」：彎針被畫成直針。
-誠實說明：第 1、3 張很難看出瑕疵在哪，邊緣的亮點反而比較多——這就是為什麼分數會重疊、需要門檻（第 15 頁），也是 L06 要換方法的原因。第 23 頁（附錄）說明 AE 為什麼有時連瑕疵也重建得很好。
+★ Lab 目標（2 分）：右邊是講師實跑的結果，等一下每個人都會跑出自己的版本（數字會略有不同）。
+VisA 整包很大，下載時間待實測；建議講師課前把 PCB1 放到共用雲端硬碟，學員改 PCB1_DIR。
+備案：沒有 GPU → SIZE＝64、EPOCHS＝3；斷線 → 把講師的 ae_pcb1.pt 放到工作目錄，會自動載入。
 -->
 
 ---
 
-<div class="eyebrow">04 · Open（打開黑盒子）· 解碼器</div>
+<div class="eyebrow">03 · Try · Lab L2-1 · 跟著做</div>
+
+# 跟著投影片，一格一格做
+
+<div class="grid grid-cols-2 gap-6" style="font-size:18px">
+<div>
+
+**開始前**
+1. Open in Colab：`lab05-ae-anomaly.ipynb`
+2. 執行階段類型 → **T4 GPU**
+3. 找格子左上角的 `# ▶ 代號`
+
+</div>
+<div>
+
+**Specify**
+- 【目標】熱力圖、分數、AUROC、門檻
+- 【限制】訓練只用良品；門檻只用驗證集
+- 【驗收】C1 印出測試集的過殺與漏檢
+
+</div>
+</div>
+
+<div class="muted mt-1" style="font-size:16px">「寫」的格只有 A4、A5、B1、C1：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
+
+<CellRef id="S1" kind="run">環境：確認印出 <code>GPU: Tesla T4</code></CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/S1）：<code>GPU: Tesla T4 | 可用 VRAM 15.3 / 15.6 GB</code></div>
+
+<!--
+★ 開始（4 分）：先確認每位學員都看到 T4，再講四個「寫」的格（A4、A5、B1、C1）。跟著做的規則：一頁一格，做完再翻頁。
+限制裡的「只用驗證集選門檻」很重要：用測試集選門檻等於偷看答案，回報的數字會太漂亮。
+學員跟做：S1 約 2 分（含 pip install）。
+-->
+
+---
+
+<div class="eyebrow">03 · Try · 資料</div>
+
+# 資料：訓練集只放良品
+
+<table class="mt-1" style="font-size:18px">
+<thead><tr><th style="width:18%">集合</th><th style="width:16%">良品</th><th style="width:16%">不良</th><th>用來做什麼</th></tr></thead>
+<tbody>
+<tr><td><strong>train</strong></td><td>702</td><td class="key">0</td><td>學「良品長什麼樣」：模型從頭到尾沒看過瑕疵</td></tr>
+<tr><td><strong>val</strong></td><td>151</td><td>50</td><td>選門檻（C1）</td></tr>
+<tr><td><strong>test</strong></td><td>151</td><td>50</td><td>最後算一次成績，回報給品保部</td></tr>
+</tbody>
+</table>
+
+<CellRef id="A1" kind="run">下載 VisA，只解壓 pcb1（約 1.9 GB）；講師已放雲端硬碟時，把 <code>PCB1_DIR</code> 改成那個資料夾</CellRef>
+<CellRef id="A2" kind="run">切分：良品 70%／15%／15%；不良品一半給 val、一半給 test</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/A1、A2）：A1 印出 <code>良品 1004 張；不良品 100 張</code>；A2 印出上表三列（train 的不良＝0）</div>
+
+<div class="takeaway mt-3">不良品只出現在 val 和 test：它們是「考題」，不是「教材」。</div>
+
+<!--
+★ 資料（4 分）：先按 A1 再講，下載在背景跑。VisA 整包下載時間待實測；建議講師課前把 PCB1 放到共用雲端硬碟，學員改 PCB1_DIR。
+問學員：為什麼 train 的不良是 0？→ 新瑕疵本來就沒有樣本；我們要模擬「只看過良品」。
+學員跟做：A1 下載時間待實跑；A2 幾秒。
+-->
+
+---
+
+<div class="eyebrow">03 · Try · 資料陷阱</div>
+
+# 稽核資料：良品和不良品，連拍攝方向都不一樣
+
+<img class="photo mt-2" src="/pcb1-orientation.jpg" alt="三片板子：倒著拍的良品、正著拍的良品、正著拍的不良品" style="width:100%">
+
+<div class="grid grid-cols-3 gap-4 mt-1" style="font-size:16px">
+<div class="shot-cap">良品，倒著拍（針腳朝上）：約 79%</div>
+<div class="shot-cap">良品，正著拍：約 21%</div>
+<div class="shot-cap">不良品：95% 正著拍</div>
+</div>
+
+<div class="takeaway mt-3">模型可能學到「方向不對＝瑕疵」：AUROC 漂亮，上線就過殺。解法：訓練集加 180° 旋轉。</div>
+
+<CellRef id="A3" kind="run">讀圖並縮成 128×128（0–1），訓練集再加一份旋轉 180° 的版本</CellRef>
+
+<div class="expect">實跑（2026-11-26，outputs/A3）：讀圖 19 秒；<code>加入 180° 旋轉後，訓練良品 1404 張</code>（702 × 2）</div>
+
+<div class="src">VisA PCB1 良品 0000、0620 與不良品 001；比例為講師本機以針腳位置判斷全部 1,104 張並目視抽查（2026-11-24，research/lab-runs.md）</div>
+
+<!--
+★ 資料陷阱（3 分）：這是真的發生在公開資料集裡的事，不是編的。問學員：「如果模型只看方向，AUROC 大概會是多少？」→ 很高，因為幾乎所有不良品都是正的、大部分良品是倒的。
+產線上也常見：不良品是另一個站、另一台相機、另一個時間拍的，模型就學到「哪一站拍的」而不是「有沒有瑕疵」（L10 的 B 線問題）。
+學員跟做：A3 約 1 分（讀圖 19 秒，T4 實測）。
+-->
+
+---
+
+<div class="eyebrow">04 · Open（打開黑盒子）· 拆塊</div>
+
+# 模型拆成哪幾塊？
+
+<div style="font-size:17px"><strong>訓練</strong></div>
+<div class="flex items-center gap-2 mt-1" style="font-size:17px">
+  <div class="node"><code>PCBDataset</code><small class="nw">&#91;B,3,128,128&#93;</small></div><span class="arrow">→</span>
+  <div class="node node--primary"><code>encoder</code><small>4 次 down</small></div><span class="arrow">→</span>
+  <div class="node node--warm"><code>z</code><small>瓶頸</small></div><span class="arrow">→</span>
+  <div class="node node--secondary"><code>decoder</code><small>4 次放大</small></div><span class="arrow">→</span>
+  <div class="node">x̂<small>MSE(x̂, x)</small></div>
+</div>
+
+<div class="mt-2" style="font-size:17px"><strong>評估與上線</strong></div>
+<div class="flex items-center gap-2 mt-1" style="font-size:17px">
+  <div class="node"><code>anomaly_map</code><small>誤差圖 &#91;B, H, W&#93;</small></div><span class="arrow">→</span>
+  <div class="node"><code>score</code><small>每片一個分數</small></div><span class="arrow">→</span>
+  <div class="node node--warm"><code>thr</code><small>判良／判不良</small></div>
+</div>
+
+<div class="mt-3" style="font-size:17px"><strong><code>anomaly_map</code> 怎麼算</strong>：每個像素的平方誤差（MSE 但不取整張平均），三個顏色通道再平均</div>
+<div class="flex items-center gap-2 mt-1" style="font-size:17px">
+  <div class="amap"><img src="/lab05-amap-x.png" alt="測試集不良品：一支針腳彎掉的板子"><small>輸入 x</small></div>
+  <span class="arrow">−</span>
+  <div class="amap"><img src="/lab05-amap-xhat.png" alt="同一片板子的重建：彎針被畫得比較直、比較糊"><small>重建 x̂</small></div>
+  <span class="arrow">→</span>
+  <div class="node" style="font-size:16px;padding:6px 12px"><code>((x − x̂) ** 2).mean(dim=1)</code><small>平方，再對三個通道取平均</small></div>
+  <span class="arrow">→</span>
+  <div class="amap"><img src="/lab05-amap-err.png" alt="誤差圖：黑底，零件邊緣有細亮線，彎針處最亮"><small>誤差圖：彎針處最亮</small></div>
+</div>
+
+<div class="src">實跑：B2 格第 2 張（測試集不良品，彎針），Colab T4，2026-11-26（materials/outputs/B2.png）；VisA PCB1（CC BY 4.0，S1）</div>
+
+<!--
+★ 拆塊（4 分）：先指出訓練和評估用的部分不同。名稱和筆記本一樣：PCBDataset、ConvAE.encoder、.decoder、anomaly_map、score、thr。
+anomaly_map 的算法：訓練時的 MSE 是「所有像素的平方誤差取平均」得到一個數；anomaly_map 只在顏色通道上平均，保留每個像素的位置，所以得到一張圖。
+指著實跑例子：輸入有彎針，重建把針畫得比較直 → 相減平方後，彎針那裡最亮；零件邊緣也有細亮線，因為重建本來就比較糊。下一頁填 shape。
+-->
+
+---
+
+<div class="eyebrow">04 · Open · 編碼器</div>
+
+# 編碼器怎麼縮小？Conv2d 加 stride 2
+
+<div class="grid grid-cols-[0.8fr_1.2fr] gap-6 mt-1 items-center">
+<div>
+  <img class="photo" src="/conv-stride2.gif" alt="卷積動畫：藍色 5×5 輸入外圍有一圈虛線 padding，灰色 3×3 的核每次跳兩格，青綠色輸出是 3×3" style="width:100%;max-height:250px;object-fit:contain;border:none">
+  <div class="shot-cap">藍＝輸入 5×5（虛線＝padding）；灰＝3×3 的核，每次跳 2 格；青綠＝輸出 3×3</div>
+</div>
+<div style="font-size:18px">
+
+```python
+# down()：編碼器的每一層
+nn.Conv2d(cin, cout, 4, stride=2, padding=1)
+# [B, 3, 128, 128] → [B, 32, 64, 64]
+```
+
+- 核在輸入上滑動，每到一個位置算一次加權和 → 輸出一格（DL 課的卷積）
+- **stride 2**：核每次跳 2 格，輸出的高寬只剩一半
+- 四次 down：128 → 64 → 32 → 16 → **8**
+
+</div>
+</div>
+
+<div class="takeaway mt-3">編碼器就是 DL 課的卷積(Convolution)；這裡用 stride 2 來縮小，不用 MaxPooling。</div>
+
+<div class="src">動畫：Vincent Dumoulin、Francesco Visin，<i>A guide to convolution arithmetic for deep learning</i>（2016），Wikimedia Commons「Convolution arithmetic - Padding strides.gif」，MIT（S11）；核 3、padding 1、stride 2，本 Lab 用核 4，縮小的原理相同。回顧：DL pp.38–55（CNN）</div>
+
+<!--
+★ 編碼器（4 分）：先看動畫：灰色的核在藍色輸入上滑，每停一次就在上面的青綠色輸出寫一格。stride 2＝每次跳兩格，所以輸出的高寬只剩一半。
+連回 DL 課：卷積是學過的，只是 DL 課用 MaxPooling 縮小，這裡讓卷積自己跳格縮小（可學的縮小）。
+動畫裡的核是 3×3；本 Lab 的 down 用 4×4、padding 1，剛好讓 128 變 64，原理一樣。下一頁看解碼器怎麼反過來放大。
+-->
+
+---
+
+<div class="eyebrow">04 · Open · 解碼器</div>
 
 # 解碼器怎麼放大？ConvTranspose 與 Upsample
 
-<div class="grid grid-cols-2 gap-5 mt-1">
+<div class="grid grid-cols-[0.8fr_1.2fr] gap-6 mt-1 items-center">
 <div>
-
-```python
-# 方法一：轉置卷積（本 Lab 用）
-nn.ConvTranspose2d(128, 64, 4,
-                   stride=2, padding=1)
-# [B, 128, 16, 16] → [B, 64, 32, 32]
-```
-
-<div class="muted" style="font-size:17px">讀作：4＝核大小、stride 2＝高寬加倍；「學出來的放大」——放大的方式也是參數</div>
-
+  <img class="photo" src="/convT-stride2.gif" alt="轉置卷積動畫：藍色 3×3 輸入的格子之間插入空白、外圍補一圈虛線，灰色的核滑過去，青綠色輸出變成 5×5" style="width:100%;max-height:250px;object-fit:contain;border:none">
+  <div class="shot-cap">藍＝輸入 3×3，格子之間插入空白（stride 2）；核滑過去 → 青綠＝輸出 5×5</div>
 </div>
-<div>
+<div style="font-size:17px">
 
 ```python
-# 方法二：先放大，再卷積
+# 方法一：轉置卷積（本 Lab 用）：學出來的放大
+nn.ConvTranspose2d(128, 64, 4, stride=2, padding=1)
+# 方法二：先放大，再卷積：固定的放大＋學出來的修飾
 nn.Upsample(scale_factor=2)
 nn.Conv2d(128, 64, 3, padding=1)
-# [B, 128, 16, 16] → [B, 64, 32, 32]
+# 兩種都是 [B, 128, 16, 16] → [B, 64, 32, 32]
 ```
 
-<div class="muted" style="font-size:17px">讀作：「固定的放大＋學出來的修飾」</div>
+- 轉置卷積＝把上一頁反過來：小圖攤開、補空白，再卷積
+- 放大的方式也是參數，跟著訓練一起學
 
 </div>
 </div>
 
-<div class="takeaway mt-4">兩種都把高寬加倍；DL 課用的是 UpSampling，今天的 Lab 用 ConvTranspose。</div>
+<div class="takeaway mt-3">兩種都把高寬加倍；DL 課用的是 UpSampling，今天的 Lab 用 ConvTranspose。</div>
 
-<div class="src">回顧：DL p.74（UpSampling）；PyTorch 文件（S2）</div>
+<div class="src">動畫：Dumoulin、Visin（2016），Wikimedia Commons「Convolution arithmetic - Padding strides transposed.gif」，MIT（S11）：上一頁動畫的轉置版。回顧：DL p.74（UpSampling）；PyTorch 文件（S2）</div>
 
 <!--
-★ 解碼器（4 分）：ConvTranspose 有時會出現棋盤狀的假影（checkerboard），L06 的附錄會提到。這裡只要知道兩種都能把 16 變 32。
+★ 解碼器（4 分）：先和上一頁對照：上一頁 5×5 變 3×3，這一頁 3×3 變回 5×5——尺寸反過來，但不是把原圖「還原」，權重是重新學的。
+看動畫：藍色格子被攤開、中間插空白，核滑過去時每一格輸出都混到附近的輸入，所以能「長」出比較大的圖。
+ConvTranspose 有時會出現棋盤狀的假影（checkerboard），L06 的附錄會提到。這裡只要知道兩種都能把 16 變 32。
 -->
 
+---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">04 · Open · 模型</div>
+
+# 寫 ConvAE：四次 down，再放大四次
+
+```python
+# ConvAE.__init__ 裡的 TODO
+self.encoder = nn.Sequential(down(3, 32), down(32, 64), down(64, 128), down(128, 128))
+self.decoder = nn.Sequential(up(128, 128), up(128, 64), up(64, 32),
+                             nn.ConvTranspose2d(32, 3, 4, stride=2, padding=1), nn.Sigmoid())
+```
+
+<div class="muted mt-1" style="font-size:17px"><code>down</code>：高寬 ÷2；<code>up</code>：高寬 ×2。128 → 64 → 32 → 16 → <strong>8</strong>，再放大回 128；最後 <code>Sigmoid</code> 讓輸出是 0–1，和輸入一樣</div>
+
+<CellRef id="A4" kind="todo" prompt>在 A4 格 ConvAE 的 __init__ 用 nn.Sequential 建立 self.encoder（down 四次，通道 3→32→64→128→128）與 self.decoder（up 三次，128→128→64→32，再接 nn.ConvTranspose2d(32, 3, 4, stride=2, padding=1) 與 nn.Sigmoid()）。只改 A4 的 TODO，逐行用中文註解每層之後的高寬。</CellRef>
+
+<div class="takeaway mt-3">寫好、讀懂，<strong>先別按執行</strong>：下一頁先預測每一塊的 shape，再跑 A4 對答案。</div>
+
+<!--
+★ 模型（4 分）：前兩頁看了 down（編碼器）和 up（解碼器），這頁把它們疊成 ConvAE。請學員把提示框交給 agent，讀懂每一行，但先不要執行——A4 會印出 x、z、x_hat 的 shape，就是下一頁練習的答案。
+常見錯誤：decoder 只放大三次 → x_hat 是 64×64，訓練格算 loss 會報 shape 不合。
+學員跟做：A4 寫約 4 分（含讀懂 agent 寫的程式）；執行在下一頁。
+-->
+
+---
+
+<div class="eyebrow">04 · Open · 練習</div>
+
+# 練習：每一塊的輸入與輸出
+
+<div class="muted" style="font-size:17px">不用 AI；表填完才跑 A4。<code>down</code>：卷積 stride 2，高寬減半；<code>up</code>：ConvTranspose stride 2，高寬加倍。B ＝ 32。shape 用打的；「做什麼」把卡片拖進去</div>
+
+<DragBank group="ae" :options="['每片板子一個分數', '還原成原來的大小', '每個像素一個誤差']" />
+
+<table class="fill tight vlines mt-1">
+<thead><tr><th style="width:26%">塊</th><th>輸入 shape</th><th>輸出 shape</th><th>做什麼（一句話）</th></tr></thead>
+<tbody>
+<tr><td><code>encoder</code>（照著做）</td><td>&#91;32, 3, 128, 128&#93;</td><td>&#91;32, 128, 8, 8&#93;：高寬 ÷2 四次</td><td>壓成瓶頸</td></tr>
+<tr><td><code>decoder</code></td><td class="blank"><FillIn id="ae.dec-in" /></td><td class="blank"><FillIn id="ae.dec-out" /></td><td class="blank"><DropIn id="ae.dec-do" /></td></tr>
+<tr><td><code>anomaly_map</code></td><td class="blank"><FillIn id="ae.map-in" /></td><td class="blank"><FillIn id="ae.map-out" hint="例：少了一維……" /></td><td class="blank"><DropIn id="ae.map-do" /></td></tr>
+<tr><td><code>score</code></td><td class="blank"><FillIn id="ae.score-in" /></td><td class="blank"><FillIn id="ae.score-out" /></td><td class="blank"><DropIn id="ae.score-do" /></td></tr>
+</tbody>
+</table>
+
+<FillClear group="ae" />
+
+<CellRef id="A4" kind="run">表填完再跑：印出 x、z、x_hat 的 shape，和你填的對一對（A4 的 B 是 8）</CellRef>
+
+<!--
+★ 無 AI 檢核點（8 分）：表填完才讓學員執行 A4，用印出的 shape 自己對答案（T4 實跑：x (8, 3, 128, 128)、z (8, 128, 8, 8) → 1/6、x_hat (8, 3, 128, 128)，materials/outputs/A4.txt）。第一列整列填好當示範。shape 欄用打的；「做什麼」欄把三張卡片拖進格子（觸控螢幕：先點卡片再點格子；格子右邊的 × 把卡片拿回來）。不收回。下一頁是解答。
+-->
+
+---
+hostOnly: true
+---
+
+<div class="eyebrow">04 · Open · 練習解答</div>
+
+# 練習解答：每一塊的輸入與輸出
+
+<table class="vlines" style="font-size:18px">
+<thead><tr><th style="width:24%">塊</th><th>輸入</th><th>輸出</th><th>做什麼</th></tr></thead>
+<tbody>
+<tr><td><code>encoder</code></td><td>&#91;32, 3, 128, 128&#93;</td><td>&#91;32, 128, 8, 8&#93;</td><td>128→64→32→16→8，壓成瓶頸</td></tr>
+<tr><td><code>decoder</code></td><td>&#91;32, 128, 8, 8&#93;</td><td>&#91;32, 3, 128, 128&#93;</td><td>還原成原大小（Sigmoid → 0–1）</td></tr>
+<tr><td><code>anomaly_map</code></td><td>&#91;32, 3, 128, 128&#93;</td><td>&#91;32, 128, 128&#93;</td><td>每像素平方誤差，通道平均</td></tr>
+<tr><td><code>score</code></td><td>&#91;32, 3, 128, 128&#93;</td><td>&#91;32&#93;</td><td>每片板子一個分數</td></tr>
+</tbody>
+</table>
+
+<div class="takeaway mt-4">怎麼對答案：A4 會印出 x、z、x̂ 的 shape（T4 實跑：x (8, 3, 128, 128)、z (8, 128, 8, 8) → 1/6、x_hat (8, 3, 128, 128)）。</div>
+
+<!--
+★ 解答（2 分）：Colab T4 實跑（materials/outputs/A4.txt）印出 z (8, 128, 8, 8)，壓縮成 1/6；那一格的 B 是 8，練習表用 B＝32。
+-->
+
+---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">04 · Open · 訓練</div>
+
+# 訓練：答案就是輸入自己
+
+<div class="grid grid-cols-[1.3fr_1fr] gap-5 mt-1">
+<div>
+
+```python
+for xb, _ in train_loader:       # 標籤用不到
+    xb = xb.to(device)
+    x_hat = model(xb)
+    loss = loss_fn(x_hat, xb)    # MSE：答案＝輸入
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+```
+
+</div>
+<div style="font-size:17px">
+
+- 和 D1-3 的迴圈一樣，只換**模型**和**損失**
+- `_`：標籤丟掉，不需要標註
+- 每個 epoch 存 `ae_pcb1.pt`（D1-4）；斷線重跑 A5 會直接載入
+
+</div>
+</div>
+
+<CellRef id="A5" kind="todo" prompt>在 A5 格的迴圈裡寫五行：x_hat = model(xb)、loss = loss_fn(x_hat, xb)（答案就是輸入自己），再 zero_grad、backward、step。變數名稱用 loss。只改 A5 的 TODO，逐行用中文註解。</CellRef>
+<CellRef id="A6" kind="run">loss 曲線，和 8 張測試圖的重建網格</CellRef>
+
+<div class="expect">實跑（2026-11-26，outputs/A5）：loss 0.01614（epoch 1）→ 0.00082（epoch 30），共約 30 秒；A6 的重建網格＝第 5 頁下排</div>
+
+<!--
+★ 訓練（4 分）：x 同時是輸入和答案，這就是第 5 頁說的「不用標註」。
+備案：沒有 GPU → S1 的 SIZE＝64、EPOCHS＝3；斷線 → 把講師的 ae_pcb1.pt 放到工作目錄，A5 會自動載入。
+學員跟做：A5 寫約 3 分＋訓練約 30 秒（T4 實測）；A6 幾秒。
+-->
+
+---
+codeCopy: false
+class: code-locked
 ---
 
 <div class="eyebrow">04 · Open · 誤差圖</div>
@@ -390,11 +689,44 @@ def score(x):
 </div>
 </div>
 
-<div class="takeaway mt-3">誤差圖告訴我們「在哪裡」，分數告訴我們「這片板子有多可疑」。</div>
+<CellRef id="B1" kind="todo" prompt>在 B1 格寫 anomaly_map(x) 的 return：用 model(x) 得到重建，回傳 (x − 重建)² 沿著通道維 dim=1 取平均，shape [B, H, W]。只改 B1 的 TODO，請用中文註解每個運算之後的 shape。</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/B1）：<code>驗證集分數：良品平均 0.01723｜不良平均 0.02368</code>：不良品比較高 ✓</div>
 
 <!--
 ★ 誤差圖（6 分）：mean(dim=1) 讀作「沿著第 1 維（通道）取平均」。topk 讀作「拿最大的 k 個」。
-這個分數設計是本 Lab 的選擇，不是標準答案；SSIM 等替代方法見第 22 頁。
+重點句：誤差圖告訴我們「在哪裡」，分數告訴我們「這片板子有多可疑」。
+這個分數設計是本 Lab 的選擇，不是標準答案；SSIM 等替代方法見第 33 頁。
+學員跟做：B1 約 4 分；score 與 scores_of 已寫好，只看不寫。
+-->
+
+---
+
+<div class="eyebrow">04 · Open · 熱力圖</div>
+
+# 跑跑看：熱力圖會亮在瑕疵上嗎？
+
+<div class="grid grid-cols-[1.25fr_1fr] gap-5 mt-0 items-start">
+<div>
+  <img class="photo" src="/lab05-heatmaps.png" alt="四張測試集不良品：第一排輸入、第二排重建、第三排誤差熱力圖" style="width:100%;max-height:250px;object-fit:contain;border:none">
+</div>
+<div style="font-size:17px">
+  <div class="node node--secondary"><strong>第 2 張（針腳彎掉）</strong><small>重建把針「拉直」了，誤差最亮的地方就在彎針上 ✓</small></div>
+  <div class="node mt-2"><strong>第 4 張（左邊探頭的網子不見）</strong><small>重建補回一部分網子，誤差散在整個探頭上</small></div>
+  <div class="node node--warm mt-2"><strong>每一張的零件邊緣都有一點亮</strong><small>重建本來就比較糊，邊緣一定有誤差 → 良品也會有分數</small></div>
+</div>
+</div>
+
+<CellRef id="B2" kind="run">測試集前 4 張不良品：輸入、重建、誤差圖（上圖是講師的實跑；你的圖會略有不同）</CellRef>
+
+<div class="takeaway mt-2">會亮在瑕疵上，但不乾淨：這就是今天的基準線（測試集 AUROC 0.908，第 30 頁）。</div>
+
+<div class="src">實跑：lab05 解答筆記本 B2 格（materials/outputs/B2.png），Colab T4，2026-11-26 紀錄（research/lab-runs.md）；測試集前 4 張不良品，VisA PCB1（CC BY 4.0，S1）</div>
+
+<!--
+★ 實跑（5 分）：學員跑完 B2 後，先問「哪一張最明顯？」再一張一張看。第 10 頁講的「修掉」就在第 2 張：彎針被畫成直針。
+誠實說明：第 1、3 張很難看出瑕疵在哪，邊緣的亮點反而比較多——這就是為什麼分數會重疊、需要門檻（第 25 頁），也是 L06 要換方法的原因。第 34 頁（附錄）說明 AE 為什麼有時連瑕疵也重建得很好。
+學員跟做：B2 約 1 分。
 -->
 
 ---
@@ -429,10 +761,13 @@ def score(x):
 
 <div class="takeaway mt-2">分數是「像不像良品」的反向量尺；這就是 likelihood（概似）的直覺：越典型，機率越高。</div>
 
-<div class="src">教學示意圖，不是實際分布；Lab 第 4 步會畫出真的直方圖</div>
+<CellRef id="B3" kind="run">驗證集分數直方圖：和左邊的示意比一比（講師的實跑圖在第 11 頁）</CellRef>
+
+<div class="src">教學示意圖，不是實際分布；B3 畫的才是真的直方圖</div>
 
 <!--
 ★ 典型性（5 分）：likelihood 讀作「概似」：模型認為這筆資料出現的可能性。AE 沒有直接算機率，但重建誤差扮演同樣的角色。L07 的 VAE 會更接近「機率」。
+學員跟做：B3 約 1 分；請學員指出自己的直方圖裡兩群重疊在哪裡。
 -->
 
 ---
@@ -601,28 +936,68 @@ roc_auc_score(y, scores)   # sklearn
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
 
-<div class="eyebrow">05 · Measure · 資料陷阱</div>
+<div class="eyebrow">05 · Measure · 選門檻</div>
 
-# 稽核資料：良品和不良品，連拍攝方向都不一樣
+# 寫門檻：只用驗證集，漏檢最多 5%
 
-<img class="photo mt-2" src="/pcb1-orientation.jpg" alt="三片板子：倒著拍的良品、正著拍的良品、正著拍的不良品" style="width:100%">
+<div class="grid grid-cols-[1.4fr_1fr] gap-5 mt-1">
+<div>
 
-<div class="grid grid-cols-3 gap-4 mt-1" style="font-size:16px">
-<div class="shot-cap">良品，倒著拍（針腳朝上）：約 79%</div>
-<div class="shot-cap">良品，正著拍：約 21%</div>
-<div class="shot-cap">不良品：95% 正著拍</div>
+```python
+bad = s_val[y_val == 1].sort().values  # 驗證集不良品，小→大
+k = int(TARGET_MISS * len(bad))        # 最多漏檢 k 張
+thr = bad[k].item() * (1 - 1e-6)       # 第 k 個的正下方
+```
+
+</div>
+<div style="font-size:17px">
+
+- 50 張不良 → k ＝ 2
+- 最小的 2 張漏檢：4%
+- 第 k 張剛好被抓到
+
+</div>
 </div>
 
-<div class="node node--warm mt-3" style="font-size:18px"><strong>會發生什麼事</strong><small>模型可能學到「方向不對＝瑕疵」：AUROC 很漂亮，上線遇到正著放的好板就過殺</small></div>
+<CellRef id="C1" kind="todo" prompt>在 C1 格只用驗證集選門檻：s_val 裡不良品（y_val == 1）的分數由小到大排序；k = int(TARGET_MISS × 不良張數)；thr（Python float）設在第 k 個分數（從 0 數）的正下方，例如乘上 (1 - 1e-6)。不可以用 s_test。只改 C1 的 TODO，逐行用中文註解。</CellRef>
 
-<div class="takeaway mt-3">高分不一定代表學對了：先看資料。Lab 的解法是訓練時加 180° 旋轉，兩種方向都算正常。</div>
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/C1）：AUROC val 0.855、test 0.908；<code>門檻 0.01654</code>；驗證集 過殺 44.4%、漏檢 4.0%；<strong>測試集 過殺 36.4%、漏檢 2.0%</strong></div>
 
-<div class="src">VisA PCB1 良品 0000、0620 與不良品 001；比例為講師本機以針腳位置判斷全部 1,104 張並目視抽查（2026-11-24，research/lab-runs.md）</div>
+<div class="takeaway mt-2">漏檢守住了，代價是三分之一以上的好板要複判：這是今天的基準線。</div>
 
 <!--
-★ 資料陷阱（3 分）：這是真的發生在公開資料集裡的事，不是編的。問學員：「如果模型只看方向，AUROC 大概會是多少？」→ 很高，因為幾乎所有不良品都是正的、大部分良品是倒的。
-產線上也常見：不良品是另一個站、另一台相機、另一個時間拍的，模型就學到「哪一站拍的」而不是「有沒有瑕疵」（L10 的 B 線問題）。
+★ 門檻（5 分）：筆記本裡的變數叫 bad_sorted，投影片縮寫成 bad。先手算 k＝2，再看實跑：驗證集漏檢 4.0% 正好是 2／50。
+測試集的數字才是回報給品保部的：過殺 36.4% 很高 → L06 換方法的理由。
+學員跟做：C1 約 4 分。
+-->
+
+---
+
+<div class="eyebrow">05 · Measure · 稽核</div>
+
+# 稽核：Audit → Iterate
+
+<table style="font-size:17px">
+<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
+<tbody>
+<tr><td>訓練集真的只有良品？</td><td>看 A2 印出的張數</td><td>train 的「不良」＝ 0</td></tr>
+<tr><td>兩種拍攝方向都學了？</td><td>看 A3 的「加入 180° 旋轉」那一行</td><td>訓練良品變兩倍</td></tr>
+<tr><td>輸入和輸出範圍一致？</td><td>A3：x 是 0–1；A4：decoder 最後是 Sigmoid</td><td>都是 0–1</td></tr>
+<tr><td>門檻用哪個資料集選？</td><td>找 C1 的 <code>thr</code> 那一行</td><td>只用 <code>s_val</code></td></tr>
+<tr><td>熱力圖亮在瑕疵上？</td><td>看 B2 的 4 張熱力圖</td><td>明顯的瑕疵（如彎針）會亮；零件邊緣也會有一點亮（第 23 頁）</td></tr>
+<tr><td>測試集數字合理？</td><td>比較 C1 印出的 val 與 test</td><td>接近；test 漏檢可能略高於 5%</td></tr>
+</tbody>
+</table>
+
+<div class="takeaway mt-3">一次只改一件事：例如瓶頸窄一點（最後一層 down 的通道 128→32），比較 AUROC。</div>
+
+<!--
+★ 稽核（6 分）：最常見錯誤：Agent 拿 Normalize 把輸入變成 −1～1，但 decoder 用 Sigmoid 只能輸出 0～1 → 誤差永遠很大。
+每一列都指向已經跑過的格，不用再跑新格；學員對照自己的輸出逐列打勾。
 -->
 
 ---
@@ -684,189 +1059,13 @@ roc_auc_score(y, scores)   # sklearn
 -->
 
 ---
-
-<div class="eyebrow">06 · Lab L2-1</div>
-
-# Lab 1／7：我們要做出什麼？
-
-<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:19px">
-<div>
-
-**打開筆記本**：`materials/lab05-ae-anomaly.ipynb` → Open in Colab<br>
-執行階段：**T4 GPU**<br>
-資料：VisA PCB1（筆記本下載；或講師提供的資料夾）
-
-1. 重建圖會不會把瑕疵「修掉」？
-2. 良品和不良品的分數分得開嗎？
-3. 漏檢 ≤ 5% 時，要攔下多少好板？
-
-</div>
-<div>
-
-<img class="photo" src="/lab05-hist.png" alt="驗證集分數直方圖：藍色良品集中在左邊，橘色不良品偏右，中間有重疊" style="width:100%;border:none">
-<div class="shot-cap">講師實跑（Colab T4）：驗證集分數直方圖。測試集 AUROC 0.908；漏檢 ≤ 5% 的門檻下，測試集過殺 36.4%、漏檢 2.0%</div>
-
-</div>
-</div>
-
-<div class="takeaway mt-3">這就是四個檢查點的 ① 目標。</div>
-
-<!--
-★ Lab 開始（3 分）：VisA 整包很大，下載時間待實測；建議講師課前把 PCB1 放到共用雲端硬碟，學員改 PCB1_DIR。
-備案：沒有 GPU → SIZE＝64、EPOCHS＝3；斷線 → 把講師的 ae_pcb1.pt 放到工作目錄，會自動載入。
--->
-
+codeCopy: false
+class: code-locked
 ---
 
-<div class="eyebrow">06 · Lab L2-1</div>
+<div class="eyebrow">06 · Ship（交付）</div>
 
-# Lab 2／7：模型拆成哪幾塊？
-
-<div class="mt-3" style="font-size:17px"><strong>訓練</strong></div>
-<div class="flex items-center gap-2 mt-1" style="font-size:17px">
-  <div class="node"><code>PCBDataset</code><small class="nw">&#91;B,3,128,128&#93;</small></div><span class="arrow">→</span>
-  <div class="node node--primary"><code>encoder</code><small>4 次 down</small></div><span class="arrow">→</span>
-  <div class="node node--warm"><code>z</code><small>瓶頸</small></div><span class="arrow">→</span>
-  <div class="node node--secondary"><code>decoder</code><small>4 次放大</small></div><span class="arrow">→</span>
-  <div class="node">x̂<small>MSE(x̂, x)</small></div>
-</div>
-
-<div class="mt-4" style="font-size:17px"><strong>評估與上線</strong></div>
-<div class="flex items-center gap-2 mt-1" style="font-size:17px">
-  <div class="node"><code>anomaly_map</code><small>誤差圖 &#91;B, H, W&#93;</small></div><span class="arrow">→</span>
-  <div class="node"><code>score</code><small>每片一個分數</small></div><span class="arrow">→</span>
-  <div class="node node--warm"><code>thr</code><small>判良／判不良</small></div>
-</div>
-
-
-<div class="takeaway mt-4">名稱和筆記本一樣：<code>PCBDataset</code>、<code>ConvAE.encoder</code>、<code>.decoder</code>、<code>anomaly_map</code>、<code>score</code>、<code>thr</code>。</div>
-
-<!--
-★ 拆塊（3 分）：先指出訓練和評估用的部分不同。下一頁填 shape。
--->
-
----
-
-<div class="eyebrow">06 · Lab L2-1 · 練習</div>
-
-# Lab 3／7 · 練習：每一塊的輸入與輸出
-
-<div class="muted" style="font-size:17px">不用 AI。<code>down</code>：卷積 stride 2，高寬減半；<code>up</code>：ConvTranspose stride 2，高寬加倍。B ＝ 32</div>
-
-<table class="fill tight vlines mt-1">
-<thead><tr><th style="width:26%">塊</th><th>輸入 shape</th><th>輸出 shape</th><th>做什麼（一句話）</th></tr></thead>
-<tbody>
-<tr><td><code>encoder</code>（照著做）</td><td>&#91;32, 3, 128, 128&#93;</td><td>&#91;32, 128, 8, 8&#93;：高寬 ÷2 四次</td><td>壓成瓶頸</td></tr>
-<tr><td><code>decoder</code></td><td class="blank"><FillIn id="ae.dec-in" /></td><td class="blank"><FillIn id="ae.dec-out" /></td><td class="blank"><FillIn id="ae.dec-do" /></td></tr>
-<tr><td><code>anomaly_map</code></td><td class="blank"><FillIn id="ae.map-in" /></td><td class="blank"><FillIn id="ae.map-out" hint="例：少了一維……" /></td><td class="blank"><FillIn id="ae.map-do" /></td></tr>
-<tr><td><code>score</code></td><td class="blank"><FillIn id="ae.score-in" /></td><td class="blank"><FillIn id="ae.score-out" /></td><td class="blank"><FillIn id="ae.score-do" /></td></tr>
-</tbody>
-</table>
-
-<FillClear group="ae" />
-
-<!--
-★ 無 AI 檢核點（8 分）：第一列整列填好當示範。不收回。下一頁是解答。
--->
-
----
-hostOnly: true
----
-
-<div class="eyebrow">06 · Lab L2-1 · 練習解答</div>
-
-# 練習解答：每一塊的輸入與輸出
-
-<table class="vlines" style="font-size:18px">
-<thead><tr><th style="width:24%">塊</th><th>輸入</th><th>輸出</th><th>做什麼</th></tr></thead>
-<tbody>
-<tr><td><code>encoder</code></td><td>&#91;32, 3, 128, 128&#93;</td><td>&#91;32, 128, 8, 8&#93;</td><td>128→64→32→16→8，壓成瓶頸</td></tr>
-<tr><td><code>decoder</code></td><td>&#91;32, 128, 8, 8&#93;</td><td>&#91;32, 3, 128, 128&#93;</td><td>還原成原大小（Sigmoid → 0–1）</td></tr>
-<tr><td><code>anomaly_map</code></td><td>&#91;32, 3, 128, 128&#93;</td><td>&#91;32, 128, 128&#93;</td><td>每像素平方誤差，通道平均</td></tr>
-<tr><td><code>score</code></td><td>&#91;32, 3, 128, 128&#93;</td><td>&#91;32&#93;</td><td>每片板子一個分數</td></tr>
-</tbody>
-</table>
-
-<div class="takeaway mt-4">怎麼對答案：筆記本「模型」格印出 x、z、x̂ 的 shape（本機煙霧測試已確認 z ＝ &#91;B, 128, 8, 8&#93;）。</div>
-
-<!--
-★ 解答（2 分）：本機 CPU 煙霧測試（research/lab-runs.md）印出 z (8, 128, 8, 8)，壓縮成 1/6。
--->
-
----
-
-<div class="eyebrow">06 · Lab L2-1</div>
-
-# Lab 4／7：Specify
-
-<div style="font-size:18px" class="mt-2">
-
-<strong>【目標】</strong>只用良品訓練卷積自編碼器，輸出熱力圖、分數、AUROC 與門檻<br>
-<strong>【輸入與輸出】</strong>PCB 影像 &#91;B, 3, 128, 128&#93;（0–1）→ 重建 &#91;B, 3, 128, 128&#93;；分數 &#91;B&#93;<br>
-<strong>【限制】</strong>訓練集<strong>只有良品</strong>；門檻只能用驗證集選；Colab T4；每個 epoch 存檢查點<br>
-<span class="muted" style="font-size:16px">為什麼：用測試集選門檻等於偷看答案，回報的數字會太漂亮</span><br>
-<strong>【驗收】</strong>① loss 持續下降　② 良品的重建圖看得出電路　③ 驗證集不良品平均分數高於良品　④ 測試集回報 AUROC、門檻下的過殺與漏檢
-
-</div>
-
-<!--
-★ Specify（3 分）：限制裡的「只用驗證集選門檻」很重要：用測試集選門檻等於偷看答案，回報的數字會太漂亮。
--->
-
----
-
-<div class="eyebrow">06 · Lab L2-1</div>
-
-# Lab 5／7：Generate → Execute
-
-<PromptBox>
-這是 PyTorch 筆記本，請只填四個 # TODO：<br>
-① ConvAE 的 encoder（四次 down：3→32→64→128→128）與 decoder（三次 up 再接 ConvTranspose2d(32,3) 與 Sigmoid）<br>
-② 訓練迴圈的五行（loss ＝ MSE(x_hat, xb)）<br>
-③ anomaly_map：每像素平方誤差、通道平均，回傳 &#91;B,H,W&#93;<br>
-④ 門檻：驗證集不良品分數排序，最多允許 5% 漏檢<br>
-不要用測試集選門檻。每一格說明每一行在做什麼。
-</PromptBox>
-
-<div class="steps mt-2" style="font-size:17px">
-  <div><span class="num">1</span>訓練迴圈和 L03 一樣，只換模型和損失（x 同時是輸入和答案）</div>
-  <div><span class="num">2</span>訓練 30 個 epoch 約 30 秒（講師 T4 實測）；跑完先看重建網格</div>
-  <div><span class="num">3</span>沒有 Agent 額度：照第 13 頁、L03 的五行與筆記本註解填；卡住開 <code>-solution.ipynb</code></div>
-</div>
-
-<!--
-★ 執行（約 20 分）。
--->
-
----
-
-<div class="eyebrow">06 · Lab L2-1</div>
-
-# Lab 6／7：Audit → Iterate
-
-<table style="font-size:17px">
-<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
-<tbody>
-<tr><td>訓練集真的只有良品？</td><td>看切分格印出的張數</td><td>train 的「不良」＝ 0</td></tr>
-<tr><td>兩種拍攝方向都學了？</td><td>看「加入 180° 旋轉」那一行</td><td>訓練良品變兩倍</td></tr>
-<tr><td>輸入和輸出範圍一致？</td><td>x 是 0–1；decoder 最後是 Sigmoid</td><td>都是 0–1</td></tr>
-<tr><td>門檻用哪個資料集選？</td><td>找 <code>thr</code> 那一行</td><td>只用 <code>s_val</code></td></tr>
-<tr><td>熱力圖亮在瑕疵上？</td><td>看 4 張不良品的熱力圖</td><td>明顯的瑕疵（如彎針）會亮；零件邊緣也會有一點亮（第 11 頁）</td></tr>
-<tr><td>測試集數字合理？</td><td>比較 val 與 test 的過殺、漏檢</td><td>接近；test 漏檢可能略高於 5%</td></tr>
-</tbody>
-</table>
-
-<div class="takeaway mt-3">一次只改一件事：例如瓶頸窄一點（最後一層 down 的通道 128→32），比較 AUROC。</div>
-
-<!--
-★ 稽核（8 分）：最常見錯誤：Agent 拿 Normalize 把輸入變成 −1～1，但 decoder 用 Sigmoid 只能輸出 0～1 → 誤差永遠很大。
--->
-
----
-
-<div class="eyebrow">06 · Lab L2-1 · Ship</div>
-
-# Lab 7／7：Gradio 檢測站（第二天的交付）
+# Gradio 檢測站（第二天的交付）
 
 <div class="grid grid-cols-[1.3fr_1fr] gap-5 mt-1">
 <div>
@@ -885,15 +1084,19 @@ gr.Interface(fn=inspect, inputs=gr.Image(type="pil"),
 </div>
 <div>
 
-<img class="photo" src="/lab05-gradio-station.png" alt="Gradio 檢測站：標題「曜嶼電子（虛構）A 線瑕疵檢測站 · AE 基準版」、上傳 PCB 影像的區塊、Clear 與 Submit 按鈕、誤差熱力圖輸出" style="height:220px;width:100%;object-fit:contain"><div class="shot-cap">講師 Colab T4 實跑的檢測站（上傳前的畫面）</div>
+<img class="photo" src="/lab05-gradio-station.png" alt="Gradio 檢測站：標題「曜嶼電子（虛構）A 線瑕疵檢測站 · AE 基準版」、上傳 PCB 影像的區塊、Clear 與 Submit 按鈕、誤差熱力圖輸出" style="height:190px;width:100%;object-fit:contain"><div class="shot-cap">講師 Colab T4 實跑的檢測站（上傳前的畫面）</div>
 
 </div>
 </div>
 
-<div class="takeaway mt-3">L04 的 Gradio，換成今天的 <code>anomaly_map</code> 與 <code>thr</code>：品保部可以自己上傳板子看熱力圖。</div>
+<CellRef id="C2" kind="run">Gradio 檢測站（share=True 會給一個暫時的公開網址）；上傳一張 VisA 不良品試試</CellRef>
+
+<div class="takeaway mt-2">L04 的 Gradio，換成今天的 <code>anomaly_map</code> 與 <code>thr</code>：品保部可以自己上傳板子看熱力圖。</div>
 
 <!--
-★ Ship（5 分）：把門檻和分數一起顯示，複判人員才知道「差一點就判不良」的板子。heatmap() 在筆記本裡是用 matplotlib 色表轉成圖片。
+★ Ship（5 分）：把門檻和分數一起顯示，複判人員才知道「差一點就判不良」的板子。heatmap() 在投影片是縮寫：筆記本裡是用 matplotlib 色表把誤差圖轉成圖片。
+C2 實跑（materials/outputs/C2.txt）印出 Running on public URL；網址最多一週內失效，不放投影片。share 網址打不開 → 用筆記本內嵌的介面。
+學員跟做：C2 約 3 分。
 -->
 
 ---

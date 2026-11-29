@@ -15,3 +15,4 @@
 
 | S9 | anomalib 內建 PatchCore、EfficientAD 與 VisA 載入 | github.com/open-edge-platform/anomalib 文件 | 待確認 | 2026-11-24 |
 | S10 | 自編碼器示意圖（Encoder → Code → Decoder） | Michela Massi, *Autoencoder schema*, Wikimedia Commons, CC BY-SA 4.0（https://commons.wikimedia.org/wiki/File:Autoencoder_schema.png）；`public/ae-schema.png` 為 500px 縮圖，未修改 | 已確認（Commons 檔案頁） | 2026-11-26 |
+| S11 | 卷積（stride 2）與轉置卷積的動畫：`public/conv-stride2.gif`（5×5 → 3×3，核 3、padding 1、stride 2）、`public/convT-stride2.gif`（同設定的轉置：3×3 → 5×5）；藍＝輸入、青綠＝輸出 | Vincent Dumoulin, Francesco Visin, *A guide to convolution arithmetic for deep learning* (arXiv:1603.07285, 2016)；Wikimedia Commons「Convolution arithmetic - Padding strides.gif」「…Padding strides transposed.gif」（原始來源 github.com/vdumoulin/conv_arithmetic），MIT；Commons 原檔 395 px 寬，未修改 | 已確認（Commons 檔案頁的授權與作者欄） | 2026-11-29 |

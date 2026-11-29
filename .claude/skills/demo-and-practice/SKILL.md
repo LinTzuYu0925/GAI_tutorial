@@ -36,7 +36,7 @@ Never keep a practice whose answer is "read this text and predict" with nothing 
 - Instruction: one short line, or 2-3 short numbered steps. The goal and the reasoning go in the **speaker notes**.
 - **No 完成標準 / 交出 / 目標 boxes** on the page. Do not say "turn in".
 - **Students type directly into the slide.** Every blank is a text input on the student site, saved only in their own browser.
-- **Components** live in each deck's `components/`, copied from `templates/deck/components/` (`FillIn.vue`, `FillClear.vue`, `answerStore.ts`, `PromptBox.vue`, `PromptBlank.vue`, `Mcq.vue` for quiz questions §3e, `PickIn.vue`/`ScoreSum.vue` for dropdown choices in tables). The deck's frontmatter needs `exportFilename`, which keeps answers separate between decks.
+- **Components** live in each deck's `components/`, copied from `templates/deck/components/` (`FillIn.vue`, `FillClear.vue`, `answerStore.ts`, `PromptBox.vue`, `PromptBlank.vue`, `Mcq.vue` for quiz questions §3e, `PickIn.vue`/`ScoreSum.vue` for dropdown choices in tables, `DragBank.vue`/`DropIn.vue` with `dragState.ts` for drag-and-drop cards §3f). The deck's frontmatter needs `exportFilename`, which keeps answers separate between decks.
 - **How to write a blank:** `<td class="blank"><FillIn id="vae.kl-value" hint="例：0.3……" /></td>`. Ids are `group.item`, unique in the deck, without slide numbers. One group per practice page; put `<FillClear group="vae" />` right after the table (or `<FillClear group="vae" corner />` when the page is tight).
 - **Hints fit on one line,** gray italic, a mimic example ending in "……" that is clearly not the real result.
 - **Ticks are clickable checkboxes:** `<FillIn id="lab1.ran" check />`, for checklists only.
@@ -69,7 +69,7 @@ Students think **goal → split into parts → what each part does** before gene
 |---|---|---|---|
 | 1 | Lab k／N：我們要生成什麼？ | Left: the notebook link (`materials/labNN-….ipynb` → Open in Colab), dataset, runtime type (T4). Right: what the result should look like (a target sample grid, labelled 示意 until real), 1-3 plain-language questions. | ① 目標 |
 | 2 | Lab k／N：模型拆成哪幾塊？ | Diagram from data to output split into named parts (encoder, decoder, loss, sampler…) with tensor shapes on the arrows. Names match the notebook. | (thinking) |
-| 3 | 練習：每一塊的輸入與輸出 | `FillIn` table: part │ 輸入 shape │ 輸出 shape │ 做什麼（一句話）. First row filled. | ② 輸入與輸出 |
+| 3 | 練習：每一塊的輸入與輸出 | Table: part │ 輸入 shape │ 輸出 shape │ 做什麼（一句話）. First row filled. Shapes are typed (`FillIn`); 做什麼 is drag-and-drop cards (§3f). | ② 輸入與輸出 |
 | 3a | (hostOnly) 練習解答 | Same table filled, with how to check (`print(x.shape)`). | |
 | 4 | Lab k／N：Specify | Skeleton **【目標】【輸入與輸出】【限制】【驗收】**. 限制 includes T4 VRAM and time; 驗收 lists real expected numbers (loss after N epochs, sample grid). | ③ ④ |
 | 5 | Lab k／N：Generate → Execute | `<PromptBox>` for the agent (or "fill the TODO cells"); excerpt of the key code beside its real output; fallback line. | |
@@ -125,6 +125,20 @@ Every multiple-choice question on a slide (隨堂檢核, iPAS 題型, end-of-day
 - `outline.md` §6 lists each question with its answer, so the instructor approves the questions with the outline.
 - Use `PickIn` (dropdown in a table cell) for choices *inside* a practice table (e.g. a use-case canvas), not for quiz questions; `ScoreSum` totals `PickIn` scores.
 - **QA:** on the built site click a wrong and a right option for each question and check the feedback text fits the slide without overflow.
+
+## 3f. Drag-and-drop cards in a practice table (decided 2026-11-29)
+Use cards when a column asks students to *match* a short description to each row (做什麼（一句話） in 練習：每一塊的輸入與輸出) and there is exactly one card per blank. Typing a sentence there is slow, and the matching is the point. Keep typed `FillIn` for anything students compute (shapes, numbers). Golden example: deck 05 「練習：每一塊的輸入與輸出」.
+- **Components:** `DragBank.vue`, `DropIn.vue`, `dragState.ts`, and the `answerStore.ts` that has `valuesInGroup`/`clearValueInGroup` (all in `templates/deck/components/`; copy all four into an older deck, since its `answerStore.ts` lacks the two helpers).
+- **Markup:** the bank goes right above the table, in the same group as the page's `FillIn`s, so one `FillClear` clears both:
+  ```html
+  <DragBank group="ae" :options="['每片板子一個分數', '還原成原來的大小', '每個像素一個誤差']" />
+  …<td class="blank"><DropIn id="ae.dec-do" /></td>…
+  <FillClear group="ae" />
+  ```
+- **Cards:** one per drop box, short enough not to wrap in the column (about 10 characters at the default width), listed in an order that does not match the rows. No decoy cards unless the instructor asks.
+- **Behaviour:** drag a card onto a box; or click a card, then click a box (touch screens have no drag). A placed card leaves the bank; dropping it on another box moves it; the × on a box sends it back. When the bank is empty it says 「全部放好了」. Answers persist in the browser like `FillIn`. There is no right/wrong feedback on the page: the hostOnly answer page uses the same wording as the cards.
+- **Instruction line** says which columns are typed and which are dragged (e.g. 「shape 用打的；『做什麼』把卡片拖進去」); the speaker note repeats the tap-then-tap and × controls.
+- **QA:** the PNG export shows only the empty state, so test on the dev or built site: drag, tap-then-tap, ×, reload (answers kept), 清除這一頁 (cards return). A Playwright script with `page.dragAndDrop` works for this.
 
 ## 4. Answer pages
 - If a practice has a clear answer, put it on the **next** page with `hostOnly: true` (frontmatter `---\nhostOnly: true\n---` at the start of that slide). `scripts/make-print.mjs` writes `slides.print.md` without hostOnly pages; the student site and QA exports use that file. Do not hide answers with `v-click`.

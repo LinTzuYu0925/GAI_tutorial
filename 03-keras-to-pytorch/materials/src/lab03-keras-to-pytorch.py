@@ -1,4 +1,5 @@
 # Source of lab03-keras-to-pytorch(.ipynb / -solution.ipynb). Build: python -X utf8 scripts/py2nb.py <this file>
+# 跟著投影片做：每一格都有 id（S1、A1…C3），投影片上的「▶ 筆記本 XX」指的就是這一格。
 
 # %% [markdown]
 # # Lab L1-3：把 Keras 的 CIFAR-10 CNN 搬到 PyTorch（D1-3）
@@ -8,11 +9,22 @@
 #
 # CIFAR-10 代替公司的瑕疵影像（DL 課 LabDay3-2 用過）。
 #
-# > 架構說明：這裡用經典的 Keras CIFAR-10 CNN（Conv32-Conv32-Pool-Conv64-Conv64-Pool-Dense512-Dense10）。**DL 課 LabDay3-2 的實際層數待講師核對**，不同時請改 `Net` 與第 2 格的 Keras 模型，兩邊保持一致。
+# 跟著投影片做。每一格左上角有一行 `# ▶ 代號`，投影片會說「跑 A2」或「寫 A4」，你就找這個代號。
+#
+# | 代號 | 做什麼 | 你要做的事 |
+# |---|---|---|
+# | S1 | 環境 | 跑 |
+# | A1–A5 | Part A：Keras 參考值、Tensor、通道順序、DataLoader、nn.Module | A4、A5 要自己寫（`TODO`） |
+# | B1–B4 | Part B：五行訓練步驟、忘了 zero_grad、評估、訓練 10 個 epoch | B1 要自己寫（`TODO`） |
+# | C1–C3 | Part C：和 Keras 比較、存成 state_dict、選做：梯度下降找平均值 | 跑 |
+#
+# 寫 `TODO` 的格：把投影片上的提示框交給 AI agent（或照提示自己寫），把 `...` 換成程式碼，寫完逐行讀懂。卡住就打開 `-solution.ipynb`。
+#
+# > 架構說明：這裡用經典的 Keras CIFAR-10 CNN（Conv32-Conv32-Pool-Conv64-Conv64-Pool-Dense512-Dense10）。**DL 課 LabDay3-2 的實際層數待講師核對**，不同時請改 A5 的 `Net` 與 A1 的 Keras 模型，兩邊保持一致。
 #
 # > 狀態：本筆記本尚未在 Colab T4 實跑（見 `research/lab-runs.md`）。
 
-# %%
+# %% S1
 # 第 1 格：環境
 import torch, torchvision, platform
 print("torch", torch.__version__, "| torchvision", torchvision.__version__, "| python", platform.python_version())
@@ -23,12 +35,13 @@ EPOCHS = 10
 BATCH = 64
 
 # %% [markdown]
-# ## Try：Keras 參考版（選做，約數分鐘）
-# 如果你保留了 DL 課的準確率，直接填在下面的 `KERAS_ACC`，跳過這格的訓練。
+# ## Part A：Keras 參考值、Tensor、DataLoader、nn.Module
+# ### A1 Keras 參考版（選做，約數分鐘）
+# 如果你保留了 DL 課的準確率，直接填在 `KERAS_ACC`，不用訓練。
 
-# %%
-KERAS_ACC = None  # 例：填入 DL 課的測試準確率 0.7x；或執行下面的訓練
-RUN_KERAS = False  # 改成 True 才會在這裡訓練 Keras 版
+# %% A1
+KERAS_ACC = None  # 例：填入 DL 課的測試準確率 0.7x；或把 RUN_KERAS 改成 True
+RUN_KERAS = False  # 改成 True 才會在這裡訓練 Keras 版（多花幾分鐘）
 if RUN_KERAS:
     import keras
     from keras import layers
@@ -49,21 +62,37 @@ if RUN_KERAS:
 print("Keras 參考準確率：", KERAS_ACC)
 
 # %% [markdown]
-# ## Open：Tensor、dtype、device、通道順序
+# ### A2 Tensor：dtype 與 device
 
-# %%
-x = torch.rand(64, 32, 32, 3)          # 像 Keras：[B, H, W, C]
-print("Keras 排法", tuple(x.shape), x.dtype, x.device)
-x = x.permute(0, 3, 1, 2)              # 換成 PyTorch：[B, C, H, W]
-print("PyTorch 排法", tuple(x.shape))
+# %% A2
+import torch.nn as nn
+x = torch.rand(64, 3, 32, 32)
+print("建立時：", tuple(x.shape), x.dtype, x.device)
 x = x.to(device)
-print("搬到", x.device)
+print("搬到：", x.device)
+
+# 故意出錯：模型在 GPU、資料留在 CPU
+layer = nn.Linear(32, 10).to(device)
+try:
+    layer(torch.rand(2, 32))  # 這個 tensor 沒有 .to(device)
+    print("沒有出錯：你現在在 CPU 上，模型和資料本來就在同一個 device")
+except RuntimeError as e:
+    print("錯誤：", str(e).splitlines()[0][:90])
 
 # %% [markdown]
-# ## Dataset 與 DataLoader
+# ### A3 通道順序：Keras [B, H, W, C] → PyTorch [B, C, H, W]
+
+# %% A3
+x = torch.rand(64, 32, 32, 3)          # 像 Keras：[B, H, W, C]
+print("Keras 排法  ", tuple(x.shape))
+x = x.permute(0, 3, 1, 2)              # 換成 PyTorch：[B, C, H, W]
+print("PyTorch 排法", tuple(x.shape))
+
+# %% [markdown]
+# ### A4 Dataset 與 DataLoader
 # `ToTensor()` 做兩件事：HWC → CHW，0–255 → 0–1（和 Keras 版的 `/255.0` 一樣）。
 
-# %%
+# %% A4
 from torchvision import datasets, transforms
 from torch.utils.data import DataLoader
 
@@ -71,7 +100,7 @@ tf = transforms.ToTensor()
 train_ds = datasets.CIFAR10("data/download", train=True, download=True, transform=tf)
 test_ds = datasets.CIFAR10("data/download", train=False, download=True, transform=tf)
 
-# >>> TODO: 建立 train_loader（shuffle=True）與 test_loader（shuffle=False），batch_size=BATCH
+# >>> TODO: 建立 train_loader（batch_size=BATCH，shuffle=True）與 test_loader（batch_size=256，shuffle=False），都用 num_workers=2
 train_loader = DataLoader(train_ds, batch_size=BATCH, shuffle=True, num_workers=2)
 test_loader = DataLoader(test_ds, batch_size=256, shuffle=False, num_workers=2)
 # <<< TODO
@@ -80,16 +109,14 @@ xb, yb = next(iter(train_loader))
 print("一個 batch：x", tuple(xb.shape), xb.dtype, "| y", tuple(yb.shape), yb.dtype, "| 像素範圍", xb.min().item(), xb.max().item())
 
 # %% [markdown]
-# ## nn.Module：`__init__` 建層，`forward` 接線
-# **先別執行**：在投影片「練習：預測每一層的輸出 shape」寫下預測，再執行下一格對答案。
+# ### A5 nn.Module：`__init__` 建層，`forward` 接線
+# **寫好先別執行**：在投影片「練習：預測每一層的輸出 shape」寫下預測，再執行這一格對答案。
 
-# %%
-import torch.nn as nn
-
+# %% A5
 class Net(nn.Module):
     def __init__(self):
         super().__init__()
-        # >>> TODO: 照 Keras 版建立 features（兩個卷積區塊）與 classifier（Flatten→512→10）
+        # >>> TODO: 照 Keras 版建立 features（兩個卷積區塊，含 Dropout）與 classifier（Flatten→512→10）
         self.features = nn.Sequential(
             nn.Conv2d(3, 32, 3, padding=1), nn.ReLU(),
             nn.Conv2d(32, 32, 3), nn.ReLU(),
@@ -118,26 +145,12 @@ for layer in list(model.features) + list(model.classifier):
         print(f"{str(layer)[:60]:62s} {tuple(h.shape)}")
 
 # %% [markdown]
-# ## 常見錯誤：忘了 `zero_grad()`
-# 同一個 batch 做兩次 `backward()`，看同一個梯度值怎麼變。
-
-# %%
-loss_fn = nn.CrossEntropyLoss()
-b = model.classifier[-1].bias   # 最後一層的偏差：梯度一定不是 0
-xs, ys = xb[:8].to(device), yb[:8].to(device)
-model.eval()  # 關掉 Dropout，讓兩次計算一樣
-model.zero_grad()
-loss_fn(model(xs), ys).backward(); g1 = b.grad[0].item()
-loss_fn(model(xs), ys).backward(); g2 = b.grad[0].item()
-print(f"第一次 backward 後：{g1:.6f}\n沒有 zero_grad 再一次：{g2:.6f}（約為 2 倍＝梯度被加總了）")
-model.zero_grad()
-model.train()
-
-# %% [markdown]
-# ## 訓練一步＝五行
+# ## Part B：訓練迴圈
+# ### B1 訓練一步＝五行
 # forward → loss → zero_grad → backward → step。Keras 的 `fit()` 幫你做了這五行。
 
-# %%
+# %% B1
+loss_fn = nn.CrossEntropyLoss()
 optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
 
 def train_one_epoch(model, loader):
@@ -155,6 +168,27 @@ def train_one_epoch(model, loader):
         total += loss.item() * len(x); n += len(x)
     return total / n
 
+print("train_one_epoch 定義好了")
+
+# %% [markdown]
+# ### B2 常見錯誤：忘了 `zero_grad()`
+# 同一個 batch 做兩次 `backward()`，看同一個梯度值怎麼變。
+
+# %% B2
+b = model.classifier[-1].bias   # 最後一層的偏差：梯度一定不是 0
+xs, ys = xb[:8].to(device), yb[:8].to(device)
+model.eval()  # 關掉 Dropout，讓兩次計算一樣
+model.zero_grad()
+loss_fn(model(xs), ys).backward(); g1 = b.grad[0].item()
+loss_fn(model(xs), ys).backward(); g2 = b.grad[0].item()
+print(f"第一次 backward 後：{g1:.6f}\n沒有 zero_grad 再一次：{g2:.6f}（約為 2 倍＝梯度被加總了）")
+model.zero_grad()
+model.train()
+
+# %% [markdown]
+# ### B3 評估：`model.eval()` ＋ `torch.no_grad()`
+
+# %% B3
 @torch.no_grad()  # 裝飾器：整個函式都不記錄梯度（省記憶體、比較快）
 def evaluate(model, loader):
     model.eval()  # 關掉 Dropout；BatchNorm 改用訓練時的統計值
@@ -164,7 +198,12 @@ def evaluate(model, loader):
         correct += (model(x).argmax(1) == y).sum().item(); n += len(x)
     return correct / n
 
-# %%
+print("還沒訓練的準確率：", evaluate(model, test_loader), "（10 類亂猜約 0.1）")
+
+# %% [markdown]
+# ### B4 訓練 10 個 epoch
+
+# %% B4
 import time
 history = []
 t0 = time.time()
@@ -175,16 +214,17 @@ for epoch in range(1, EPOCHS + 1):
     print(f"epoch {epoch:2d}  train loss {tr_loss:.3f}  test acc {acc:.3f}  ({time.time()-t0:.0f}s)")
 
 # %% [markdown]
-# ## Audit：和 Keras 版比較
+# ## Part C：驗收與交付
+# ### C1 Audit：和 Keras 版比較
 
-# %%
+# %% C1
 pt_acc = history[-1][2]
 print(f"PyTorch 準確率 {pt_acc:.3f}")
 if KERAS_ACC is not None:
     gap = (pt_acc - KERAS_ACC) * 100
     print(f"Keras 準確率 {KERAS_ACC:.3f}，差距 {gap:+.1f} 個百分點 →", "通過" if abs(gap) <= 2 else "不通過：檢查架構、正規化、epoch 數")
 else:
-    print("沒有 Keras 參考值：請填 KERAS_ACC 或把 RUN_KERAS 改成 True")
+    print("沒有 Keras 參考值：請回 A1 填 KERAS_ACC 或把 RUN_KERAS 改成 True")
 
 import matplotlib.pyplot as plt
 ep, ls, ac = zip(*history)
@@ -194,19 +234,19 @@ ax[1].plot(ep, ac, marker="o"); ax[1].set_title("test accuracy")
 plt.tight_layout(); plt.show()
 
 # %% [markdown]
-# ## Ship：存成 `state_dict`，再載回來驗證
+# ### C2 Ship：存成 `state_dict`，再載回來驗證
 
-# %%
+# %% C2
 torch.save(model.state_dict(), "cifar_cnn.pt")
 model2 = Net().to(device)
 model2.load_state_dict(torch.load("cifar_cnn.pt", map_location=device))
 print("載回後準確率：", evaluate(model2, test_loader), "（應與上面相同）")
 
 # %% [markdown]
-# ## 選做：用梯度下降找平均值（最大概似的直覺）
-# 讓「平方誤差最小」的 μ，就是資料的平均。之後 D5-2 的交叉熵也是同一個想法：讓資料出現的機率最大。
+# ### C3 選做：用梯度下降找平均值（最大概似的直覺）
+# 讓「平方誤差最小」的 μ，就是資料的平均。之後 L18 的交叉熵也是同一個想法：讓資料出現的機率最大。
 
-# %%
+# %% C3
 data = torch.randn(1000) * 2 + 5
 mu = torch.zeros(1, requires_grad=True)
 opt = torch.optim.SGD([mu], lr=0.1)

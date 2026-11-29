@@ -17,9 +17,12 @@
 # - VS Code：右上角「Select Kernel → Colab → New Colab Server → GPU → T4」。
 #
 # 這本筆記本用的開放模型都放在 **Hugging Face Hub**（huggingface.co）：第一次執行時自動下載，不需要帳號或金鑰。
+#
+# **跟著投影片做**：每一格程式第一行的 `# ▶ A1` 是格號，投影片會寫「筆記本 A1 · 跑／寫／看」。
+# 要自己寫的格只有 **A1、B1、D1**：把投影片上的提示框複製給 AI agent（或照提示自己寫），寫完逐行讀懂再執行。卡住就開 `lab02-genai-tour-solution.ipynb`。
 
-# %%
-# 第 1 格：安裝套件並確認 GPU（transformers、diffusers 釘在 2026-11-26 T4 實跑的版本）
+# %% S1
+# S1：安裝套件並確認 GPU（transformers、diffusers 釘在 2026-11-26 T4 實跑的版本）
 %pip install -q transformers==5.24.1 diffusers==0.43.0 accelerate peft google-genai python-dotenv  # 2026-11-26 T4 實跑版本
 import torch, platform
 print("torch", torch.__version__, "| python", platform.python_version())
@@ -35,7 +38,7 @@ DTYPE = torch.float16 if DEVICE == "cuda" else torch.float32
 # ## Part A：三行程式寫文案
 # `pipeline` 把「tokenizer → 模型 → 抽樣 → 解碼」包在一起。先把產品規格寫成一段文字（虛構規格）。
 
-# %%
+# %% A1
 from transformers import pipeline
 
 SPEC = "產品：曜嶼 Breeze 藍牙耳機（虛構）。特色：通勤降噪、續航 30 小時、10 分鐘快充可聽 2 小時、重量 5 公克。"
@@ -45,6 +48,9 @@ messages = [
 ]
 
 # >>> TODO: 用 pipeline("text-generation") 載入 Qwen/Qwen2.5-0.5B-Instruct，dtype=DTYPE、device=DEVICE，存成 gen
+# 提示：這是 Hugging Face 筆記本的 A1 格（只改這個 TODO，其他格不要動）。
+# 提示：用 transformers 的 pipeline("text-generation") 載入 "Qwen/Qwen2.5-0.5B-Instruct"，dtype=DTYPE、device=DEVICE，存成變數 gen（下面的迴圈會用 gen(messages, …)）。
+# 提示：只要一行，請用中文註解每個參數的意思。
 gen = pipeline("text-generation", model="Qwen/Qwen2.5-0.5B-Instruct", dtype=DTYPE, device=DEVICE)
 # <<< TODO
 
@@ -59,7 +65,7 @@ for i in range(3):
 # ## Part B：一張產品情境圖（固定 seed）
 # SD1.5 原本要 25–50 步；載入 LCM-LoRA 後 4 步就能出圖。`generator` 的 seed 固定，圖就能重現。
 
-# %%
+# %% B1
 from diffusers import DiffusionPipeline, LCMScheduler
 
 pipe = DiffusionPipeline.from_pretrained("stable-diffusion-v1-5/stable-diffusion-v1-5", dtype=DTYPE).to(DEVICE)
@@ -71,6 +77,9 @@ NEG = "logo, text, watermark, brand name"
 SEED = 42
 
 # >>> TODO: 建立 torch.Generator(DEVICE).manual_seed(SEED)，用 4 步、guidance_scale=1.0 產生一張圖，存成 img
+# 提示：這是 diffusers 筆記本的 B1 格（只改這個 TODO）。
+# 提示：建立 g = torch.Generator(DEVICE).manual_seed(SEED)；呼叫 pipe(PROMPT, negative_prompt=NEG, num_inference_steps=4, guidance_scale=1.0, generator=g)，
+# 提示：取 .images[0] 存成 img。兩行，請用中文註解每個參數。
 g = torch.Generator(DEVICE).manual_seed(SEED)
 img = pipe(PROMPT, negative_prompt=NEG, num_inference_steps=4, guidance_scale=1.0, generator=g).images[0]
 # <<< TODO
@@ -83,7 +92,7 @@ img
 # %% [markdown]
 # **可重現嗎？** 用同一個 seed 再產生一次，逐像素比較。
 
-# %%
+# %% B2
 import numpy as np
 g2 = torch.Generator(DEVICE).manual_seed(SEED)
 img2 = pipe(PROMPT, negative_prompt=NEG, num_inference_steps=4, guidance_scale=1.0, generator=g2).images[0]
@@ -98,7 +107,7 @@ print("兩張圖最大像素差：", diff, "（0 代表完全相同）")
 #
 # 沒有金鑰：這一格會印出備案訊息，改用 Part A 的開放模型，不影響後面。
 
-# %%
+# %% C1
 import os
 GEMINI_MODEL = "gemini-3.5-flash-lite"  # 免費方案可用的模型；名稱以 Google AI Studio 為準
 
@@ -133,13 +142,16 @@ else:
 # ## Part D：打開黑盒子——下一個 token 的機率
 # 給模型一段開頭，看它對「下一個 token」的機率分布。
 
-# %%
+# %% D1
 tok, model = gen.tokenizer, gen.model
 prefix = "這款降噪耳機最大的特色是"
 ids = tok(prefix, return_tensors="pt").to(model.device)
 print("input_ids shape:", tuple(ids["input_ids"].shape))
 
 # >>> TODO: 在 torch.no_grad() 下把 ids 丟進 model，取出 logits，印出 shape；再取最後一個位置的 logits 存成 last
+# 提示：這是 transformers 筆記本的 D1 格（只改這個 TODO）。
+# 提示：在 with torch.no_grad(): 裡算 logits = model(**ids).logits；印出 logits 的 shape 和 model.config.vocab_size；
+# 提示：再取最後一個位置 last = logits[0, -1].float()（下面的 softmax 會用 last）。請用中文註解每一行之後的 shape。
 with torch.no_grad():
     logits = model(**ids).logits
 print("logits shape:", tuple(logits.shape), "| vocab_size =", model.config.vocab_size)
@@ -156,7 +168,7 @@ print("全部 logits 加總：", round(last.sum().item(), 1), "｜全部機率�
 # ### 溫度：把分布變尖或變平
 # softmax(z / T)：T < 1 讓高的更高（變尖），T > 1 讓分布變平。
 
-# %%
+# %% D2
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 # Colab 預設沒有中文字型：安裝 Noto CJK，否則 token 會顯示成方框
@@ -179,7 +191,7 @@ plt.tight_layout(); plt.savefig("outputs/temperature_bars.png", dpi=120); plt.sh
 # ### 練習（投影片「練習：溫度高低，文案怎麼變？」）
 # 同一個提示，三種溫度各生成 3 次。先在投影片寫下預測，再執行。
 
-# %%
+# %% D3
 for T in [0.2, 1.0, 1.5]:
     print(f"===== T = {T} =====")
     for k in range(3):
@@ -189,7 +201,7 @@ for T in [0.2, 1.0, 1.5]:
 # %% [markdown]
 # ### seed：讓文字也能重現
 
-# %%
+# %% D4
 for k in range(2):
     torch.manual_seed(0)
     out = gen(messages, max_new_tokens=60, do_sample=True, temperature=1.0)
@@ -199,7 +211,7 @@ for k in range(2):
 # ## Ship：存檔＋授權欄
 # 交付物要附上模型授權（從模型卡讀出來，不要憑記憶寫）。
 
-# %%
+# %% D5
 from huggingface_hub import model_info
 
 with open("outputs/copies.txt", "w", encoding="utf-8") as f:
@@ -212,7 +224,7 @@ for repo in ["Qwen/Qwen2.5-0.5B-Instruct", "stable-diffusion-v1-5/stable-diffusi
 # ### 實跑紀錄（講師用）
 # 版本、VRAM 峰值：寫進 `research/lab-runs.md`。
 
-# %%
+# %% D6
 import transformers, diffusers, huggingface_hub
 print("torch", torch.__version__, "| transformers", transformers.__version__, "| diffusers", diffusers.__version__,
       "| huggingface_hub", huggingface_hub.__version__)

@@ -73,7 +73,7 @@ class: cover
 4. **重現**同一個輸出（seed），並從模型卡**讀出**授權
 
 <!--
-★ 目標（1 分）。不教：模型怎麼訓練（D3、D5）；提示工程進階（Agent 模組）。
+★ 目標（1 分）。不教：模型怎麼訓練（第 3、5 天）；提示工程進階（Agent 模組）。
 -->
 
 ---
@@ -125,7 +125,7 @@ class: cover
 <!--
 ★ 安裝（3 分）：大家一起做。學員在 Vibe Coding 已經用過 VS Code 與擴充功能，這裡只多裝一個。
 提醒看清楚發行者是 Google，市集裡有同名的第三方擴充功能。
-沒有 VS Code 的學員改用 Colab 網頁版，後面的程式完全一樣；只有 Part C 放金鑰的方法不同（後面會講）。
+沒有 VS Code 的學員改用 Colab 網頁版，後面的程式完全一樣；只有 C1 放金鑰的方法不同（後面會講）。
 -->
 
 ---
@@ -139,7 +139,7 @@ class: cover
   <div><span class="num">1</span>筆記本右上角 <strong>Select Kernel</strong> → <strong>Colab</strong> → <strong>New Colab Server</strong></div>
   <div><span class="num">2</span>第一次會要你登入 Google：按 <strong>Allow</strong>，在瀏覽器完成授權</div>
   <div><span class="num">3</span>機器類型選 <strong>GPU</strong> 的 <strong>T4</strong>（選單字樣以畫面為準）</div>
-  <div><span class="num">4</span>執行第 1 格，看印出的 GPU 名稱</div>
+  <div><span class="num">4</span>執行第一格：每格第一行的 <code># ▶ S1</code> 就是格號</div>
 </div>
 <div>
 
@@ -154,15 +154,18 @@ torch.cuda.get_device_name(0)  # 'Tesla T4'
 </div>
 </div>
 
-<div class="muted" style="font-size:16px">講師實跑第 1 格印出：<code>GPU: Tesla T4 | 可用 VRAM 15.5 / 15.6 GB</code></div>
+<CellRef id="S1" kind="run">裝套件、確認 GPU；印出「沒有 GPU」代表在 CPU 上，影像模型會非常慢</CellRef>
 
-<div class="takeaway mt-2">先看到「GPU: Tesla T4」再往下做；印出「沒有 GPU」代表在 CPU 上，影像模型會非常慢。</div>
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/S1）：<code>GPU: Tesla T4 | 可用 VRAM 15.5 / 15.6 GB</code></div>
+
+<div class="takeaway mt-2">之後每頁都標出要跑哪一格；要自己「寫」的格只有 A1、B1、D1。</div>
 
 <div class="src">連線步驟：colab-vscode User Guide（S8）；用完記得 <code>Colab: Remove Server</code> 釋放 GPU。回顧：ML pp.5–6（Colab 執行階段）</div>
 
 <!--
 ★ 連線（4 分）：大家一起做。選 New Colab Server 才能指定 T4；Auto Connect 會連到預設機器（不一定有 GPU）。
-常見狀況：GPU 額度用完 → 第 1 格印出「沒有 GPU」，Part A、D 仍可在 CPU 跑，Part B 看解答筆記本的已存輸出。
+常見狀況：GPU 額度用完 → S1 印出「沒有 GPU」，A1、C1、D1–D6 仍可在 CPU 跑（慢），B1、B2 看解答筆記本的已存輸出。
+跟做說法：「每一頁下面的藍色長條就是筆記本格號，跑完看輸出，和綠色框的講師實跑比一比。橘色長條是要寫的格，今天只有三格。」
 下課前提醒：命令選擇區（Ctrl+Shift+P）執行「Colab: Remove Server」，把 GPU 還回去，免費額度才不會被空轉吃掉。
 -->
 
@@ -197,13 +200,13 @@ torch.cuda.get_device_name(0)  # 'Tesla T4'
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
 
 <div class="eyebrow">01 · Try · 文字</div>
 
 # 三個步驟寫文案：<code>pipeline</code>
-
-<div class="grid grid-cols-[1.25fr_1fr] gap-5 mt-1">
-<div>
 
 ```python
 from transformers import pipeline
@@ -214,40 +217,71 @@ out = gen(messages, max_new_tokens=120,
           do_sample=True, temperature=0.8)
 ```
 
-<div class="muted mt-1" style="font-size:16px"><code>messages</code>：system 給角色，user 給規格與任務（筆記本 Part A）。<code>dtype</code>：用 fp16 存權重；<code>do_sample=True</code>：照機率抽籤，不是每次拿最大的；<code>max_new_tokens=120</code>：最多再生 120 個 token；<code>temperature=0.8</code>：溫度（後面講）</div>
+<div class="muted mt-1" style="font-size:16px"><code>messages</code>：system 給角色，user 給規格與任務（A1 開頭）。<code>dtype</code>：用 fp16 存權重；<code>do_sample=True</code>：照機率抽籤，不是每次拿最大的；<code>max_new_tokens=120</code>：最多再生 120 個 token；<code>temperature=0.8</code>：溫度（後面講）</div>
+
+<CellRef id="A1" kind="todo" prompt>在 A1 格的 TODO 用 transformers 的 pipeline("text-generation") 載入 "Qwen/Qwen2.5-0.5B-Instruct"，dtype=DTYPE、device=DEVICE，存成變數 gen。只改 A1 的 TODO，用中文註解每個參數。</CellRef>
+
+<div class="takeaway mt-3"><code>pipeline</code> 把「切 token → 模型 → 抽樣 → 還原文字」包成一行。</div>
+
+<!--
+★ 文字（4 分；學員跟做 3 分）：複製 A1 的提示框給 AI agent，寫完先逐行讀懂；沒有 agent 額度就照左邊的程式自己打（頁面不能複製）。A1 是今天第一個「寫」的格。下一頁再執行。
+dtype=torch.float16 讀作「每個參數用 16 位元存」，L04 會算記憶體。筆記本裡寫的是 DTYPE、DEVICE：S1 已經依有沒有 GPU 設好。
+-->
+
+---
+
+<div class="eyebrow">01 · Try · 文字</div>
+
+# A1 實跑：三版文案，敢直接上架嗎？
+
+<div class="grid grid-cols-[1fr_1fr] gap-6 mt-1">
+<div>
+
+<div style="border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:8px 12px;font-size:16px;line-height:1.45">
+  <b>第 1 版（157 字）節錄</b><br>
+  🌟探索無線通勤新樂章！🌟<br>
+  🎉曜嶼 Breeze 藍牙耳機，專為通勤設計，讓您在忙碌的都市中也能享受寧靜的音質與便利的體驗。💫<br>
+  <span class="muted">（中略）</span><br>
+  🔋續航時間<b>长</b>達30小時，一次充<b>电</b>……<br>
+  💡快充功能，<b>一秒</b>就能將電池充至100%……
+</div>
+<div class="shot-cap">2026-11-26 Colab T4 實跑（materials/outputs/A1）；你的三版會不同</div>
 
 </div>
 <div>
 
-<div style="height:210px;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:8px 12px;font-size:16px;line-height:1.45">
-  <b>第 1 版（157 字）節錄</b><br>
-  🌟探索無線通勤新樂章！🌟<br>
-  曜嶼 Breeze 藍牙耳機，專為通勤設計，讓您在忙碌的都市中也能享受寧靜的音質與便利的體驗。<br>
-  <span class="muted">（中略，含簡體字）</span><br>
-  💡快充功能，<b>一秒</b>就能將電池充至100%……
-</div>
-<div class="shot-cap">2026-11-26 Colab T4 實跑 · 三版 157／171／123 字，都超過 80 字；規格是「10 分鐘快充」</div>
+<table style="font-size:17px">
+<thead><tr><th>版</th><th>字數</th><th>規格寫錯或漏掉</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>157</td><td>「一秒」充飽（規格：10 分鐘）</td></tr>
+<tr><td>2</td><td>171</td><td>規格數字一個都沒寫；混英文</td></tr>
+<tr><td>3</td><td>123</td><td>10 分鐘聽「1 小時」（規格：2 小時）</td></tr>
+</tbody>
+</table>
+<div class="muted mt-1" style="font-size:16px">三版都混進簡體字（长、电、来）</div>
 
 </div>
 </div>
 
-<div class="takeaway mt-3"><code>pipeline</code> 把「切 token → 模型 → 抽樣 → 還原文字」包成一行。</div>
+<CellRef id="A1" kind="run">讀懂 agent 寫的那一行再執行：印出三版文案和字數</CellRef>
+
+<div class="takeaway mt-3">0.5B 小模型能在免費 T4 跑，但字數、規格、用字都不過：驗收清單第 1 項一定要人工核對。</div>
 
 <div class="src">模型：Qwen2.5-0.5B-Instruct（約 5 億參數，授權見模型卡；research/sources.md S2）</div>
 
 <!--
-★ 文字（6 分）：學員跟著執行 Part A。強調 0.5B 是「小」模型：能在免費 T4 跑，但會寫錯規格——正好用來練習驗收。
-dtype=torch.float16 讀作「每個參數用 16 位元存」，L04 會算記憶體。
+★ A1 實跑（2 分；學員跟做 1 分）：第一次執行要下載約 1 GB 權重。請學員對照右表找自己那三版的錯，至少找出一個規格錯誤（Audit 頁會再用）。
+表中是講師 2026-11-26 實跑三版（materials/outputs/A1.txt）：第 3 版寫「只需短短10分鐘即可快速充電，享受1小時」；規格是 10 分鐘聽 2 小時。
 -->
 
+---
+codeCopy: false
+class: code-locked
 ---
 
 <div class="eyebrow">01 · Try · 影像</div>
 
 # 一張產品情境圖：SD1.5 ＋ LCM-LoRA，4 步
-
-<div class="grid grid-cols-[1.25fr_1fr] gap-5 mt-1">
-<div>
 
 ```python
 pipe = DiffusionPipeline.from_pretrained(
@@ -262,22 +296,44 @@ img = pipe(PROMPT, num_inference_steps=4,
 
 <div class="muted mt-1" style="font-size:16px">讀作：<code>num_inference_steps=4</code> 去雜訊 4 步；<code>guidance_scale=1.0</code> 不加強提示詞（LCM 要用 1.0）；<code>generator</code> 固定 seed。LCM＝Latent Consistency Model（潛在一致性模型）</div>
 
+<CellRef id="B1" kind="todo" prompt>在 B1 格的 TODO 建立 g = torch.Generator(DEVICE).manual_seed(SEED)，再呼叫 pipe(PROMPT, negative_prompt=NEG, num_inference_steps=4, guidance_scale=1.0, generator=g)，取 .images[0] 存成 img。只改 B1 的 TODO，用中文註解每個參數。</CellRef>
+
+<!--
+★ 影像（4 分；學員跟做 3 分）：B1 的上半段（載入 SD1.5＋LCM-LoRA）第一次要下載幾分鐘，請學員一進這頁就先把 B1 的提示交給 agent、讀懂就執行，邊等邊聽。只解釋三個參數：num_inference_steps（幾步）、guidance_scale（LCM 用 1.0）、generator（seed）。
+LoRA 是什麼在 L15；擴散模型怎麼運作在 L11。今天的重點是「能跑、能重現」。
+-->
+
+---
+
+<div class="eyebrow">01 · Try · 影像</div>
+
+# B1、B2 實跑：同一個 seed，同一張圖
+
+<div class="grid grid-cols-[280px_1fr] gap-8 mt-1 items-center">
+<div>
+
+<img src="/lab02-run-product_seed42.png" alt="SD1.5 產生的白色無線耳機放在木桌上" style="width:280px;border:1px solid var(--border);border-radius:8px">
+<div class="shot-cap">SD1.5＋LCM-LoRA · 512×512 · seed 42 · 4 步 · T4 實跑（outputs/B1.png）</div>
+
 </div>
 <div>
 
-<img src="/lab02-run-product_seed42.png" alt="SD1.5 產生的白色無線耳機放在木桌上" style="height:220px;border:1px solid var(--border);border-radius:8px">
-<div class="shot-cap">512×512 · seed 42 · 4 步 · T4 實跑；同 seed 再跑一次，最大像素差 0</div>
+<CellRef id="B1" kind="run">讀懂再執行：產生一張圖，存成 <code>outputs/product_seed42.png</code></CellRef>
+<CellRef id="B2" kind="run">同一個 seed 再產生一次，逐像素比較</CellRef>
+
+<div class="expect">實跑（materials/outputs/B2）：<code>兩張圖最大像素差： 0 （0 代表完全相同）</code></div>
+
+<div class="muted mt-3" style="font-size:17px">驗收清單第 2 項：放大看圖，有沒有商標或文字？有就換 seed 再跑。<br>LCM-LoRA 是「加速外掛」：幾十步的模型 4 步出圖。</div>
 
 </div>
 </div>
 
-<div class="takeaway mt-3">LCM-LoRA 是一個「加速外掛」：原本要幾十步的模型，4 步就出圖。</div>
+<div class="takeaway mt-3">固定 seed，同樣設定就得到同一張圖：驗收清單第 3 項通過。</div>
 
 <div class="src">S3、S4；為什麼能變快在 L16 說明，今天只會用</div>
 
 <!--
-★ 影像（6 分）：第一次下載 SD1.5＋LCM-LoRA 要等幾分鐘，請學員一進這頁就先執行 Part B 的格子，邊等邊聽。只解釋三個參數：num_inference_steps（幾步）、guidance_scale（LCM 用 1.0）、generator（seed）。
-LoRA 是什麼在 L15；擴散模型怎麼運作在 L11。今天的重點是「能跑、能重現」。
+★ B 實跑（2 分；學員跟做 1 分）：學員的 seed 42 可能和講師的圖相同，也可能不同（換 GPU、換版本都會影響，seed 頁再講條件）；重點是自己跑兩次的像素差是 0。
 -->
 
 ---
@@ -289,7 +345,7 @@ LoRA 是什麼在 L15；擴散模型怎麼運作在 L11。今天的重點是「�
 <div class="grid grid-cols-2 gap-8 mt-2">
 <div>
 
-<div style="font-size:20px"><strong>自己跑開放模型</strong><span class="muted" style="font-size:17px">　Part A、B 的做法</span></div>
+<div style="font-size:20px"><strong>自己跑開放模型</strong><span class="muted" style="font-size:17px">　A1、B1 的做法</span></div>
 <div class="flex flex-col items-center gap-1 mt-2" style="font-size:17px">
   <div class="node" style="width:88%"><strong>Hugging Face Hub</strong><small>只在第一次下載權重</small></div>
   <span class="arrow">↓</span>
@@ -301,7 +357,7 @@ LoRA 是什麼在 L15；擴散模型怎麼運作在 L11。今天的重點是「�
 </div>
 <div>
 
-<div style="font-size:20px"><strong>呼叫雲端 API</strong><span class="muted" style="font-size:17px">　Part C 的做法</span></div>
+<div style="font-size:20px"><strong>呼叫雲端 API</strong><span class="muted" style="font-size:17px">　C1 的做法</span></div>
 <div class="flex flex-col items-center gap-1 mt-2" style="font-size:17px">
   <div class="node" style="width:88%"><strong>你的程式</strong><small>只有提示詞＋API 金鑰，沒有模型</small></div>
   <div class="flex items-center gap-2"><span class="arrow">↓</span><span class="muted" style="font-size:16px">網路送出提示詞</span></div>
@@ -427,8 +483,6 @@ u = resp.usage_metadata     # 用了幾個 token
 print("用量：輸入", u.prompt_token_count, …)
 ```
 
-<div class="muted mt-1" style="font-size:16px">讀作：「拿金鑰開連線，送出提示，印出回覆和用量」</div>
-
 </div>
 <div>
 
@@ -436,29 +490,34 @@ print("用量：輸入", u.prompt_token_count, …)
   通勤救星降臨！曜嶼 Breeze 藍牙耳機單耳僅 5g，輕若無物。強效降噪還你寧靜世界，30 小時超長續航。支援快充 10 分鐘，音樂即刻暢聽 2 小時！<br>
   <span class="muted">用量：輸入 87 tokens，輸出 64 tokens</span>
 </div>
-<div class="shot-cap">gemini-3.5-flash-lite · 講師 2026-11-26 在 VS Code 連 Colab 執行 Part C · 77 字，通過 ≤ 80 字；規格數字都對，但「單耳」是它自己加的。每次呼叫的回答都不同</div>
-<div class="muted mt-2" style="font-size:16px">SYSTEM、TASK＝Part A 的兩段提示詞。SDK：google-genai（S9）</div>
+<div class="shot-cap">gemini-3.5-flash-lite · 講師 2026-11-26 在 VS Code 連 Colab 執行 C1（outputs/C1）· 77 字，通過 ≤ 80 字；規格數字都對，但「單耳」是它自己加的。每次呼叫的回答都不同</div>
+<div class="muted mt-2" style="font-size:16px">SYSTEM、TASK＝A1 的兩段提示詞。SDK：google-genai（S9）</div>
 
 </div>
 </div>
 
-<div class="takeaway mt-2">同一份提示詞，換成雲端模型只差幾行；沒有金鑰，這格印出備案訊息並跳過。</div>
+<CellRef id="C1" kind="run">送出 A1 的提示詞，印出回覆和用量；沒有金鑰就印備案訊息、跳過</CellRef>
+
+<div class="takeaway mt-2">同一份提示詞，換成雲端模型只差幾行。</div>
 
 
 <!--
-★ 呼叫（3 分）：和 Part A 比較：Part A 用 pipeline 在自己的 T4 跑 Qwen；這裡用 google-genai 把同一段 SYSTEM、TASK 送到 Google。
+★ 呼叫（3 分）：和 A1 比較：A1 用 pipeline 在自己的 T4 跑 Qwen；這裡用 google-genai 把同一段 SYSTEM、TASK 送到 Google。
 usage_metadata 會印出輸入、輸出 token 數，這就是 API 的計費單位（L19 再算成本）。
-和 Part A 比較（講師實跑）：Qwen 0.5B 三版 123–171 字、混簡體字、寫出「一秒充到 100%」；Gemini 77 字、全繁體、數字都對，但多寫了「單耳」——大模型也要人工核對。另一次本機呼叫得到 85 字的版本（research/lab-runs.md），說明雲端模型每次回答也不同。
+和 A1 比較（講師實跑）：Qwen 0.5B 三版 123–171 字、混簡體字、寫出「一秒充到 100%」；Gemini 77 字、全繁體、數字都對，但多寫了「單耳」——大模型也要人工核對。另一次本機呼叫得到 85 字的版本（research/lab-runs.md），說明雲端模型每次回答也不同。
 備案：沒有金鑰的學員直接跳過，不影響後面。
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
 
 <div class="eyebrow">02 · Open（打開黑盒子）</div>
 
-# 為什麼每次文案都不一樣？
+# 為什麼每次文案都不一樣？先看下一個 token
 
-<div class="grid grid-cols-[1fr_1fr] gap-6 mt-1 items-center">
+<div class="grid grid-cols-[1.3fr_1fr] gap-6 mt-1 items-center">
 <div>
 
 ```python
@@ -472,10 +531,41 @@ top = torch.topk(probs, 5)     # 取機率最高的 5 個
 ```
 
 </div>
+<div style="font-size:19px">
+
+<div class="node node--primary"><strong>先猜</strong><small>「這款降噪耳機最大的特色是」下一個字是什麼？機率大概多少？</small></div>
+<div class="muted mt-3" style="font-size:17px"><code>tok</code>、<code>model</code>：從 A1 的 <code>gen</code> 拿出來的 tokenizer 和模型（D1 第一行）</div>
+
+</div>
+</div>
+
+<CellRef id="D1" kind="todo" prompt>在 D1 格的 TODO，於 with torch.no_grad(): 裡算 logits = model(**ids).logits；印出 logits 的 shape 和 model.config.vocab_size；再取最後一個位置 last = logits[0, -1].float()。只改 D1 的 TODO，用中文註解每一行之後的 shape。</CellRef>
+
+<div class="takeaway mt-3"><code>pipeline</code> 裡面就是這幾行：切 token、算分數、變機率。</div>
+
+<!--
+★ 機率 1／2（3 分；學員跟做 2 分）：先請學員猜下一個字，寫在紙上。再把 D1 的提示交給 agent，讀懂後下一頁執行。
+logits 讀作「還沒變成機率的分數」，softmax 把分數變成加起來等於 1 的機率（DL 學過）。
+-->
+
+---
+
+<div class="eyebrow">02 · Open（打開黑盒子）</div>
+
+# D1 實跑：第一名也只有 0.19
+
+<div class="grid grid-cols-[1fr_1fr] gap-6 mt-1 items-center">
 <div>
 
-<img src="/lab02-run-top5.png" alt="下一個 token 前 5 名的機率長條圖，第一名 0.190" style="height:230px">
-<div class="shot-cap">數字來自 T4 實跑 Part D，圖在本機重畫：第一名也只有 0.19；第 2、4 名「采用了」「采用」是簡體字（模型輸出原樣）</div>
+<img src="/lab02-run-top5.png" alt="下一個 token 前 5 名的機率長條圖，第一名 0.190" style="height:270px">
+<div class="shot-cap">數字來自 T4 實跑 D1，圖在本機重畫；第 2、4 名「采用了」「采用」是簡體字（模型輸出原樣）</div>
+
+</div>
+<div>
+
+<CellRef id="D1" kind="run">讀懂再執行：印出 shape 和前 5 名</CellRef>
+
+<div class="expect">實跑（materials/outputs/D1）：<br><code>input_ids shape: (1, 9)</code><br><code>logits shape: (1, 9, 151936)</code><br><code>'其' logit 12.78 → 機率 0.190</code><br><code>全部機率加總： 1.0</code></div>
 
 </div>
 </div>
@@ -485,9 +575,10 @@ top = torch.topk(probs, 5)     # 取機率最高的 5 個
 <div class="src">回顧：DL pp.80–81（GPT＝猜下一個字）；Vibe 01（LLM 是 token 接龍）</div>
 
 <!--
-★ 機率（5 分）：先請學員猜：「這款降噪耳機最大的特色是」下一個字是什麼？再跑 Part D 看前 5 名。
-logits 讀作「還沒變成機率的分數」，softmax 把分數變成加起來等於 1 的機率（DL 學過）。
+★ 機率 2／2（2 分；學員跟做 1 分）：和剛才猜的比。第一名「其」只有 0.19，其餘 81% 分給 15 萬個其他 token：這就是每次抽到的字不同的原因。
+shape 的數字留到 Lab 2／4 的練習再對答案。
 -->
+
 
 ---
 
@@ -550,7 +641,7 @@ greedy 讀作「貪婪法」：每一步都拿最大的，所以沒有隨機性�
   <text x="600" y="260" style="font-size:17px" fill="var(--secondary)">都在 0–1 之間；加起來剛好 1</text>
 </svg>
 
-<div class="muted" style="font-size:16px">T4 實跑 Part D：前 5 名 logit 是 12.78、11.78……；全部 151,936 個 logit 加總 −601,090，softmax 後才是 1</div>
+<div class="muted" style="font-size:16px">T4 實跑 D1（outputs/D1）：前 5 名 logit 是 12.78、11.78……；全部 151,936 個 logit 加總 −601,090，softmax 後才是 1</div>
 
 <div class="takeaway mt-1">模型只給分數；softmax 把分數換成「加起來等於 1」的機率，抽籤用的是機率。溫度 T 就插在 softmax 之前。</div>
 
@@ -558,7 +649,7 @@ greedy 讀作「貪婪法」：每一步都拿最大的，所以沒有隨機性�
 
 <!--
 ★ logit 到機率（4 分）：連回「為什麼每次文案都不一樣」那頁的程式：logits = model(...).logits 拿到的是左邊這種分數，probs = torch.softmax(...) 才是右邊的機率。
-logit 讀作「還沒變成機率的分數」：可以是負的，也可以大於 1，加起來也不是 1（Part D 會印出真實的 logits 加總）。
+logit 讀作「還沒變成機率的分數」：可以是負的，也可以大於 1，加起來也不是 1（D1 會印出真實的 logits 加總）。
 softmax 讀作「先取指數變成正數，再除以總和」，所以每個都在 0 到 1 之間、加起來是 1。DL 課學過，這裡只回顧。
 溫度 T 就是在 softmax 之前，先把每個分數除以 T。下一頁看 T 改變之後機率怎麼變。
 -->
@@ -596,9 +687,11 @@ $$p_i = \mathrm{softmax}\!\left(\frac{z_i}{T}\right)$$
 </div>
 </div>
 
-<div class="takeaway mt-3">T 小 → 幾乎只選第一名（穩定、重複）；T 大 → 冷門 token 也有機會（多樣、可能亂）。</div>
+<div class="takeaway mt-2">T 小 → 幾乎只選第一名（穩定、重複）；T 大 → 冷門 token 也有機會（多樣、可能亂）。</div>
 
-<div class="src">回顧：DL pp.69–71（知識蒸餾的溫度，同一個公式）</div>
+<CellRef id="D2" kind="run">D1 的前 5 名，在 T＝0.5、1、2 的機率長條圖：趨勢和右表一樣嗎？</CellRef>
+
+<div class="src">回顧：DL pp.69–71（知識蒸餾的溫度，同一個公式）；D2 的實跑圖：outputs/D2.png</div>
 
 <!--
 ★ 溫度（5 分）：公式只有一條。用表格的手算數字說明：T=0.5 時 A 從 0.67 變 0.87（變尖），T=2 時變 0.51（變平）。
@@ -612,7 +705,7 @@ $$p_i = \mathrm{softmax}\!\left(\frac{z_i}{T}\right)$$
 
 # 練習：溫度高低，文案怎麼變？
 
-<div class="muted" style="font-size:17px">照著做：Part A 用 T＝0.8 跑了 3 次，三版開頭、長度都不同 → 「不一樣」。注意：這格關掉 top_k／top_p（Part A 沒關），只看溫度本身的效果。換你：1. 先寫預測　2. 執行 Part D 的「練習」格（每種溫度 3 次）　3. 填實際觀察</div>
+<div class="muted" style="font-size:17px">照著做：A1 用 T＝0.8 跑了 3 次，三版開頭、長度都不同 → 「不一樣」。注意：這格關掉 top_k／top_p（A1 沒關），只看溫度本身的效果。換你：1. 先寫預測　2. 執行 D3（每種溫度 3 次）　3. 填實際觀察</div>
 
 <table class="fill vlines mt-1">
 <thead><tr><th style="width:14%">溫度</th><th>我預測：3 次一樣嗎？</th><th>實際：3 次一樣嗎？</th><th>實際：通順、規格正確嗎？</th></tr></thead>
@@ -625,8 +718,10 @@ $$p_i = \mathrm{softmax}\!\left(\frac{z_i}{T}\right)$$
 
 <FillClear group="temp" />
 
+<CellRef id="D3" kind="run">預測欄填完再跑：T＝0.2／1.0／1.5 各生成 3 次</CellRef>
+
 <!--
-★ 練習（10 分）：個人作業，不收回。目的是自己發現：T 低 → 三次幾乎一樣、句子安全但重複；T 高 → 多樣，但開始出現錯字、怪詞或規格錯誤。
+★ 練習（10 分；學員跟做 3 分跑 D3）：個人作業，不收回。目的是自己發現：T 低 → 三次幾乎一樣、句子安全但重複；T 高 → 多樣，但開始出現錯字、怪詞或規格錯誤。
 下一頁是答案（學員網站不含）。因為抽樣有隨機性，每個人的文字不同，但趨勢一樣。
 -->
 
@@ -650,8 +745,8 @@ hostOnly: true
 <div class="takeaway mt-4">怎麼判斷：趨勢對就對——T 越高，多樣性上升、可靠度下降。上表是講師 2026-11-26 T4 實跑的觀察；每個人抽到的句子不同。</div>
 
 <!--
-★ 解答（2 分）：講師實跑例子（2026-11-26，research/lab02-t4-run1-outputs.txt）：T=0.2 三次都以「探索」開頭；T=1.0 第 1 次整段英文；T=1.5 是多國文字亂碼。
-注意：這格關掉了 top_k／top_p（top_k=0, top_p=1.0），只看溫度；所以 T=1.0 就已經比 Part A（有預設 top_k／top_p）亂很多。這正好說明 top_k／top_p 的用處（D5 再教）。
+★ 解答（2 分）：講師實跑例子（2026-11-26，materials/outputs/D3.txt）：T=0.2 三次都以「探索」開頭；T=1.0 第 1 次整段英文；T=1.5 是多國文字亂碼。
+注意：這格關掉了 top_k／top_p（top_k=0, top_p=1.0），只看溫度；所以 T=1.0 就已經比 A1（有預設 top_k／top_p）亂很多。這正好說明 top_k／top_p 的用處（第 5 天再教）。
 -->
 
 ---
@@ -682,12 +777,16 @@ out = gen(messages, do_sample=True, ...)
 </div>
 </div>
 
-<div class="takeaway mt-3">交付時記錄 seed、步數、模型與版本，別人才能重做出同一張圖。</div>
+<CellRef id="D4" kind="run">文字版：<code>torch.manual_seed(0)</code> 後生成，重複兩次</CellRef>
+
+<div class="expect">實跑（outputs/B2、D4）：圖的最大像素差 <code>0</code>；文字 seed 0 兩次輸出逐字相同</div>
+
+<div class="takeaway mt-2">交付時記錄 seed、步數、模型與版本，別人才能重做出同一張圖。</div>
 
 <div class="src">PyTorch Reproducibility 說明（S6）</div>
 
 <!--
-★ seed（5 分）：筆記本 Part B 會用同一個 seed 跑兩次，印出最大像素差；2026-11-26 Colab T4 實跑結果是 0。
+★ seed（5 分；學員跟做 2 分）：影像的重現在 B2 已經跑過（最大像素差 0）；這頁跑 D4，看文字也能重現。2026-11-26 Colab T4 實跑：兩次逐字相同（內容是中英混雜的一段，0.5B 小模型的常態）。
 常見誤解：「固定 seed 就保證到處都一樣」——不同 GPU 或版本可能不同，所以要記錄環境。
 -->
 
@@ -703,6 +802,8 @@ messages = [
   {"role": "user",   "content": SPEC + "請寫一段 80 字以內的上架文案。"},
 ]
 ```
+
+<CellRef id="A1" kind="read"><code>messages</code> 在 A1 開頭；選做：拿掉「只用台灣繁體中文」再跑 A1，簡體字有沒有變多？</CellRef>
 
 <div class="takeaway mt-4">把「每次都一樣的規則」放 system，把「這次的任務」放 user。</div>
 
@@ -723,6 +824,8 @@ img = pipe(PROMPT, negative_prompt="logo, text, watermark, brand name", ...)
 ```
 
 <div class="node node--warm mt-3" style="font-size:18px"><strong>注意：今天的設定它沒有作用</strong><small>guidance＝讓圖更貼近提示詞、遠離負面提示的加強。diffusers 在 guidance_scale ≤ 1 時不做 guidance，負面提示會被忽略；LCM 用 1.0，所以驗收第 2 項靠「看圖＋換 seed」。L14 用 guidance 大於 1 的設定時才有效</small></div>
+
+<CellRef id="B1" kind="read"><code>NEG</code> 定義在 B1；今天的 <code>guidance_scale=1.0</code> 讓它被忽略</CellRef>
 
 <div class="takeaway mt-3">負面提示要搭配 guidance 才有用；不管有沒有用，最後都要人工看圖。</div>
 
@@ -764,7 +867,7 @@ img = pipe(PROMPT, negative_prompt="logo, text, watermark, brand name", ...)
 <div class="takeaway mt-3">這就是四個檢查點的 ① 目標。</div>
 
 <!--
-★ Lab 開始（2 分）。備案：沒有 GPU 額度 → 打開 lab02-genai-tour-solution.ipynb 看已存輸出；Part A、D 也能在 CPU 跑（慢）。
+★ Lab 開始（2 分）。備案：沒有 GPU 額度 → 打開 lab02-genai-tour-solution.ipynb 看已存輸出；A1、D1–D6 也能在 CPU 跑（慢）。
 -->
 
 ---
@@ -782,7 +885,7 @@ img = pipe(PROMPT, negative_prompt="logo, text, watermark, brand name", ...)
   <div class="node">decode<small>變回文字</small></div>
 </div>
 
-<div class="mt-5" style="font-size:18px"><strong>影像</strong>（今天只認名字，D3–D4 打開）</div>
+<div class="mt-5" style="font-size:18px"><strong>影像</strong>（今天只認名字，第 3–4 天打開）</div>
 <div class="flex items-center gap-2 mt-1" style="font-size:17px">
   <div class="node">提示詞</div><span class="arrow">→</span>
   <div class="node node--primary">text encoder<small>文字變向量</small></div><span class="arrow">→</span>
@@ -802,7 +905,7 @@ img = pipe(PROMPT, negative_prompt="logo, text, watermark, brand name", ...)
 
 # 練習：每一塊的輸入與輸出
 
-<div class="muted" style="font-size:17px">先不用 AI、不用執行，自己預測；之後用 Part D 的 <code>print</code> 對答案。n ＝ 提示詞的 token 數</div>
+<div class="muted" style="font-size:17px">先不用 AI、不用執行，自己預測；之後用 D1 印出的 shape 對答案。n ＝ 提示詞的 token 數</div>
 
 <table class="fill vlines mt-1">
 <thead><tr><th style="width:18%">塊</th><th>輸入</th><th>輸出（型別或 shape）</th><th>做什麼（一句話）</th></tr></thead>
@@ -817,7 +920,7 @@ img = pipe(PROMPT, negative_prompt="logo, text, watermark, brand name", ...)
 <FillClear group="io" />
 
 <!--
-★ 無 AI 檢核點（6 分）：第一列已填好當示範。提示：vocab_size 是詞彙表大小，學員可以先寫「詞彙表大小」，跑完 Part D 再填數字。
+★ 無 AI 檢核點（6 分）：第一列已填好當示範。提示：vocab_size 是詞彙表大小，學員可以先寫「詞彙表大小」，跑完 D1 再填數字。
 -->
 
 ---
@@ -838,7 +941,7 @@ hostOnly: true
 </tbody>
 </table>
 
-<div class="takeaway mt-4">怎麼對答案：Part D 印出 <code>input_ids shape</code>、<code>logits shape</code> 與 <code>vocab_size</code>。T4 實跑：(1, 9)、(1, 9, 151936)、151936。</div>
+<div class="takeaway mt-4">怎麼對答案：D1 印出 <code>input_ids shape</code>、<code>logits shape</code> 與 <code>vocab_size</code>。T4 實跑：(1, 9)、(1, 9, 151936)、151936。</div>
 
 <!--
 ★ 解答（2 分）：vocab_size 用 model.config.vocab_size 印出來，不要背。注意 logits 的最後一維可能比 tokenizer 真正用到的詞彙數大一點（模型會補齊），以實跑為準。
@@ -862,18 +965,18 @@ hostOnly: true
 <div>
 
 <div class="steps" style="font-size:17px">
-  <div><span class="num">1</span>依序執行，遇到 <code># TODO</code> 自己填（或請 Agent 填，再逐行讀懂）</div>
-  <div><span class="num">2</span>三個 TODO（Part A、B、D）的寫法在「三個步驟寫文案」、「一張產品情境圖」、「為什麼每次文案都不一樣？」三頁</div>
-  <div><span class="num">3</span>每格跑完先看輸出，再往下</div>
+  <div><span class="num">1</span>S1 → D6 依序都跑過了嗎？每格的輸出和投影片的綠框比過了嗎？</div>
+  <div><span class="num">2</span>三個「寫」的格 A1、B1、D1：提示框在「三個步驟寫文案」、「一張產品情境圖」、「先看下一個 token」三頁</div>
+  <div><span class="num">3</span>agent 寫的每一行，都說得出它在做什麼</div>
 </div>
 
-<div class="muted mt-2" style="font-size:16px">沒有 Agent 額度：照上面三頁的程式填。卡住：打開解答筆記本 <code class="nw">lab02-genai-tour-solution.ipynb</code>。</div>
+<div class="muted mt-2" style="font-size:16px">沒有 agent 額度：看那三頁的程式自己打（頁面不能複製）。卡住：打開解答筆記本 <code class="nw">lab02-genai-tour-solution.ipynb</code>。</div>
 
 </div>
 </div>
 
 <!--
-★ Specify（4 分）：Part A–D 學員在第 8–17 頁已經邊聽邊跑，這頁只對照【目標】【輸入與輸出】【限制】【驗收】，確認每一格都跑過、TODO 都填好。第一次下載 SD1.5 的等待放在第 9 頁。VRAM 峰值 4.56 GB（2026-11-26 T4）；整本時間待實測。
+★ Specify（4 分）：S1–D4 學員在前面的頁面已經跟著格號跑過，這頁只對照【目標】【輸入與輸出】【限制】【驗收】，確認每一格都跑過、A1、B1、D1 都寫好。第一次下載 SD1.5 的等待放在 B1 那頁（「一張產品情境圖」）。VRAM 峰值 4.56 GB（2026-11-26 T4）；整本時間待實測。
 -->
 
 ---
@@ -885,20 +988,21 @@ hostOnly: true
 <table style="font-size:17px">
 <thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:28%">應該是</th></tr></thead>
 <tbody>
-<tr><td>字數 ≤ 80？規格對嗎？</td><td>看印出的字數；對照「續航 30 小時」</td><td>常常不過：改提示、調低 max_new_tokens，或挑一版再人工修</td></tr>
+<tr><td>字數 ≤ 80？規格對嗎？</td><td>看印出的字數；對照「續航 30 小時」</td><td>常常不過：改提示，或挑一版人工修</td></tr>
 <tr><td>有沒有簡體字？</td><td>逐字看；或請 AI 助手列出所有簡體字</td><td>小模型常混進簡體字，要改掉</td></tr>
 <tr><td>圖有沒有商標或文字？</td><td>放大看圖</td><td>沒有；有就換 seed</td></tr>
 <tr><td>能重現嗎？</td><td>看「最大像素差」</td><td>0（T4 實跑）</td></tr>
-<tr><td>能商用嗎？</td><td>最後一格印出 license</td><td>讀出來的值，不憑記憶</td></tr>
+<tr><td>能商用嗎？</td><td>D5 印出 license</td><td>讀出來的值，不憑記憶</td></tr>
 </tbody>
 </table>
 
-<div class="node node--primary mt-3" style="font-size:17px"><strong>Ship</strong>：<code>outputs/</code> 裡的 <code>copies.txt</code>、<code>product_seed42.png</code>，加上一行授權與 seed 紀錄</div>
+<CellRef id="D5" kind="run">Ship：存 <code>copies.txt</code>，從模型卡讀出三個授權（交付時加一行 seed）</CellRef>
+<CellRef id="D6" kind="run">版本與 VRAM 峰值（講師實跑 4.56 GB）</CellRef>
 
 <div class="takeaway mt-2">最常見的錯：文案把規格寫錯（小模型的幻覺）——所以第 1 項一定要人工核對。</div>
 
 <!--
-★ 稽核（5 分）：請學員找出至少一個規格錯誤，改提示詞（例如「只能使用規格裡的數字」）再跑一次，比較。
+★ 稽核（5 分；學員跟做 2 分跑 D5、D6）：請學員找出至少一個規格錯誤，改提示詞（例如「只能使用規格裡的數字」）或調低 max_new_tokens（A1 用 120）再跑 A1，比較。D5 存 copies.txt（產品圖 B1 已存成 outputs/product_seed42.png），D6 印出版本與 VRAM 峰值，講師寫進 research/lab-runs.md。
 -->
 
 ---
@@ -985,7 +1089,7 @@ hostOnly: true
 <Mcq id="quiz2.q4" :n="4" :answer="2"
   :options="['看下載次數', '問同學', '讀模型卡的授權欄位與授權全文', '看模型大小']"
   :why="['下載次數多不代表能商用。', '同學的記憶可能錯，授權也可能改過。', '', '模型大小和授權無關。']"
-  explain="授權寫在模型卡上（筆記本最後一格直接讀出來）；重要用途再讀授權全文。">
+  explain="授權寫在模型卡上（筆記本 D5 格直接讀出來）；重要用途再讀授權全文。">
 判斷一個模型能不能商用，最可靠的做法？
 </Mcq>
 
@@ -1002,7 +1106,7 @@ hostOnly: true
 # 隨堂檢核 3／3（iPAS 題型）：點選答案
 
 <Mcq id="quiz3.q5" :n="5" :answer="1"
-  :options="['Part A：pipeline 跑 Qwen', 'Part C：呼叫 Gemini API', 'Part B：DiffusionPipeline 產生圖', 'Part B：固定 seed 再跑一次']"
+  :options="['A1：pipeline 跑 Qwen', 'C1：呼叫 Gemini API', 'B1：DiffusionPipeline 產生圖', 'B2：固定 seed 再跑一次']"
   :why="['Qwen 的權重下載到你的 T4，在你的機器上算，提示詞不會送到廠商。', '', '影像模型也在你的 T4 上算，資料不出去。', 'seed 只是固定亂數，不會把資料送出去。']"
   explain="呼叫 API 時，模型在廠商的伺服器；提示詞會透過網路送到 Google，所以不要放個資。">
 哪一步會把提示詞送到廠商的伺服器？
@@ -1012,7 +1116,7 @@ hostOnly: true
   :options="['直接寫在程式碼裡', 'Colab 網頁版的密鑰（userdata.get）', '寫進 .env，再對它按右鍵 Upload to Colab', '貼在筆記本的文字格']"
   :why="['程式碼會被分享、上傳，金鑰就外流了。', 'VS Code 連 Colab 不支援 userdata.get，會直接出錯。', '', '文字格和程式碼一樣會被分享。']"
   explain="VS Code 連 Colab 只能用 .env：上傳到伺服器，load_dotenv() 讀進環境變數，程式只寫金鑰的名字。">
-用 VS Code 連 Colab 跑 Part C，Gemini 金鑰應該怎麼給程式？
+用 VS Code 連 Colab 跑 C1，Gemini 金鑰應該怎麼給程式？
 </Mcq>
 
 <FillClear group="quiz3" corner />

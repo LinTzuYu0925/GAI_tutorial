@@ -100,6 +100,43 @@ class: cover
 
 ---
 
+<div class="eyebrow">01 · Try（先用現成的）· Lab L1-3 · 跟著做</div>
+
+# 跟著投影片，一格一格搬家
+
+<div class="grid grid-cols-2 gap-6" style="font-size:18px">
+<div>
+
+**開始前**
+1. Open in Colab：`lab03-keras-to-pytorch.ipynb`
+2. 執行階段類型 → **T4 GPU**
+3. 找格子左上角的 `# ▶ 代號`
+
+</div>
+<div>
+
+**Specify**
+- 【目標】把 LabDay3-2 的 CNN 搬到 PyTorch
+- 【限制】架構、epoch 數、batch 大小和 Keras 版一樣
+- 【驗收】逐層 shape 對、loss 下降、準確率差距 ≤ 2 個百分點、存檔載回不變
+
+</div>
+</div>
+
+<div class="muted mt-1" style="font-size:16px">「寫」的格只有 A4、A5、B1：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
+
+<CellRef id="S1" kind="run">環境：確認印出 <code>device: cuda | Tesla T4</code></CellRef>
+
+<div class="expect">待 T4 實跑確認（本機 CPU 版會印出 <code>device: cpu</code>，那時把 <code>EPOCHS</code> 改成 1）</div>
+
+<!--
+★ 開始（3 分）：先確認每位學員都看到 T4，再講三個「寫」的格（A4、A5、B1）。跟著做的規則：一頁一格，做完再翻頁。
+驗收寫在執行前（Specify）：最後的稽核頁會一條一條對回這四項。
+學員跟做：S1 約 2 分（開 Colab、換 T4、執行）。
+-->
+
+---
+
 <div class="eyebrow">01 · Try（先用現成的）</div>
 
 # 先回顧：你在 DL 課跑過的 Keras 版
@@ -116,13 +153,17 @@ model.compile(optimizer="adam", loss=..., metrics=["accuracy"])
 model.fit(x_train, y_train, batch_size=64, epochs=10)
 ```
 
-<div class="takeaway mt-3">你已經會每一步；只是 <code>fit()</code> 一行把「訓練迴圈」藏起來了。</div>
+<div class="takeaway mt-2">你已經會每一步；只是 <code>fit()</code> 一行把「訓練迴圈」藏起來了。</div>
+
+<CellRef id="A1" kind="run">Keras 參考值：把 DL 課的測試準確率填進 <code>KERAS_ACC</code>；沒有的話把 <code>RUN_KERAS</code> 改成 True（多花幾分鐘）</CellRef>
 
 <div class="src">回顧：DL pp.38–55（CNN）、LabDay3-2；Dropout 省略未列</div>
 
 <!--
-★ 回顧（4 分）：請學員打開自己 DL 課的 LabDay3-2，對照層數。若不同，筆記本的 Net 與 Keras 參考版要一起改。
+★ 回顧（4 分）：請學員打開自己 DL 課的 LabDay3-2，對照層數。若不同，筆記本 A5 的 Net 與 A1 的 Keras 參考版要一起改。
 這一頁是「已經會的」，不要重講 CNN（R-C11）。
+A1：建議填自己 DL 課的準確率；現場訓練 Keras 版的時間待實測，會卡住後面的格子（Colab 一次跑一格）。
+學員跟做：A1 約 1 分（只填數字時）。
 -->
 
 ---
@@ -173,8 +214,7 @@ y = model(x)          # 兩個都在 cuda 才能算
 <div style="font-size:18px">
 
 - **dtype**：每個數字怎麼存（float32、float16）
-- **device（裝置）**：資料和模型放在 CPU 還是 GPU
-- **device**：放在哪裡算（cpu、cuda）
+- **device（裝置）**：放在哪裡算（cpu、cuda）
 - <code>.to(...)</code> 讀作「搬到……」
 
 <div class="node node--warm mt-3"><strong>最常見的錯誤</strong><small>Expected all tensors to be on the same device → 有東西忘了 <code>.to(device)</code></small></div>
@@ -182,12 +222,15 @@ y = model(x)          # 兩個都在 cuda 才能算
 </div>
 </div>
 
-<div class="takeaway mt-3">Keras 自動決定 GPU；PyTorch 要你自己把模型和每個 batch 搬過去。</div>
+<div class="takeaway mt-2">Keras 自動決定 GPU；PyTorch 要你自己把模型和每個 batch 搬過去。</div>
+
+<CellRef id="A2" kind="run">建立 tensor、搬到 GPU，再故意讓模型在 GPU、資料留在 CPU，看錯誤訊息</CellRef>
 
 <div class="src">回顧：Vibe 12a（shape、dtype）</div>
 
 <!--
-★ Tensor（5 分）：tensor 和 NumPy 陣列幾乎一樣，多了 device 與自動微分。現場故意示範錯誤：模型在 cuda、資料在 cpu，看錯誤訊息。
+★ Tensor（5 分）：tensor 和 NumPy 陣列幾乎一樣，多了 device 與自動微分。A2 的後半故意出錯：模型在 cuda、資料在 cpu，看錯誤訊息怎麼寫（實際訊息待 T4 實跑確認）。在 CPU 上不會出錯，A2 會印出說明。
+學員跟做：A2 約 2 分。
 -->
 
 ---
@@ -207,12 +250,62 @@ x = x.permute(0, 3, 1, 2)   # [B,H,W,C] → [B,C,H,W]：把第 3 維搬到第 1 
 
 <div class="node mt-3" style="font-size:18px"><strong><code>transforms.ToTensor()</code> 一次做兩件事</strong><small>HWC → CHW，0–255 → 0–1（等於 Keras 版的 <code>/255.0</code>）</small></div>
 
-<div class="takeaway mt-3">同一張圖，只是軸的順序不同；看到 shape 先問「通道在哪一維」。</div>
+<div class="takeaway mt-2">同一張圖，只是軸的順序不同；看到 shape 先問「通道在哪一維」。</div>
+
+<CellRef id="A3" kind="run"><code>permute</code> 前後各印一次 shape：(64, 32, 32, 3) → (64, 3, 32, 32)</CellRef>
 
 <!--
 ★ 通道（4 分）：B 讀作 batch、C 通道、H 高、W 寬。之後所有影像模型（AE、U-Net、擴散）都用 [B, C, H, W]。
+A3 的兩個 shape 由 permute 的規則決定，不是實跑數字。
+學員跟做：A3 約 1 分。
 -->
 
+---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">02 · Open · 資料</div>
+
+# Dataset 與 DataLoader：取代 <code>fit(batch_size=…)</code>
+
+<div class="grid grid-cols-[1.25fr_1fr] gap-5 mt-1">
+<div>
+
+```python
+tf = transforms.ToTensor()
+train_ds = datasets.CIFAR10("data/download", train=True,
+                            download=True, transform=tf)
+# A4 的 TODO
+train_loader = DataLoader(train_ds, batch_size=BATCH,
+                          shuffle=True, num_workers=2)
+test_loader = DataLoader(test_ds, batch_size=256,
+                         shuffle=False, num_workers=2)
+```
+
+</div>
+<div style="font-size:18px">
+
+- **Dataset**：第 i 筆資料是什麼（一張圖＋標籤）
+- **DataLoader**：一次拿一批、打亂順序
+- <code>shuffle=True</code> 只給訓練集
+
+</div>
+</div>
+
+<CellRef id="A4" kind="todo" prompt>在 A4 格的 TODO 建立兩個 DataLoader：train_loader 用 train_ds、batch_size=BATCH、shuffle=True；test_loader 用 test_ds、batch_size=256、shuffle=False；兩個都設 num_workers=2。只改 A4 的 TODO，逐行用中文註解。</CellRef>
+
+<div class="expect">執行後應印出 <code>x (64, 3, 32, 32) torch.float32 | y (64,) torch.int64</code>，像素範圍 0 到 1（shape 由程式決定；第一次下載 CIFAR-10 的時間待 T4 實跑確認）</div>
+
+<!--
+★ DataLoader（5 分）：這裡用 torchvision 現成的 Dataset。之後 D2 會自己寫一個讀 PCB 影像的 Dataset。
+A4 第一次執行會下載 CIFAR-10（約 170 MB）。印出的像素範圍 0 到 1，就是 ToTensor 做了 /255。
+學員跟做：A4 寫約 4 分（含讀懂 agent 寫的程式、等下載）。
+-->
+
+---
+codeCopy: false
+class: code-locked
 ---
 
 <div class="eyebrow">02 · Open · nn.Module</div>
@@ -252,8 +345,57 @@ class Net(nn.Module):
 <div class="src">回顧：DL p.20（繼承 keras.Model）、Vibe 13（類別）</div>
 
 <!--
-★ nn.Module（6 分）：64*6*6 從哪來？下一頁的練習自己推。Dropout 在投影片省略，筆記本有。
+★ nn.Module（4 分）：64*6*6 從哪來？後面的練習自己推。Dropout 在這頁省略，下一頁有完整的版本。
 常見誤解：以為呼叫 model.forward(x)——應該寫 model(x)，PyTorch 會自動呼叫 forward。
+-->
+
+---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">02 · Open · nn.Module</div>
+
+# 寫 Net：照 Keras 版一層一層對
+
+<div class="grid grid-cols-[1.1fr_1fr] gap-5 mt-1">
+<div>
+
+```python
+# A5：Net.__init__ 裡的 TODO
+self.features = nn.Sequential(
+    nn.Conv2d(3, 32, 3, padding=1), nn.ReLU(),
+    nn.Conv2d(32, 32, 3), nn.ReLU(),
+    nn.MaxPool2d(2), nn.Dropout(0.25),
+    nn.Conv2d(32, 64, 3, padding=1), nn.ReLU(),
+    nn.Conv2d(64, 64, 3), nn.ReLU(),
+    nn.MaxPool2d(2), nn.Dropout(0.25))
+```
+
+</div>
+<div>
+
+```python
+self.classifier = nn.Sequential(
+    nn.Flatten(),
+    nn.Linear(64 * 6 * 6, 512),
+    nn.ReLU(), nn.Dropout(0.5),
+    nn.Linear(512, 10))
+```
+
+<div class="muted mt-2" style="font-size:17px">Keras 的 <code>padding="same"</code> → <code>padding=1</code>；三個 Dropout 都要寫，少一個準確率就對不起來</div>
+
+</div>
+</div>
+
+<CellRef id="A5" kind="todo" prompt>在 A5 格 Net 的 __init__ 用 nn.Sequential 建立 self.features 和 self.classifier，層數、通道、Dropout 都要和 A1 的 Keras 模型一樣（Keras 的 "same" 用 padding=1；Flatten 之後是 nn.Linear(64 * 6 * 6, 512)）。只改 A5 的 TODO，逐行用中文註解這一層做什麼，不要寫 shape。</CellRef>
+
+<div class="takeaway mt-2">寫好、讀懂，<strong>先別按執行</strong>：下一頁先預測每一層的 shape，再跑 A5 對答案。</div>
+
+<!--
+★ 寫 Net（2 分講解）：左右兩段就是 A1 的 Keras 模型一層一層翻過來。提示框請 agent「不要寫 shape」：shape 是下一頁練習的答案。
+常見錯誤：agent 少寫 Dropout（投影片上一頁就省略了），模型照樣跑得動，但準確率和 Keras 版對不起來——稽核頁會抓到。
+學員跟做：A5 寫約 4 分；執行在下一頁。
 -->
 
 ---
@@ -280,8 +422,10 @@ class Net(nn.Module):
 
 <FillClear group="shape" corner />
 
+<CellRef id="A5" kind="run">表填完再跑：逐層印出 shape 與參數量，填進「實際」那一欄</CellRef>
+
 <!--
-★ 無 AI 檢核點（10 分）：先手算，再執行筆記本「nn.Module」那一格，它會逐層印出 shape。不收回。
+★ 無 AI 檢核點（10 分）：先手算，再執行 A5，它會逐層印出 shape 與參數量（本機 CPU 測過：1,250,858）。不收回。
 目的：自己推出 64*6*6 = 2304 從哪裡來——這是移植時最常寫錯的數字。
 -->
 
@@ -312,41 +456,10 @@ hostOnly: true
 ★ 解答（3 分）：這些是由卷積規則算出來的，執行筆記本會印出同樣的 shape（講師實跑時再確認一次）。
 -->
 
+
 ---
-
-<div class="eyebrow">02 · Open · 資料</div>
-
-# Dataset 與 DataLoader：取代 <code>fit(batch_size=…)</code>
-
-<div class="grid grid-cols-[1.25fr_1fr] gap-5 mt-1">
-<div>
-
-```python
-tf = transforms.ToTensor()
-train_ds = datasets.CIFAR10("data", train=True,
-                            download=True, transform=tf)
-train_loader = DataLoader(train_ds, batch_size=64,
-                          shuffle=True)
-x, y = next(iter(train_loader))
-x.shape, y.shape   # [64, 3, 32, 32], [64]
-```
-
-</div>
-<div style="font-size:18px">
-
-- **Dataset**：第 i 筆資料是什麼（一張圖＋標籤）
-- **DataLoader**：一次拿一批、打亂順序
-- <code>shuffle=True</code> 只給訓練集
-
-</div>
-</div>
-
-<div class="takeaway mt-3">Dataset 回答「一筆」，DataLoader 負責「一批一批、打亂地給」。</div>
-
-<!--
-★ DataLoader（5 分）：這裡用 torchvision 現成的 Dataset。之後 D2 會自己寫一個讀 PCB 影像的 Dataset。
--->
-
+codeCopy: false
+class: code-locked
 ---
 
 <div class="eyebrow">03 · Adapt（調成我們的）· 訓練迴圈</div>
@@ -378,12 +491,16 @@ for x, y in train_loader:
 </div>
 </div>
 
-<div class="takeaway mt-3">Keras 的 <code>fit()</code> 每一批都在做這五件事；PyTorch 讓你看見、也讓你改。</div>
+<div class="takeaway mt-2">Keras 的 <code>fit()</code> 每一批都在做這五件事；PyTorch 讓你看見、也讓你改。</div>
+
+<CellRef id="B1" kind="todo" prompt>在 B1 格 train_one_epoch 迴圈的 TODO 寫五行：logits = model(x)、loss = loss_fn(logits, y)、optimizer.zero_grad()、loss.backward()、optimizer.step()。變數名稱用 loss。只改 B1 的 TODO，逐行用中文註解。</CellRef>
 
 <div class="src">回顧：DL pp.25–27（損失與反向傳播）</div>
 
 <!--
 ★ 五行（8 分）：一行一行用中文唸。強調：生成模型的訓練只會改①②（模型和損失不同），③④⑤永遠一樣。L05 的 AE 會直接重用這個迴圈。
+B1 只定義函式，執行後只印「train_one_epoch 定義好了」；真正的訓練在 B4。
+學員跟做：B1 寫約 4 分。
 -->
 
 ---
@@ -398,19 +515,21 @@ for x, y in train_loader:
   <div class="node node--warm" style="width:30%"><strong>結果</strong><small>梯度變成過去所有批次的總和，方向被舊批次帶偏，訓練變差</small></div>
 </div>
 
-<div class="mt-4 muted" style="font-size:16px">筆記本「常見錯誤」格：同一批 8 張圖，連做兩次 backward，看最後一層 bias 的梯度</div>
+<CellRef id="B2" kind="run">同一批 8 張圖，連做兩次 backward，看最後一層 bias 的梯度</CellRef>
 
 ```text
 第一次 backward 後：-0.149505
 沒有 zero_grad 再一次：-0.299010（約為 2 倍＝梯度被加總了）
 ```
 
-<div class="takeaway mt-3">PyTorch 預設把梯度「累加」；每一批開始前都要清空。</div>
+<div class="takeaway mt-2">PyTorch 預設把梯度「累加」；每一批開始前都要清空。</div>
 
-<div class="src">實跑：lab03「常見錯誤」格，seed 0，本機 CPU（torch 2.15.0）；T4 上小數末幾位可能略不同，但一定是 2 倍</div>
+<div class="src">實跑：改版前的筆記本，seed 0，本機 CPU（torch 2.15.0，2026-11-26）；你的數字會不同（隨機初始化），但第二個一定是第一個的 2 倍。B2 的 T4 輸出待實跑確認</div>
 
 <!--
-★ 常見錯誤（4 分）：筆記本會用同一批資料做兩次 backward 印出梯度。-0.149505 → -0.299010，剛好兩倍：第二次的梯度直接加在第一次上面。這個設計是故意的（有時要累加梯度來模擬大 batch），所以不會報錯——更危險。
+★ 常見錯誤（4 分）：B2 用同一批資料做兩次 backward 印出梯度。-0.149505 → -0.299010，剛好兩倍：第二次的梯度直接加在第一次上面。這個設計是故意的（有時要累加梯度來模擬大 batch），所以不會報錯——更危險。
+上面的數字是改版前（格子順序不同）的本機實跑，學員看到的數字一定不一樣；請他們自己算第二個除以第一個。
+學員跟做：B2 約 1 分。
 -->
 
 ---
@@ -443,15 +562,71 @@ def evaluate(model, loader):
 </div>
 </div>
 
-<div class="takeaway mt-3">忘了 <code>eval()</code>：準確率會忽高忽低；訓練時記得切回 <code>model.train()</code>。</div>
+<div class="takeaway mt-2">忘了 <code>eval()</code>：準確率會忽高忽低；訓練時記得切回 <code>model.train()</code>。</div>
+
+<CellRef id="B3" kind="read">對照左邊讀 <code>evaluate</code>，再執行：還沒訓練的模型，準確率應該在 0.1 左右（10 類亂猜）</CellRef>
 
 <!--
 ★ 評估（5 分）：裝飾器第一次出現，就照右邊那句解釋，不展開語法細節。
+B3 印出還沒訓練的準確率，約 0.1（10 類亂猜的期望值；實際數字待 T4 實跑確認）。這個數字是下一頁訓練的起點。
+學員跟做：B3 約 1 分。
 -->
 
 ---
 
-<div class="eyebrow">04 · Ship（交付）</div>
+<div class="eyebrow">03 · Adapt · 訓練</div>
+
+# 開始訓練：一個 epoch 一行
+
+```python
+for epoch in range(1, EPOCHS + 1):
+    tr_loss = train_one_epoch(model, train_loader)   # B1：五行跑完整個訓練集
+    acc = evaluate(model, test_loader)               # B3：eval ＋ no_grad
+    print(f"epoch {epoch:2d}  train loss {tr_loss:.3f}  test acc {acc:.3f}")
+```
+
+<CellRef id="B4" kind="run">訓練 10 個 epoch：每行印出 train loss、test acc 和累計秒數</CellRef>
+
+<div class="expect">待 T4 實跑確認：每 epoch 秒數與最後的準確率。該看到的趨勢：train loss 一行比一行小，test acc 從 B3 的 0.1 左右往上</div>
+
+<div class="takeaway mt-3">這幾行就是 Keras 的 <code>fit(epochs=10)</code>；之後每個生成模型的訓練格都長這樣。</div>
+
+<!--
+★ 訓練（2 分講解＋等訓練）：訓練時間待 T4 實測；等的時候讓學員回頭對照練習頁的 shape，或先讀下一頁的稽核表。
+CPU 備案：S1 把 EPOCHS 改成 1。斷線：開 -solution.ipynb 看流程。
+學員跟做：B4 執行，時間待實跑（講師課前實跑後填入）。
+-->
+
+---
+
+<div class="eyebrow">04 · Measure（驗收）</div>
+
+# Audit → Iterate：「跑得動」不等於「搬對了」
+
+<table style="font-size:17px">
+<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
+<tbody>
+<tr><td>架構一樣嗎？</td><td>對照 Keras 版每一層；比參數量（A5）</td><td>層數、通道、Dropout 都一樣；參數 1,250,858（本機已確認）</td></tr>
+<tr><td>輸入範圍一樣嗎？</td><td>看 A4 印出的像素最小、最大值</td><td>0 到 1（和 <code>/255.0</code> 一樣）</td></tr>
+<tr><td>loss 有下降嗎？</td><td>看 C1 的訓練曲線</td><td>每個 epoch 往下</td></tr>
+<tr><td>評估有關 Dropout 嗎？</td><td>在 B3 找 <code>model.eval()</code></td><td>在 <code>evaluate</code> 裡</td></tr>
+<tr><td>準確率差距？</td><td>看 C1 印出的差距</td><td>±2 個百分點內</td></tr>
+</tbody>
+</table>
+
+<CellRef id="C1" kind="run">和 A1 的 Keras 參考值比較，畫出 loss 與準確率曲線</CellRef>
+
+<div class="takeaway mt-2">差太多時一次只改一件事（例如補上 Dropout），再跑一次比較。</div>
+
+<!--
+★ 稽核（8 分）：一列一列對回第 5 頁的【驗收】。常見原因：Agent 少寫 Dropout、正規化方式不同（例如多做了 Normalize）、優化器學習率不同。
+C1 沒有 Keras 參考值時會提醒回 A1 填。準確率與差距待 T4 實跑確認。
+學員跟做：C1 約 2 分。
+-->
+
+---
+
+<div class="eyebrow">05 · Ship（交付）</div>
 
 # 存檔：只存權重（state_dict）
 
@@ -464,8 +639,12 @@ model2.load_state_dict(torch.load("cifar_cnn.pt"))   # 再把權重放進去
 
 <div class="takeaway mt-4">state_dict 只有數字，沒有程式；載入時要先有同樣的 <code>Net</code> 類別。</div>
 
+<CellRef id="C2" kind="run">存檔、建新的 <code>Net</code>、載回權重，再評估一次：準確率要和 B4 最後一行一樣</CellRef>
+
 <!--
 ★ 存檔（3 分）：對照 Keras 的 model.save() 會連架構一起存。L04 會再加上「優化器狀態＋epoch」，做成可以斷線續訓的檢查點。
+請學員把 cifar_cnn.pt 下載或存到 Drive，L04 會用到。
+學員跟做：C2 約 1 分。
 -->
 
 ---
@@ -514,86 +693,13 @@ for step in range(100):
 </div>
 </div>
 
-<div class="takeaway mt-3">「找參數讓資料最像模型會產生的」——這就是訓練生成模型的核心。</div>
+<div class="takeaway mt-2">「找參數讓資料最像模型會產生的」——這就是訓練生成模型的核心。</div>
+
+<CellRef id="C3" kind="run">選做：印出梯度下降找到的 μ 和資料平均，兩個應該很接近</CellRef>
 
 <!--
-○ 最大概似的直覺（4 分）：不推導。筆記本最後一格會印出找到的 μ 和資料平均，兩者應該很接近（以實跑為準）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L1-3</div>
-
-# Lab 1／3：Specify
-
-<div class="grid grid-cols-[1.15fr_1fr] gap-5 mt-1" style="font-size:18px">
-<div>
-
-<strong>【目標】</strong>把 LabDay3-2 的 CNN 搬到 PyTorch<br>
-<strong>【輸入與輸出】</strong>CIFAR-10 &#91;B, 3, 32, 32&#93; → 10 類分數 &#91;B, 10&#93;<br>
-<strong>【限制】</strong>架構、epoch 數、batch 大小和 Keras 版一樣；Colab T4<br>
-<strong>【驗收】</strong>① 逐層 shape 和練習頁一致　② loss 每個 epoch 下降　③ 準確率和 Keras 差距 ≤ 2 個百分點　④ 存檔載回後準確率不變
-
-</div>
-<div>
-
-**打開**：`materials/lab03-keras-to-pytorch.ipynb` → Open in Colab<br>
-執行階段：**T4 GPU**
-
-<div class="muted mt-2" style="font-size:16px">Keras 參考值：填你 DL 課的準確率，或把 <code>RUN_KERAS</code> 改成 True 現場訓練（多花幾分鐘，時間待實測）</div>
-
-</div>
-</div>
-
-<!--
-★ Specify（4 分）：驗收寫在執行前。橋接課用三頁版（demo-and-practice §3c）：Specify → Generate/Execute → Audit/Iterate。
--->
-
----
-
-<div class="eyebrow">05 · Lab L1-3</div>
-
-# Lab 2／3：Generate → Execute
-
-<PromptBox>
-這是一個 PyTorch 筆記本，請只填寫標有 # TODO 的三格：<br>
-① DataLoader（batch_size=BATCH，訓練集要打亂）<br>
-② Net 的 features 與 classifier，要和第 2 格的 Keras 模型完全一樣（含 Dropout）<br>
-③ train_one_epoch 裡的五行訓練步驟<br>
-不要改其他格。每一格填完說明每一行在做什麼。
-</PromptBox>
-
-<div class="steps mt-3" style="font-size:17px">
-  <div><span class="num">1</span>把 Agent 的程式貼進對應的 TODO 格，<strong>逐行讀懂</strong>再執行</div>
-  <div><span class="num">2</span>執行到訓練格，觀察每個 epoch 的 loss 與準確率（每 epoch 時間待實測）</div>
-  <div><span class="num">3</span>沒有 Agent 額度：照「先回顧 Keras 版」與「nn.Module」兩頁（架構）、「Dataset 與 DataLoader」、「訓練一步＝五行」自己填；卡住開 <code>-solution.ipynb</code></div>
-</div>
-
-<!--
-★ Generate＋Execute（約 20 分，含訓練）：訓練時讓學員對照練習頁的 shape 輸出。CPU 備案：把 EPOCHS 改成 1。
--->
-
----
-
-<div class="eyebrow">05 · Lab L1-3</div>
-
-# Lab 3／3：Audit → Iterate——「跑得動」不等於「搬對了」
-
-<table style="font-size:17px">
-<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
-<tbody>
-<tr><td>架構一樣嗎？</td><td>對照 Keras 版每一層；比參數量</td><td>層數、通道、Dropout 都一樣；參數 1,250,858（本機已確認）</td></tr>
-<tr><td>輸入範圍一樣嗎？</td><td>印出一個 batch 的最小、最大值</td><td>0 到 1（和 <code>/255.0</code> 一樣）</td></tr>
-<tr><td>loss 有下降嗎？</td><td>看訓練曲線</td><td>每個 epoch 往下</td></tr>
-<tr><td>評估有關 Dropout 嗎？</td><td>找 <code>model.eval()</code></td><td>在 <code>evaluate</code> 裡</td></tr>
-<tr><td>準確率差距？</td><td>看 Audit 格印出的差距</td><td>±2 個百分點內</td></tr>
-</tbody>
-</table>
-
-<div class="takeaway mt-3">差太多時一次只改一件事（例如補上 Dropout），再跑一次比較。</div>
-
-<!--
-★ 稽核（10 分）：常見原因：Agent 少寫 Dropout、正規化方式不同（例如多做了 Normalize）、優化器學習率不同。
+○ 最大概似的直覺（4 分）：不推導。C3 會印出找到的 μ 和資料平均，兩者應該很接近（本機 CPU 測過會收斂；T4 數字待實跑確認）。
+學員跟做：C3 約 1 分（選做）。
 -->
 
 ---

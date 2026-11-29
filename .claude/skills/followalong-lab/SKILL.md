@@ -33,7 +33,7 @@ The student never copies solution code from a slide. A 寫 cell is done by handi
 
 ## 2. Workflow
 1. **Start from the current state.** Read `slides.md`, the lab source and `outputs/` before editing. Files have been rolled back mid-session before; check what is actually there.
-2. **Cell inventory.** Write a table: id, kind (run/todo/read), what it does, owning slide. Keep at most four TODO cells. Ids are `S1` (setup), then `A…`, `B…`, `C…` for parts. Order cells as the slides will teach them.
+2. **Cell inventory.** Write a table: id, kind (run/todo/read), what it does, owning slide. Keep at most four TODO cells. Ids are `S1` (setup), then `A…`, `B…`, `C…` (and `D…` for a fourth part, as in deck 02) for parts. Order cells as the slides will teach them.
 3. **Lab source.** Start from `templates/deck-followalong/materials/src/__LAB__.py` (or `new-deck --followalong`). Each code cell has `# %% ID`; write TODO blocks as `# >>> TODO: hint` … `# <<< TODO`, with a valid placeholder body so the solution compiles. Then `python -X utf8 scripts/py2nb.py <deck>/materials/src/<lab>.py` and read the `outputs` lines.
 4. **Slides.** Each slide names its cells in notebook order, with cell bars, prompt bars on every 寫 cell, `codeCopy: false` on code pages, `.expect` boxes from `materials/outputs/`. Speaker notes carry ★/○/△ minutes and 「學員跟做 N 分」. Do not repeat the verb in cell-bar text.
 5. **Alignment and order.** `node scripts/check-cells.mjs <deck> --write` (fails on: unknown id, out-of-order first reference, TODO without a `todo` bar, cell never referenced); `node scripts/outline-rows.mjs <deck> --write`; `node .claude/skills/slide-order-sync/check-order.cjs .` (run from the deck folder).

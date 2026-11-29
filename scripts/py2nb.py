@@ -13,7 +13,7 @@ Source format (Jupytext "percent" style, kept in git so diffs are readable):
 In the student notebook a TODO block becomes "# TODO：說明" followed by "..." so the cell still parses.
 
 Follow-along labs (decks that point slides at cells, e.g. deck 04):
-  - If ANY code cell has an id, EVERY code cell must have one. Ids match ^(S|A|B|C)\\d+$ and are unique.
+  - If ANY code cell has an id, EVERY code cell must have one. Ids match ^(S|A|B|C|D)\\d+$ and are unique.
   - The id becomes the notebook cell id (Colab shows it) and the first line of the cell is "# ▶ A3",
     so students can find the cell a slide names. The build prints the id index.
   - Cells without ids keep the old behaviour, so other labs build exactly as before.
@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nb_outputs import carry_outputs, uncommitted_outputs  # noqa: E402
 
-ID_RE = re.compile(r"^(S|A|B|C)\d+$")
+ID_RE = re.compile(r"^(S|A|B|C|D)\d+$")
 
 
 def parse(src: str):

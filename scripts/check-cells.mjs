@@ -36,7 +36,7 @@ for (const f of readdirSync(srcDir).filter((f) => f.endsWith('.py'))) {
   for (const line of readFileSync(join(srcDir, f), 'utf8').replace(/\r\n/g, '\n').split('\n')) {
     const h = line.match(/^# %% (\S+)\s*$/)
     if (line.startsWith('# %%')) {
-      cell = h && /^[SABC]\d+$/.test(h[1]) ? { id: h[1], todo: false, file: f } : null
+      cell = h && /^[SABCD]\d+$/.test(h[1]) ? { id: h[1], todo: false, file: f } : null
       if (cell) cells.push(cell)
       continue
     }

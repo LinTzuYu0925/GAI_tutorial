@@ -39,6 +39,22 @@ class: cover
 
 ---
 
+<div class="eyebrow">學習目標</div>
+
+# 今天結束時，你能夠……
+
+1. **存與接續**訓練：檢查點存到 Drive（模型＋優化器＋epoch）
+2. **說明**模型倉庫裡有什麼，以及為什麼用 safetensors 而不是 pickle
+3. **估算** VRAM（參數 × 位元組），並**實測**一個模型的 fp32 與 fp16
+4. **處理** CUDA out of memory
+5. **交付**一個 Gradio 網頁（第一天的成品）
+
+<!--
+★ 目標（1 分）。不教：HF Spaces 部署（L23）、量化（L19）。
+-->
+
+---
+
 <div class="eyebrow">00 · Frame（定義問題）</div>
 
 # 資訊部：白訓練一天，主管只看到截圖
@@ -57,22 +73,6 @@ class: cover
 
 <!--
 ★ 需求單（2 分）。
--->
-
----
-
-<div class="eyebrow">學習目標</div>
-
-# 今天結束時，你能夠……
-
-1. **存與接續**訓練：檢查點存到 Drive（模型＋優化器＋epoch）
-2. **說明**模型倉庫裡有什麼，以及為什麼用 safetensors 而不是 pickle
-3. **估算** VRAM（參數 × 位元組），並**實測**一個模型的 fp32 與 fp16
-4. **處理** CUDA out of memory
-5. **交付**一個 Gradio 網頁（第一天的成品）
-
-<!--
-★ 目標（1 分）。不教：HF Spaces 部署（L23）、量化（L19）。
 -->
 
 ---
@@ -97,6 +97,34 @@ class: cover
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
+<div class="eyebrow">Lab L1-4 · 跟著做</div>
+
+# 跟著投影片，一格一格做
+
+<div style="font-size:18px">
+
+**開始前**
+1. Open in Colab 打開 `lab04-checkpoint-gradio.ipynb`
+2. 執行階段 → 變更執行階段類型 → **T4 GPU**
+
+**Specify**
+- 【目標】斷線能接續、主管能點的網頁
+- 【限制】免費 T4（16 GB）；檢查點存 Drive
+- 【驗收】A7 印出「從 epoch 3 接著訓練」；C5 兩次相同
+
+</div>
+
+<CellRef id="S1" kind="run">S1：格子左上角是 <code># ▶ S1</code>；確認印出 GPU 名稱（T4）</CellRef>
+
+<!--
+★ 開始（5 分）：先確認每位學員都看到 T4，再講「寫的格」（A3、A4、B2、C2）。跟著做的規則：一頁一格，做完再翻頁。
+備案：沒有 Drive → 自動存在 /content/ckpt；沒有 GPU → 只做估算；share 網址打不開 → 用筆記本內嵌的介面。
+-->
+
+---
 
 <div class="eyebrow">01 · Adapt（調成我們的）· 檢查點</div>
 
@@ -106,13 +134,11 @@ class: cover
 <div>
 
 ```python
-drive.mount("/content/drive")
-CKPT = "/content/drive/MyDrive/GAI/ckpt/cifar_cnn_ckpt.pt"
-
-torch.save({"epoch": epoch,
-            "model": model.state_dict(),
-            "optimizer": optimizer.state_dict(),
-            "history": history}, CKPT)
+def save_ckpt(epoch, model, optimizer, history):
+    torch.save({"epoch": epoch,
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "history": history}, CKPT)
 ```
 
 </div>
@@ -128,38 +154,69 @@ torch.save({"epoch": epoch,
 
 <div class="takeaway mt-3">只存權重＝能用模型；存三樣＝能接著訓練。</div>
 
+<CellRef id="A1" kind="run">掛 Drive、設定 CKPT 路徑（沒有 Drive 會存在 /content/ckpt）</CellRef>
+<CellRef id="A2" kind="run">D1-3 的 CNN、CIFAR-10、train_one_epoch（不用寫）</CellRef>
+<CellRef id="A3" kind="todo" prompt>寫函式 save_ckpt(epoch, model, optimizer, history)：用 torch.save 存一個 dict（epoch、model、optimizer、history）到 CKPT。請逐行用中文註解。
+</CellRef>
+
 <!--
 ★ 存檔（5 分）：比較 L03 只存 state_dict。Drive 授權視窗會跳出來，請學員用自己的帳號。
+學員跟做：A1–A3 約 4 分（含 Drive 授權）。
 -->
 
+---
+codeCopy: false
+class: code-locked
 ---
 
 <div class="eyebrow">01 · Adapt · 續訓</div>
 
 # 斷線後：載入檢查點，從下一個 epoch 接著跑
 
+```python
+def load_ckpt(model, optimizer):
+    if os.path.exists(CKPT):
+        ck = torch.load(CKPT, map_location=device)
+        model.load_state_dict(ck["model"])
+        optimizer.load_state_dict(ck["optimizer"])
+        print(f"找到檢查點：從 epoch {ck['epoch'] + 1} 接著訓練")
+        return ck["epoch"] + 1, ck["history"]
+    return 1, []
+```
+
+<CellRef id="A4" kind="todo" prompt>寫函式 load_ckpt(model, optimizer)：如果 CKPT 存在：用 torch.load 讀回來，把 model、optimizer 的狀態放回去，印出「找到檢查點」，回傳 (存檔的 epoch + 1, 存檔的 history)；否則回傳 (1, [])。請逐行用中文註解。</CellRef>
+<CellRef id="A5" kind="read">run_training：每個 epoch 跑完就呼叫 save_ckpt；stop_after 用來模擬斷線</CellRef>
+
+<div class="takeaway mt-3">斷線最多損失「一個 epoch」，不是一整天。</div>
+
+<!--
+★ 續訓（4 分）：load_ckpt 回傳「下一個要跑的 epoch」與 history。A4 是你要寫的第二個格。
+學員跟做：A4 約 3 分；A5 只看不寫。
+-->
+
+---
+
+<div class="eyebrow">01 · Adapt · 續訓 · 實跑</div>
+
+# 跑兩次：A6 模擬斷線，A7 接著跑
+
 <div class="flex items-center gap-2 mt-3" style="font-size:18px">
   <div class="node">epoch 1 ✓<small>已存</small></div><span class="arrow">→</span>
   <div class="node">epoch 2 ✓<small>已存</small></div><span class="arrow">→</span>
   <div class="node node--warm node--dashed">epoch 3 ✗<small>斷線</small></div><span class="arrow">→</span>
-  <div class="node node--primary">重新連線<small>載入檢查點</small></div><span class="arrow">→</span>
+  <div class="node node--primary">重新連線<small>A7 載入檢查點</small></div><span class="arrow">→</span>
   <div class="node node--primary">epoch 3 起<small>接著跑</small></div>
 </div>
 
-```python
-start_epoch, history = 1, []
-if os.path.exists(CKPT):
-    ck = torch.load(CKPT, map_location=device)
-    model.load_state_dict(ck["model"])
-    optimizer.load_state_dict(ck["optimizer"])
-    start_epoch, history = ck["epoch"] + 1, ck["history"]
-for epoch in range(start_epoch, EPOCHS + 1): ...
-```
+<CellRef id="A6" kind="run">run_training(stop_after=2)：印出 epoch 1、2 的測試準確率，然後停下</CellRef>
+<CellRef id="A7" kind="run">run_training(stop_after=None)：第一行應該是「找到檢查點」</CellRef>
+<CellRef id="A8" kind="run">想從零重來時，取消註解 os.remove(CKPT)</CellRef>
 
-<div class="takeaway mt-2">斷線最多損失「一個 epoch」，不是一整天。</div>
+<div class="expect">實跑（Colab T4，2026-11-29，materials/outputs/A6、A7）：A6 印出 <code>epoch 1  test acc 0.508</code>、<code>epoch 2  test acc 0.609</code> 後停下；A7 第一行 <code>找到檢查點：從 epoch 3 接著訓練</code>，接著 epoch 3 0.649、epoch 4 0.684</div>
 
 <!--
-★ 續訓（5 分）：筆記本用 STOP_AFTER=2 模擬斷線，第二次執行改成 None，應該印出「從 epoch 3 接著訓練」。
+★ 實跑（4 分）：A6 停在第 2 個 epoch，A7 從第 3 個 epoch 開始。準確率數字以 T4 實跑為準，投影片不先寫死。
+學員跟做：A6、A7 的訓練時間待 T4 實跑後填入（不先寫死）。
 -->
 
 ---
@@ -195,7 +252,7 @@ model = AutoModelForCausalLM.from_pretrained("Qwen/Qwen2.5-0.5B-Instruct",
 <div>
 
 ```text
-Qwen/Qwen2.5-0.5B-Instruct   （示意；筆記本 Part B 印出真的清單）
+Qwen/Qwen2.5-0.5B-Instruct   （示意；筆記本 B1 印出真的清單）
 ├── config.json
 ├── model.safetensors
 ├── tokenizer.json …
@@ -218,8 +275,10 @@ Qwen/Qwen2.5-0.5B-Instruct   （示意；筆記本 Part B 印出真的清單）
 
 <div class="src">實際檔案清單由筆記本 <code>list_repo_files</code> 印出，以實跑為準</div>
 
+<CellRef id="B1" kind="run">列出倉庫檔案與授權（和左邊的示意比一比）</CellRef>
+
 <!--
-★ 倉庫（4 分）：左邊是示意，筆記本 Part B 第一格會印出真的清單。
+★ 倉庫（4 分）：左邊是示意，筆記本 B1 會印出真的清單。
 -->
 
 ---
@@ -371,10 +430,13 @@ $$\text{權重記憶體} \approx N \times b$$
 
 <FillClear group="vram" />
 
-<div class="muted mt-2" style="font-size:16px">之後在筆記本 Part B 實測 0.5B 模型，看估算和實測差多少。</div>
+<div class="muted mt-2" style="font-size:16px">之後在筆記本 B4 實測 0.5B 模型，看估算和實測差多少。</div>
+
+<CellRef id="B2" kind="todo" prompt>寫函式 est_gb(n_params, nbytes)：回傳 n_params × nbytes ÷ 1e9（單位 GB）。跑完應印出 0.5B 參數、fp16 的估算 1.0 GB；不對就說明錯在哪裡，不要硬改數字。</CellRef>
 
 <!--
 ★ 練習（8 分）：參數量是題目給的整數，方便手算（真實模型的參數量以模型卡為準）。不收回。
+學員跟做：B2 寫 est_gb 約 2 分。
 目的：自己發現 7B 在 fp16 的權重就 14 GB，加上其他東西就超過 16 GB → L19 的 4-bit 量化就是為了這個。
 -->
 
@@ -398,7 +460,7 @@ hostOnly: true
 <div class="takeaway mt-4">怎麼判斷：權重 ≤ 約一半 VRAM 才算舒服；接近上限就要量化（L19）。</div>
 
 <!--
-★ 解答（2 分）：這些是算術結果，不是實測。0.5B 的實測值在筆記本 Part B（講師實跑後寫進 lab-runs.md）。
+★ 解答（2 分）：這些是算術結果，不是實測。0.5B 的實測值在筆記本 B4（講師實跑後寫進 lab-runs.md）。
 -->
 
 ---
@@ -443,8 +505,45 @@ torch.OutOfMemoryError: CUDA out of memory. Tried to allocate … GiB.
 
 <div class="takeaway mt-3">先改設定，再清記憶體，最後才重新啟動；重新啟動後從檢查點接著跑。</div>
 
+<CellRef id="B3" kind="read">measure(dtype)：載入模型、量峰值 VRAM、再刪掉（下一頁看結果）</CellRef>
+
 <!--
 ★ OOM（4 分）：錯誤訊息只示範開頭（實際數字依狀況）。最常見原因：同一個筆記本載了兩次大模型。筆記本 measure() 示範了 del＋empty_cache。
+del model => remove references not memory
+
+gc.collect()
+Python uses reference counting and garbage collection to manage memory.
+gc.collect() forces Python to look for unreachable objects and clean them up.
+
+torch.cuda.empty_cache()
+PyTorch maintains a CUDA caching allocator.
+When you delete a GPU tensor, its memory can become available to PyTorch without being returned to the GPU driver.
+-->
+
+---
+
+<div class="eyebrow">04 · Measure · 實測</div>
+
+# 估算 vs 實測：差多少？
+
+<table class="vlines" style="font-size:18px">
+<thead><tr><th>Qwen2.5-0.5B-Instruct</th><th>估算（參數 × 位元組）</th><th>實測峰值（B3）</th></tr></thead>
+<tbody>
+<tr><td>fp32（494M 參數）</td><td>1.98 GB</td><td>2.01 GB</td></tr>
+<tr><td>fp16（494M 參數）</td><td>0.99 GB</td><td>1.02 GB</td></tr>
+</tbody>
+</table>
+
+<CellRef id="B3" kind="read">measure(dtype)：載入模型、量峰值、再刪掉（和 OOM 那頁的 del 一樣）</CellRef>
+<CellRef id="B4" kind="run">fp32、fp16 各量一次，對照估算（B2）</CellRef>
+
+<div class="takeaway mt-3">實測比估算大：估算只算權重；實測還包含執行時的其他配置（差多出的部分原因待確認）。</div>
+
+<div class="src">實跑紀錄：講師 Colab T4，2026-11-29，輸出在 materials/outputs/B4.txt（research/lab-runs.md）。你的數字會因 transformers 版本而略有不同（2026-11-26 那次是 2.17／1.19 GB）</div>
+
+<!--
+★ 實測（5 分）：先請學員預測 fp16 會是估算的兩倍嗎？結果是「略大」，不是兩倍。差距主要來自估算只算權重。
+學員跟做：B4 的下載與量測時間待 T4 實跑後填入。
 -->
 
 ---
@@ -465,15 +564,72 @@ for ax, img, t, p in zip(axes.flat, x[:16], y[:16], pred):
 
 </div>
 
-<div class="shot mt-1 mx-auto" style="width:76%"><img src="/lab04-pred-grid.png" alt="2×8 張 CIFAR-10 測試圖，每張標出預測類別與真實類別；16 張中 13 張對（綠）、3 張錯（紅）" /></div>
-<div class="shot-cap text-center">實跑（Colab T4）：只訓練 2 個 epoch（準確率 0.611），16 張對 13 張；紅字＝預測錯</div>
+<div class="shot mt-1 mx-auto" style="width:62%"><img src="/lab04-pred-grid-4ep.png" alt="2×8 張 CIFAR-10 測試圖，每張標出預測類別與真實類別；16 張中 10 張對（綠）、6 張錯（紅）" /></div>
+<div class="shot-cap text-center">實跑（Colab T4，2026-11-29，A7 之後 4 個 epoch 的模型，測試準確率 0.684）：這 16 張對 10 張；紅字＝預測錯</div>
 
 <div class="takeaway mt-1">之後判斷 AE、GAN、擴散模型的好壞，第一步都是「印一張網格來看」。</div>
 
 <div class="src">回顧：Vibe 12a（matplotlib）</div>
 
+<CellRef id="C1" kind="run">16 張測試圖的預測網格（用 A7 的模型）</CellRef>
+
 <!--
 ★ 網格（3 分）：matplotlib 要 HWC，所以要 permute 回來——L03 的通道順序再出現一次。
+16 張太少：4 個 epoch 的模型整體準確率 0.684，這 16 張只對 10 張（2 個 epoch 那次反而對 13 張）。判斷模型要看整個測試集，網格是用來看「錯在哪裡」。
+學員跟做：C1 約 1 分。
+-->
+
+---
+
+<div class="eyebrow">跟著做 · 寫 C2</div>
+
+# 寫 <code>predict</code>：每一步的輸入與輸出
+
+<div class="muted" style="font-size:17px">不用 AI。主管上傳一張 800×600 的照片（PIL 圖）</div>
+
+<table class="fill vlines mt-1">
+<thead><tr><th style="width:34%">步驟</th><th>輸出（型別或 shape）</th><th>為什麼需要這步</th></tr></thead>
+<tbody>
+<tr><td><code>img.convert("RGB").resize((32, 32))</code></td><td>PIL 圖，32×32，3 通道</td><td>和訓練資料一樣大小</td></tr>
+<tr><td><code>tf(...)</code>（ToTensor）</td><td class="blank"><FillIn id="pred.tt" hint="例：[?, ?, ?]……" /></td><td class="blank"><FillIn id="pred.tt-why" /></td></tr>
+<tr><td><code>.unsqueeze(0)</code></td><td class="blank"><FillIn id="pred.us" /></td><td class="blank"><FillIn id="pred.us-why" /></td></tr>
+<tr><td><code>model(x)</code></td><td class="blank"><FillIn id="pred.m" /></td><td class="blank"><FillIn id="pred.m-why" /></td></tr>
+<tr><td><code>softmax(..., 1)[0]</code></td><td class="blank"><FillIn id="pred.sm" /></td><td class="blank"><FillIn id="pred.sm-why" /></td></tr>
+</tbody>
+</table>
+
+<FillClear group="pred" />
+
+<CellRef id="C2" kind="todo" prompt>寫 predict(img)：輸入 PIL 圖（大小、灰階都可能），輸出 {類別: 機率} 共 10 類。依表格五步做，每步註明 shape，逐行中文註解。</CellRef>
+
+<!--
+★ 無 AI 檢核點（7 分）：第一列已填好。不收回。下一頁是解答。
+學員跟做：C2 寫 predict 約 5 分（含核對 shape）。
+-->
+
+---
+hostOnly: true
+---
+
+<div class="eyebrow">跟著做 · 對答案 C2</div>
+
+# 練習解答：<code>predict</code> 的每一步
+
+<table class="vlines" style="font-size:18px">
+<thead><tr><th style="width:34%">步驟</th><th>輸出</th><th>為什麼</th></tr></thead>
+<tbody>
+<tr><td>convert＋resize</td><td>PIL 32×32 RGB</td><td>和訓練資料一樣</td></tr>
+<tr><td><code>tf(...)</code></td><td>&#91;3, 32, 32&#93;，0–1</td><td>CHW、和訓練時同樣的範圍</td></tr>
+<tr><td><code>.unsqueeze(0)</code></td><td>&#91;1, 3, 32, 32&#93;</td><td>模型要一個 batch</td></tr>
+<tr><td><code>model(x)</code></td><td>&#91;1, 10&#93;</td><td>10 類的分數</td></tr>
+<tr><td><code>softmax(..., 1)&#91;0&#93;</code></td><td>&#91;10&#93;，總和 1</td><td>變成機率，拿掉 batch 維度</td></tr>
+</tbody>
+</table>
+
+<div class="takeaway mt-4">怎麼對答案：在 <code>predict</code> 裡每一步後面加 <code>print(x.shape)</code>，上傳一張圖看輸出。</div>
+
+<!--
+★ 解答（2 分）。
 -->
 
 ---
@@ -486,17 +642,10 @@ for ax, img, t, p in zip(axes.flat, x[:16], y[:16], pred):
 <div>
 
 ```python
-@torch.no_grad()
-def predict(img):            # 收到一張 PIL 圖
-    model.eval()             # 關掉 Dropout
-    x = tf(img.convert("RGB").resize((32, 32)))
-    p = torch.softmax(model(x.unsqueeze(0).to(device)), 1)[0]
-    return {CLASSES[i]: float(p[i]) for i in range(10)}
-
-gr.Interface(fn=predict,
-             inputs=gr.Image(type="pil"),
-             outputs=gr.Label(num_top_classes=3)
-            ).launch(share=True)
+demo = gr.Interface(fn=predict,        # predict 在 C2
+                    inputs=gr.Image(type="pil"),
+                    outputs=gr.Label(num_top_classes=3))
+demo.launch(share=True)
 ```
 
 </div>
@@ -513,8 +662,41 @@ gr.Interface(fn=predict,
 
 <div class="src">回顧：數據代理人 pp.50–61（Plotly Dash，同樣的想法）；Gradio 文件（S7）</div>
 
+<CellRef id="C3" kind="run">拿一張灰階 800×600 的圖測試 predict</CellRef>
+<CellRef id="C4" kind="run">Gradio 網頁（share=True，會給一個暫時的公開網址）</CellRef>
+<div class="expect">C3 實跑（2026-11-29，materials/outputs/C3.txt）：印出 10 類的機率，<code>機率總和： 1.0</code></div>
+
 <!--
-★ Gradio（5 分）：unsqueeze(0) 讀作「在最前面加一個 batch 維度」（和 x[None] 一樣）。gr.Interface 適合「一個輸入、一個輸出」；需要多個按鈕、分頁或自訂版面時改用 gr.Blocks（期末專題會用到，L23 示範）。分享網址的有效期限依 Gradio 版本（待確認），正式上線在 L23 講 HF Spaces。
+★ Gradio（5 分）：2026-11-29 T4 實跑時 share 網址建立失敗（Gradio share 伺服器的憑證過期，見 materials/outputs/C4.txt），只有筆記本內嵌的介面可用；上課前再試一次，打不開就用內嵌介面。unsqueeze(0) 讀作「在最前面加一個 batch 維度」（和 x[None] 一樣）。gr.Interface 適合「一個輸入、一個輸出」；需要多個按鈕、分頁或自訂版面時改用 gr.Blocks（期末專題會用到，L23 示範）。分享網址的有效期限依 Gradio 版本（待確認），正式上線在 L23 講 HF Spaces。
+學員跟做：C3、C4 約 2 分（網址要一點時間）。
+
+https://gradio.app/main/guides/understanding-gradio-share-links
+-->
+
+---
+
+<div class="eyebrow">Lab L1-4 · 稽核 C5</div>
+
+# 稽核：Audit → Iterate
+
+<table style="font-size:17px">
+<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
+<tbody>
+<tr><td>真的接續了嗎？</td><td>看 A7 的第一行</td><td>「從 epoch 3 接著訓練」</td></tr>
+<tr><td>優化器也接回來了嗎？</td><td>找 <code>optimizer.load_state_dict</code>（A4）</td><td>有</td></tr>
+<tr><td>估算 vs 實測？</td><td>看 B4 的表</td><td>實測 1.02 GB 略大於估算 0.99 GB（fp16，T4 實跑）</td></tr>
+<tr><td>灰階圖會不會壞？</td><td>看 C3 的輸出</td><td>機率加起來是 1</td></tr>
+<tr><td>同一張圖結果穩定嗎？</td><td>看 C5 的輸出</td><td>兩次相同（True）</td></tr>
+</tbody>
+</table>
+
+<CellRef id="C5" kind="run">稽核：先切到訓練模式，再對同一張圖跑兩次 predict</CellRef>
+
+<div class="takeaway mt-3">常見錯誤：predict 沒呼叫 model.eval()，同一張圖每次機率都不一樣（Dropout 還開著）。C2 已經有 model.eval()；刪掉它，C5 就會抓到。</div>
+
+<!--
+★ 稽核（8 分）：C5 故意切到訓練模式，所以 predict 裡的 eval() 是關鍵。學員要能指出：哪一行讓結果穩定。
+學員跟做：C5 約 1 分。
 -->
 
 ---
@@ -547,177 +729,6 @@ gr.Interface(fn=predict,
 
 <!--
 △ 備用（1 分）。
--->
-
----
-
-<div class="eyebrow">06 · Lab L1-4</div>
-
-# Lab 1／6：我們要做出什麼？
-
-<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:19px">
-<div>
-
-**打開筆記本**：`materials/lab04-checkpoint-gradio.ipynb` → Open in Colab<br>
-執行階段：**T4 GPU**<br>
-資料：CIFAR-10（torchvision）、Qwen2.5-0.5B-Instruct（Hub）
-
-1. 斷線後，訓練從第幾個 epoch 接著跑？
-2. 0.5B 模型 fp16 實際用了多少 VRAM？
-3. 主管上傳一張貓的照片，網頁會顯示什麼？
-
-</div>
-<div>
-
-<div class="shot"><img src="/lab04-gradio-ui.png" alt="lab04 Part C 的 Gradio 分類器網頁：左邊上傳圖片，右邊顯示前 3 名" /></div>
-<div class="shot-cap">最後的交付：Part C 的 Gradio 網頁（講師實跑截圖，尚未上傳圖片時的畫面）。續訓紀錄、VRAM 表在 Part A、B</div>
-
-</div>
-</div>
-
-<div class="takeaway mt-3">這就是四個檢查點的 ① 目標。</div>
-
-<!--
-★ Lab 開始（3 分）。備案：沒有 Drive → 自動存在 /content/ckpt；沒有 GPU → Part B 只做估算；share 網址打不開 → 用筆記本內嵌的介面。
--->
-
----
-
-<div class="eyebrow">06 · Lab L1-4</div>
-
-# Lab 2／6：拆成哪幾塊？
-
-<div class="flex items-center gap-2 mt-4" style="font-size:17px">
-  <div class="node">CKPT 檔<small>Drive</small></div><span class="arrow">→</span>
-  <div class="node node--primary">載入檢查點<small>model、optimizer、epoch</small></div><span class="arrow">→</span>
-  <div class="node node--primary">訓練迴圈<small>每 epoch 存檔</small></div><span class="arrow">→</span>
-  <div class="node node--secondary"><code>predict(img)</code><small>一張圖 → 機率</small></div><span class="arrow">→</span>
-  <div class="node node--secondary"><code>gr.Interface</code><small>網頁</small></div>
-</div>
-
-<div class="node mt-5" style="font-size:17px"><strong>Part B（獨立）</strong><small><code>measure(dtype)</code>：載入 → 量峰值 VRAM → 刪除</small></div>
-
-<div class="takeaway mt-4">名稱和筆記本一樣：<code>CKPT</code>、<code>train_one_epoch</code>、<code>measure</code>、<code>predict</code>、<code>demo</code>。</div>
-
-<!--
-★ 拆塊（3 分）：下一頁只填 predict 的輸入輸出——那是最容易寫錯的一塊。
--->
-
----
-
-<div class="eyebrow">06 · Lab L1-4 · 練習</div>
-
-# Lab 3／6 · 練習：<code>predict</code> 裡每一步的輸入與輸出
-
-<div class="muted" style="font-size:17px">不用 AI。主管上傳一張 800×600 的照片（PIL 圖）</div>
-
-<table class="fill vlines mt-1">
-<thead><tr><th style="width:34%">步驟</th><th>輸出（型別或 shape）</th><th>為什麼需要這步</th></tr></thead>
-<tbody>
-<tr><td><code>img.convert("RGB").resize((32, 32))</code></td><td>PIL 圖，32×32，3 通道</td><td>和訓練資料一樣大小</td></tr>
-<tr><td><code>tf(...)</code>（ToTensor）</td><td class="blank"><FillIn id="pred.tt" hint="例：[?, ?, ?]……" /></td><td class="blank"><FillIn id="pred.tt-why" /></td></tr>
-<tr><td><code>.unsqueeze(0)</code></td><td class="blank"><FillIn id="pred.us" /></td><td class="blank"><FillIn id="pred.us-why" /></td></tr>
-<tr><td><code>model(x)</code></td><td class="blank"><FillIn id="pred.m" /></td><td class="blank"><FillIn id="pred.m-why" /></td></tr>
-<tr><td><code>softmax(..., 1)[0]</code></td><td class="blank"><FillIn id="pred.sm" /></td><td class="blank"><FillIn id="pred.sm-why" /></td></tr>
-</tbody>
-</table>
-
-<FillClear group="pred" />
-
-<!--
-★ 無 AI 檢核點（7 分）：第一列已填好。不收回。下一頁是解答。
--->
-
----
-hostOnly: true
----
-
-<div class="eyebrow">06 · Lab L1-4 · 練習解答</div>
-
-# 練習解答：<code>predict</code> 的每一步
-
-<table class="vlines" style="font-size:18px">
-<thead><tr><th style="width:34%">步驟</th><th>輸出</th><th>為什麼</th></tr></thead>
-<tbody>
-<tr><td>convert＋resize</td><td>PIL 32×32 RGB</td><td>和訓練資料一樣</td></tr>
-<tr><td><code>tf(...)</code></td><td>&#91;3, 32, 32&#93;，0–1</td><td>CHW、和訓練時同樣的範圍</td></tr>
-<tr><td><code>.unsqueeze(0)</code></td><td>&#91;1, 3, 32, 32&#93;</td><td>模型要一個 batch</td></tr>
-<tr><td><code>model(x)</code></td><td>&#91;1, 10&#93;</td><td>10 類的分數</td></tr>
-<tr><td><code>softmax(..., 1)&#91;0&#93;</code></td><td>&#91;10&#93;，總和 1</td><td>變成機率，拿掉 batch 維度</td></tr>
-</tbody>
-</table>
-
-<div class="takeaway mt-4">怎麼對答案：在 <code>predict</code> 裡每一步後面加 <code>print(x.shape)</code>，上傳一張圖看輸出。</div>
-
-<!--
-★ 解答（2 分）。
--->
-
----
-
-<div class="eyebrow">06 · Lab L1-4</div>
-
-# Lab 4／6：Specify
-
-<div style="font-size:18px" class="mt-2">
-
-<strong>【目標】</strong>可以續訓的訓練＋VRAM 實測表＋Gradio 網頁<br>
-<strong>【輸入與輸出】</strong>CIFAR-10 → 檢查點檔；上傳的圖 → 前 3 名類別與機率<br>
-<strong>【限制】</strong>免費 T4；檢查點存 Drive；網頁只用 <code>share=True</code>（不部署）<br>
-<strong>【驗收】</strong>① 第二次執行印出「從 epoch 3 接著訓練」　② fp16 實測約為 fp32 的一半　③ 上傳任一張圖都不報錯（大小、灰階都可以）
-
-</div>
-
-<!--
-★ Specify（3 分）：驗收③特別重要：主管會上傳各種圖（直式、灰階、PNG 透明背景），convert("RGB") 就是為了這個。
--->
-
----
-
-<div class="eyebrow">06 · Lab L1-4</div>
-
-# Lab 5／6：Generate → Execute
-
-<PromptBox>
-這個 PyTorch 筆記本有四個 # TODO，請只填這四格：<br>
-① 若檢查點檔存在，載入 model、optimizer 狀態，start_epoch 設為存檔 epoch + 1<br>
-② 每個 epoch 結束存檔：epoch、model、optimizer 的 state_dict、history<br>
-③ 呼叫 measure(dtype) 並用「參數量 × 位元組」算估算值<br>
-④ predict(img)：轉 RGB、縮成 32×32、ToTensor、加 batch 維度，回傳 {類別: 機率}<br>
-不要改其他格，並逐行說明。
-</PromptBox>
-
-<div class="steps mt-2" style="font-size:17px">
-  <div><span class="num">1</span>Part A 執行兩次：第一次 <code>STOP_AFTER = 2</code>，第二次改成 <code>None</code></div>
-  <div><span class="num">2</span>Part B 先把練習頁的估算寫好再執行</div>
-  <div><span class="num">3</span>沒有 Agent 額度：照第 5、6、10、16 頁的程式填；卡住開 <code>-solution.ipynb</code></div>
-</div>
-
-<!--
-★ 執行（約 20 分）。
--->
-
----
-
-<div class="eyebrow">06 · Lab L1-4</div>
-
-# Lab 6／6：Audit → Iterate
-
-<table style="font-size:17px">
-<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
-<tbody>
-<tr><td>真的接續了嗎？</td><td>看第二次執行的第一行</td><td>「從 epoch 3 接著訓練」</td></tr>
-<tr><td>優化器也接回來了嗎？</td><td>找 <code>optimizer.load_state_dict</code></td><td>有</td></tr>
-<tr><td>估算 vs 實測？</td><td>看 Part B 的表</td><td>實測略大於估算（講師實跑填入）</td></tr>
-<tr><td>灰階圖會不會壞？</td><td>上傳一張黑白照片</td><td>正常顯示前 3 名</td></tr>
-<tr><td>網頁的預測和筆記本一致嗎？</td><td>先執行 <code>model.train()</code>，再用同一張圖呼叫 <code>predict</code> 兩次</td><td>兩次機率相同（predict 自己有 eval）</td></tr>
-</tbody>
-</table>
-
-<div class="takeaway mt-3">常見錯誤：<code>predict</code> 沒呼叫 <code>model.eval()</code>，同一張圖每次機率都不一樣（Dropout 還開著）。</div>
-
-<!--
-★ 稽核（8 分）。
 -->
 
 ---
@@ -851,7 +862,7 @@ hostOnly: true
 <div class="steps mt-3">
   <div><span class="num">1</span><strong>第三張需求評估表</strong>：挑課程地圖上任一張需求單（D3–D6），填 L01 的八格</div>
   <div><span class="num">2</span><strong>完成移植</strong>：lab03 跑完 10 個 epoch，和 Keras 版比較準確率</div>
-  <div><span class="num">3</span><strong>VRAM 實測</strong>：lab04 Part B 的表填完，換一個 1.5B 模型再量一次（記得先估算）</div>
+  <div><span class="num">3</span><strong>VRAM 實測</strong>：lab04 的 B4 表填完，換一個 1.5B 模型再量一次（記得先估算）</div>
 </div>
 
 <div class="takeaway mt-6">每一題都對應今天的一個交付物：畫布、移植、VRAM 表。</div>

@@ -17,6 +17,7 @@ Any change to the order or count of slides in a deck's `slides.md`, including mo
 2. **Decide the intended order** of concepts from the instructor's latest instruction. If the instruction is ambiguous or contradicts itself (for example a verbal "move X" and a numbered list that implies moving Y), follow the explicit numbered list and say which reading you used.
 3. **Fix each place** listed below, in this order.
 4. **Re-run the script** and confirm every section is consistent. Then run `python -X utf8 scripts/scan-zh.py <deck>`.
+5. **Follow-along decks only** (slides with `<CellRef>`): run `node scripts/check-cells.mjs <deck> --write`. It fails when the slides name cells out of notebook order, name a cell that does not exist, leave a TODO cell without a `kind="todo"` reference, or never reference a cell. `--write` refreshes the cell-map block in `outline.md`.
 5. **Report** the new order, what changed in each place, and any interpretation you chose.
 
 ## Places that depend on order

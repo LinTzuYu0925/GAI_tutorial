@@ -81,6 +81,22 @@ Rules:
 - Parts on page 2 match the notebook exactly (class and function names).
 - The PyTorch bridge deck and the sequence→attention bridge keep a simpler three-page pattern (golden example 5), because the goal there is the loop itself.
 
+> For building a whole follow-along lab (cell ids, prompt bars, code-locked pages, recorded outputs), use the `followalong-lab` skill. This section is the rule set; that skill is the workflow.
+
+### Follow-along blocks (inline TODOs during the lecture)
+The seven-page sequence is a default, not a rule that all lecture comes before all lab. When a lab is long and each part of the notebook depends on the one before, a deck may split the work into follow-along blocks placed inside the lecture:
+- Each block sits right after the slide that teaches its part. It has one `FillIn`/TODO the student completes in their own notebook, then a checkpoint line: 「跑完看到 ___」 with the real output from the solution run.
+- The block's TODO matches the notebook's TODO cell (same function or class name). The slide shows only the excerpt the student needs, and the answer is in the solution notebook.
+- A follow-along block is a short check, not a new lab. Keep it to one TODO and under about 5 minutes. Put the full lab sequence (Specify → Audit) after the last Part.
+- Each block still obeys the rules above: page 1 asks about what we want to see, not code. The speaker note records the minutes, and the deck's `outline.md` marks which slides carry a follow-along block so the instructor approves them with the outline.
+- Follow-along blocks count toward the session budget. Put the minutes in the deck's `teaching-plan.md`.
+
+### Cell ids and `<CellRef>` (the form that follow-along labs use)
+- Cells are named by part and number: S1 (setup), A1… (Part A), B1… (Part B), C1… (Part C). Give every code cell an id in its header, `# %% A3`, and every code cell in that source must have one. py2nb puts `# ▶ A3` on the first line of the cell, so students can find the cell a slide names.
+- A slide that asks students to act names the cell with `<CellRef id="A3" kind="todo">寫 save_ckpt：…</CellRef>`. `kind` is `run` (跑), `todo` (寫: a TODO cell) or `read` (看). The badge already says the verb, so do not repeat 跑/寫/看 in the text.
+- The same slide ends with an expected-output box, `<div class="expect">…</div>`, showing what the cell prints. Use the real recorded output; until the Colab run exists, mark it 「待 T4 實跑確認」.
+- Slides must follow notebook order (a cell first named on slide 9 cannot come before a cell first named on slide 8). `node scripts/check-cells.mjs <deck>` checks this, plus that every TODO cell has a `todo` reference and every cell is referenced at least once. Run it after moving slides or cells.
+
 ## 3d. Fallbacks (every lab)
 - **No GPU quota:** a CPU-feasible reduced setting (fewer steps, smaller images) or the solution notebook's saved outputs.
 - **No agent quota:** fill the TODO cells by hand from the slide excerpts, or open the solution.

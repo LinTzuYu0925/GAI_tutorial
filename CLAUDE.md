@@ -75,7 +75,7 @@ Decided 2026-11-22: **Slidev, in the Vibe Coding style.** Do not use PowerPoint 
   - Fonts: `Noto Sans TC`, `Microsoft JhengHei`; never SC variants.
   - Scan before delivering: `python -X utf8 scripts/scan-zh.py <deck>`.
 - **Layout:** one directory per deck, `NN-kebab-topic/` (letter suffix allowed: `02a-…`), all sharing the root npm workspace. Dependencies only in the root `package.json` (Slidev 53.0.0, theme-default 0.25.0, playwright-chromium 1.64.1, Node ≥ 22.12). Never `npm install` inside a deck.
-  - New deck: `npm run new-deck -- NN-topic "標題" "單元 NN"`, then `npm install` at the root. It copies `templates/deck/` (`style.css` design tokens, `components/` FillIn/FillClear/PromptBox/PromptBlank/Mcq/PickIn/ScoreSum, `scripts/make-print.mjs`, `slides.md` skeleton, `outline.md`, `NOTES.md`, `teaching-plan.md`, `research/sources.md`, `research/lab-runs.md`).
+  - New deck: `npm run new-deck -- NN-topic "標題" "單元 NN"` (add `--followalong` for a follow-along lab: cell ids, CellRef bars, prompt bars; see the `followalong-lab` skill), then `npm install` at the root. It copies `templates/deck/` (`style.css` design tokens, `components/` FillIn/FillClear/PromptBox/PromptBlank/Mcq/PickIn/ScoreSum, `scripts/make-print.mjs`, `slides.md` skeleton, `outline.md`, `NOTES.md`, `teaching-plan.md`, `research/sources.md`, `research/lab-runs.md`).
   - **Quiz questions are clickable buttons** (decided 2026-11-26): every 隨堂檢核 / iPAS-style multiple-choice question uses `<Mcq>`, with feedback for each option. Never plain-text `A.… B.…` options. Spec: `demo-and-practice` §3e.
   - Decks never import from each other; copy what is reused. Improvements to the template go into `templates/deck/` and are copied into existing decks deliberately.
   - Slides students should not see (practice answers, the closing 「下一步」 preview) carry `hostOnly: true`; `make-print.mjs` drops them from `slides.print.md`, which the QA exports use.
@@ -88,6 +88,8 @@ Decided 2026-11-22: **Slidev, in the Vibe Coding style.** Do not use PowerPoint 
 - **QA** (from inside the deck): `npm run build`; `npm run export:png` and inspect every PNG; `npm run export` (PDF, internal check only); `node ../.claude/skills/slide-order-sync/check-order.cjs .`; `python -X utf8 ../scripts/scan-zh.py .`; run every notebook top to bottom on Colab T4. Do not claim a render, run or inspection that did not happen.
 - **Deck index and status:** [planning/COURSE-PLAN.md](planning/COURSE-PLAN.md) (one deck per session, 01–24).
 - **Lab notebooks** are built from percent-format sources: `python -X utf8 scripts/py2nb.py <deck>/materials/src/labNN-topic.py` writes the student notebook (TODO blocks emptied) and `-solution.ipynb`, and syntax-checks the solution. **Outline slide tables** are generated with `node scripts/outline-rows.mjs <deck> --write`.
+- **Recorded outputs live in git:** after a Colab run, commit the `-solution.ipynb` before anything else. `py2nb.py` refuses to overwrite a solution whose outputs are not committed (`--force` skips the check) and carries outputs over by cell id when the code is unchanged. `python -X utf8 scripts/nb_outputs.py extract …` writes them to `materials/outputs/` as `.txt`/`.png`; slides quote outputs only from there, and anything unrecorded says 「待 T4 實跑」.
+- **Follow-along labs** (decks whose slides point at notebook cells, e.g. deck 04): every code cell has an id in its header (`# %% A3`; ids match `S|A|B|C` + number). The student sees `# ▶ A3` at the top of each cell. Slides point at cells with `<CellRef id="A3" kind="run|todo|read">`. Check alignment with `node scripts/check-cells.mjs <deck> [--write]`. Decks without ids build exactly as before.
 - **Not ported (yet):** Vibe Coding's student site and online judge (`public-site/`, `publish-site.mjs`, `deploy-site.mjs`). Decide how students receive slides and notebooks (Colab links, GitHub repo, a site) before production.
 
 ### Skills (`.claude/skills/`) and agent
@@ -101,6 +103,7 @@ Decided 2026-11-22: **Slidev, in the Vibe Coding style.** Do not use PowerPoint 
 | `slide-diagram` | Diagram styles, drawing rules, role colors for model diagrams, gallery. |
 | `slide-order-sync` | After any slide move/add/remove; `check-order.cjs`. |
 | `demo-and-practice` | Demo vs practice vs Colab lab; practice-page format; lab page sequence; fallbacks. |
+| `followalong-lab` | Build or convert a lab so students follow the slides cell by cell: ids, CellRef bars, prompt bars, code-locked pages, recorded outputs. |
 | `slide-review` | Pass/fail rubric (+ `golden-example.md`); also used by the `slide-reviewer` agent (`.claude/agents/`). |
 
 If a skill conflicts with this file, this file wins.

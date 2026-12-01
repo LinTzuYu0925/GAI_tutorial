@@ -57,7 +57,7 @@ class: cover
 </div>
 
 <!--
-★ 需求單（2 分）：KPI 有三件事：準確率、知道弱點（搞混哪兩類）、交付檔案。L04 會把這個檔案做成主管點得到的網頁。
+★ 需求單（2 分）：KPI 有三件事：準確率、知道弱點（搞混哪兩類）、交付檔案。L04 用同一個 Net 做成可續訓的檢查點和主管點得到的網頁。
 -->
 
 ---
@@ -93,7 +93,7 @@ class: cover
 
 <div class="takeaway mt-5">這門課要用的生成式工具都建在 PyTorch 上；今天的分類器是第一個完整的 PyTorch 模型。</div>
 
-<div class="src">套件文件見 research/sources.md S1–S4</div>
+<div class="src">套件文件見 research/sources.md S1–S4（待逐一核對官方文件）</div>
 
 <!--
 ★ 為什麼（3 分）：L02 已經用過 transformers 和 diffusers，學員看過 torch_dtype、.to("cuda")、torch.no_grad()——L03a 解釋了這些，今天用在自己訓練的模型上。
@@ -109,7 +109,7 @@ class: cover
 <div>
 
 **開始前**
-1. Open in Colab：`lab03-pytorch-image-classifier.ipynb`
+1. 學員網站按「在 Colab 開啟」（`materials/` 的 lab03 筆記本）
 2. 執行階段類型 → **T4 GPU**
 3. 找格子左上角的 `# ▶ 代號`
 
@@ -118,13 +118,14 @@ class: cover
 
 **Specify**
 - 【目標】用 PyTorch 訓練 CIFAR-10 分類器
+- 【輸入→輸出】&#91;64,3,32,32&#93; → &#91;64,10&#93;；交付 cifar_cnn.pt
 - 【限制】T4；10 個 epoch；一批 64 張
-- 【驗收】逐層 shape 對、loss 下降、準確率 ≥ KPI、說得出搞混的兩類、存檔載回不變
+- 【驗收】shape 對、loss 降、準確率 ≥ KPI、說出搞混的兩類、載回不變
 
 </div>
 </div>
 
-<div class="muted mt-1" style="font-size:16px">「寫」的格：A2、A3、B1、C2，每格 2～5 行，自己打字；執行後會印 ✅ 或 ❌＋提示。卡住時 <code># 提示：</code> 可以交給 AI agent。</div>
+<div class="muted mt-1" style="font-size:16px">「寫」的格 A2、A3、B1、C2 自己打字，執行後印 ✅／❌＋提示；卡住時 <code># 提示：</code> 可交給 AI agent。</div>
 
 <CellRef id="S1" kind="run">環境與小工具：確認印出 <code>device: cuda | Tesla T4</code></CellRef>
 
@@ -171,9 +172,9 @@ for step in range(1000):
 </div>
 </div>
 
-<div class="takeaway mt-3">今天只多兩件事：資料變成<strong>影像</strong>，而且太多了，要<strong>一批一批</strong>給。五行一個字都不改。</div>
+<div class="takeaway mt-3">今天只多兩件事：資料變成<strong>影像</strong>，而且太多了，要<strong>一批一批</strong>給。五個動作和順序都不變，只換變數名。</div>
 
-<div class="src">回顧：L03a 第 21 頁（五行）、第 19 頁（兩個開關）、第 29 頁（速查表）</div>
+<div class="src">回顧：L03a 第 21、24 頁（五行）、第 19 頁（兩個開關）、第 29 頁（速查表）</div>
 
 <!--
 ★ 回顧（4 分）：用 L03a 的速查表把五行唸一次。可以現場問：「忘了 ③ 會怎樣？」（梯度累加）、「評估時要開哪兩個開關？」
@@ -200,7 +201,7 @@ plt.imshow(img.permute(1, 2, 0))  # 換成 [32, 32, 3] 才能畫
 
 <CellRef id="A1" kind="run">載入 CIFAR-10，印出一張圖的 shape 與像素範圍，畫出前 8 張</CellRef>
 
-<div class="expect">執行後應印出 <code>一張圖： (3, 32, 32) torch.float32 | 像素範圍 0.0 ～ 1.0</code>、<code>畫圖要的順序： (32, 32, 3)</code>（shape 由程式決定；第一次下載 CIFAR-10 的時間待 T4 實跑確認）</div>
+<div class="expect">執行後應印出 <code>一張圖： (3, 32, 32) torch.float32</code>、<code>畫圖要的順序： (32, 32, 3)</code>（shape 由程式決定）；像素在 0～1 之間，實際值與下載時間待 T4 實跑確認</div>
 
 <!--
 ★ 影像張量（5 分）：B 讀作 batch、C 通道、H 高、W 寬。之後所有影像模型（AE、U-Net、擴散）都用 [B, C, H, W]。看到 shape 先問「通道在哪一維」。
@@ -231,13 +232,14 @@ test_loader = DataLoader(test_ds, batch_size=256,
                          shuffle=False, num_workers=...)
 ```
 
+<div class="muted" style="font-size:15px"><code>num_workers</code>：背景讀資料的行程數（S1 已設好 <code>NUM_WORKERS</code>）</div>
+
 </div>
 <div style="font-size:18px">
 
-- **Dataset**：第 i 筆資料是什麼（一張圖＋標籤）
-- **DataLoader**：一次拿一批、打亂順序
-- <code>shuffle=True</code> 只給訓練集
-- L03a 一次餵 400 筆；這裡 50,000 張，GPU 放不下也算不快
+- **Dataset**：第 i 筆是什麼（圖＋標籤）
+- **DataLoader**：一次拿一批、打亂；<code>shuffle</code> 只給訓練集
+- 50,000 張一起算，中間結果放不下；分批也讓每個 epoch 更新很多次
 
 </div>
 </div>
@@ -333,7 +335,7 @@ self.classifier = nn.Sequential(
     nn.Linear(512, 10))
 ```
 
-<div class="muted mt-2" style="font-size:17px">第二塊和第一塊一樣，只是通道 3→32 換成 32→64、32→32 換成 64→64；三個 Dropout 都要寫</div>
+<div class="muted mt-2" style="font-size:15.5px">第二塊和第一塊一樣，只是通道 3→32 換成 32→64、32→32 換成 64→64；三個 Dropout 都要寫。MaxPool2d(2)：高寬減半；Flatten：攤成一長條；Linear(2304, 512)：2304 個數字進、512 個出</div>
 
 </div>
 </div>
@@ -343,7 +345,7 @@ self.classifier = nn.Sequential(
 <div class="takeaway mt-2">寫好、讀懂，<strong>先別按執行</strong>：下一頁先預測每一層的 shape，再跑 A3 對答案。</div>
 
 <!--
-★ 寫 Net（2 分講解）：這個 Net 和 L04 的 Net 一模一樣（L04 會載入今天存的權重），所以層數、通道、Dropout 都不能改。
+★ 寫 Net（2 分講解）：L04 用一模一樣的 Net 架構（它會自己重新訓練、存成可續訓的檢查點），所以層數、通道、Dropout 都不能改。
 學員自己打字，不複製（這頁鎖住複製）：打的時候順便讀每一層。
 學員跟做：A3 寫約 5 分；執行在下一頁。
 -->
@@ -364,7 +366,7 @@ self.classifier = nn.Sequential(
 <tr><td><code>Conv2d(3, 32, 3, padding=1)</code></td><td class="blank"><FillIn id="shape.c1" hint="例：[64, ?, ?, ?]……" /></td><td class="blank"><FillIn id="shape.c1-real" /></td></tr>
 <tr><td><code>Conv2d(32, 32, 3)</code></td><td class="blank"><FillIn id="shape.c2" /></td><td class="blank"><FillIn id="shape.c2-real" /></td></tr>
 <tr><td><code>MaxPool2d(2)</code></td><td class="blank"><FillIn id="shape.p1" /></td><td class="blank"><FillIn id="shape.p1-real" /></td></tr>
-<tr><td>第二個卷積區塊（同樣 3 層）</td><td class="blank"><FillIn id="shape.p2" /></td><td class="blank"><FillIn id="shape.p2-real" /></td></tr>
+<tr><td>第二個卷積區塊（Conv→Conv→Pool；ReLU、Dropout 不改 shape）</td><td class="blank"><FillIn id="shape.p2" /></td><td class="blank"><FillIn id="shape.p2-real" /></td></tr>
 <tr><td><code>Flatten()</code></td><td class="blank"><FillIn id="shape.flat" hint="例：[64, 某個乘積]……" /></td><td class="blank"><FillIn id="shape.flat-real" /></td></tr>
 <tr><td><code>Linear(…, 512)</code> → <code>Linear(512, 10)</code></td><td class="blank"><FillIn id="shape.out" /></td><td class="blank"><FillIn id="shape.out-real" /></td></tr>
 </tbody>
@@ -436,9 +438,9 @@ def train_one_epoch(model, loader):
 
 和 L03a 比，多了三行：
 
-- <code>for x, y in loader</code>：一個 epoch ＝ 把整個訓練集一批一批走完
-- <code>.to(device)</code>：每一批都要搬（L03a 第 11 頁）
-- <code>loss.item()</code>：記錄 loss 只拿數字，不留帳（L03a 第 20 頁）
+- <code>for x, y in loader</code>：一個 epoch ＝ 整個訓練集走一遍
+- <code>.to(device)</code>：每批都搬（L03a 第 11 頁）
+- <code>loss.item()</code>：只拿數字（L03a 第 20 頁）
 
 </div>
 </div>
@@ -448,7 +450,7 @@ def train_one_epoch(model, loader):
 <div class="expect">寫對時：<code>✅ 五行寫好了：參數有更新、loss 下降</code>（同一批資料訓練幾步的小測試）</div>
 
 <!--
-★ 五行（6 分）：中間五行和 L03a 第 21 頁一字不差。生成模型的訓練只會改 ①②（模型和損失不同），③④⑤永遠一樣。L05 的 AE 會直接重用這個迴圈。
+★ 五行（6 分）：中間五行的動作和順序和 L03a 第 21 頁一樣，只換了變數名。生成模型的訓練只會改 ①②（模型和損失不同），③④⑤永遠一樣。L05 的 AE 會直接重用這個迴圈。
 B1 最後的小測試會訓練幾步，然後把模型重新建立，所以不影響後面的訓練。
 學員跟做：B1 寫約 4 分。
 -->
@@ -484,7 +486,7 @@ def evaluate(model, loader):
 - <code>train()</code>：同一批跑兩次，輸出**不一樣**
 - <code>eval()</code>：同一批跑兩次，輸出**一樣**
 
-忘了 <code>eval()</code>：準確率會忽高忽低，而且偏低。
+忘了 <code>eval()</code>：準確率會忽高忽低，而且通常偏低。
 
 </div>
 </div>
@@ -576,7 +578,6 @@ model2.load_state_dict(torch.load("cifar_cnn.pt", map_location=device))  # 再�
 <!--
 ★ 存檔（4 分）：state_dict 只有數字，沒有程式；載入時要先有同樣的 Net 類別。L04 會再加上「優化器狀態＋epoch」，做成可以斷線續訓的檢查點。
 名字裡的 0、2 是 nn.Sequential 裡的位置：features.0 是第一個 Conv2d，features.1 是 ReLU（沒有參數，所以不在 state_dict 裡）。
-請學員把 cifar_cnn.pt 下載或存到 Drive，L04 會用到。
 學員跟做：C2 寫約 2 分。
 -->
 
@@ -621,7 +622,7 @@ for step in range(100):
 
 - 讓平方誤差最小的 μ，就是資料平均
 - 假設資料是常態分布時，這也是「讓資料出現機率最大」（最大概似，maximum likelihood）的最簡單例子
-- L18 的交叉熵是同一個想法
+- 今天 B1 的 CrossEntropyLoss 就是同一個想法（L18 再用一次）
 
 </div>
 </div>
@@ -740,5 +741,5 @@ hostOnly: true
 <div class="node node--primary mt-2">今天的分類器只存在 Colab 的記憶體裡。下一堂把它做成「斷線可以續訓」的檢查點，從 Hugging Face Hub 載模型、估算 VRAM，最後用 Gradio 做成主管點得到的網頁。</div>
 
 <!--
-★ 只給講師的託管版看。請學員保留 cifar_cnn.pt（下載或存到 Drive）。
+★ 只給講師的託管版看。L04 用同一個 Net 重新訓練，不需要今天的 cifar_cnn.pt。
 -->

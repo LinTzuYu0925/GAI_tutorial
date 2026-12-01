@@ -34,7 +34,7 @@ print("device:", device, "|", torch.cuda.get_device_name(0) if device == "cuda" 
 torch.manual_seed(0)
 EPOCHS = 10
 BATCH = 64
-TARGET_ACC = 0.70                      # 需求單的 KPI（講師依 T4 實跑結果訂）
+TARGET_ACC = 0.70                      # 需求單的 KPI：暫定，待 T4 實跑後由講師訂
 NUM_WORKERS = 2 if sys.platform.startswith("linux") else 0   # Windows 本機用 0
 CLASSES = ["airplane", "automobile", "bird", "cat", "deer", "dog", "frog", "horse", "ship", "truck"]
 

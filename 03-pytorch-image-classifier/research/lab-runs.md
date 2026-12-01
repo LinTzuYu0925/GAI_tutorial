@@ -1,4 +1,4 @@
-# 03-keras-to-pytorch Lab 實跑紀錄
+# 03-pytorch-image-classifier Lab 實跑紀錄（前兩列是改版前的 03-keras-to-pytorch 筆記本）
 
 每本筆記本在 Colab 從頭跑完後記一列。投影片上的數字、圖片、VRAM 與時間只能引用這裡有紀錄的實跑。
 

@@ -1,4 +1,5 @@
 # Source of lab07-vae(.ipynb / -solution.ipynb). Build: python -X utf8 scripts/py2nb.py <this file>
+# 跟著投影片做：每一格都有 id（S1、A1…C3），投影片上的「▶ 筆記本 XX」指的就是這一格。
 
 # %% [markdown]
 # # Lab L2-3：潛在空間的洞，和把洞補起來的 VAE（D2-3）
@@ -6,19 +7,21 @@
 # **需求單 #D2-3**（虛構公司：曜嶼電子，行銷科技組）：第四天要在一張 T4 上大量生成 512px 商品圖。
 # 直接在像素上生成太貴；Stable Diffusion 先用 **VAE** 把影像壓小，再在小空間裡生成。今天先弄懂 VAE。
 #
-# | 步驟 | 做什麼 | 輸出 |
-# |---|---|---|
-# | 1 | Fashion-MNIST（代替型錄縮圖） | 真實樣本網格 |
-# | 2 | 同一個網路，兩種訓練：AE 與 VAE（潛在空間 2 維） | 兩條 loss |
-# | 3 | 把測試集畫在 2 維潛在空間 | 散佈圖：AE 有洞、VAE 比較滿 |
-# | 4 | 在潛在空間「隨便取點」解碼；兩件商品之間內插 | 網格、內插條 |
-# | 5 | 記憶檢查：生成的圖是不是在抄訓練集？ | 最近鄰對照 |
-# | 6 | Stable Diffusion 的 VAE：512×512 照片 → 64×64×4 → 還原 | 壓縮比、PSNR、時間、VRAM |
+# 跟著投影片做。每一格左上角有一行 `# ▶ 代號`，投影片會說「跑 A5」或「寫 A2」，你就找這個代號。
 #
-# > 狀態：本筆記本尚未在 Colab T4 實跑（見 `research/lab-runs.md`）。
+# | 代號 | 做什麼 | 你要做的事 |
+# |---|---|---|
+# | S1 | 環境 | 跑 |
+# | A1–A5 | Part A：Fashion-MNIST；VAE 的重參數化、KL 損失；同一個網路訓練成 AE 與 VAE | A2、A3 要自己寫（`TODO`） |
+# | B1–B3 | Part B：2 維潛在空間的散佈圖、取點解碼的網格、取樣與內插 | B3 要自己寫（`TODO`） |
+# | C1–C3 | Part C：Stable Diffusion 的 VAE（512×512 → 4×64×64）、潛在表示的 4 個通道、記憶檢查 | C1 要自己寫（`TODO`） |
+#
+# 寫 `TODO` 的格：把投影片上的提示框交給 AI agent（或照提示自己寫），寫完逐行讀懂。卡住就打開 `-solution.ipynb`。
+#
+# > T4 實跑（2026-11-26）：見 `research/lab-runs.md`；投影片引用的輸出在 `materials/outputs/`。
 
-# %%
-# 第 1 格：環境
+# %% S1
+# 環境
 %pip install -q -U diffusers accelerate
 import torch, time, platform, random
 import numpy as np
@@ -33,10 +36,11 @@ random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
 EPOCHS = 15         # 沒有 GPU：改成 3
 
 # %% [markdown]
-# ## 1. 資料：Fashion-MNIST
+# ## Part A：資料與模型
+# ### Fashion-MNIST
 # 10 類衣物與鞋包的 28×28 灰階照片（Zalando，MIT 授權），用來代替型錄縮圖：小、快、看得出好壞。
 
-# %%
+# %% A1
 from torchvision import datasets, transforms
 from torch.utils.data import DataLoader
 
@@ -55,15 +59,13 @@ for i, a in enumerate(ax.flat):
 plt.tight_layout(); plt.savefig("fmnist_samples.png", dpi=120); plt.show()
 
 # %% [markdown]
-# ## 2. 同一個網路，兩種訓練
+# ### 同一個網路，兩種訓練
 # - **AE**：編碼器輸出一個點 z，解碼器還原（D2-1 的做法）
 # - **VAE**：編碼器輸出一團雲的**中心 μ** 和**寬度 σ**（程式裡存 log σ²，叫 `logvar`）；z 從雲裡抽
 #
 # 重參數化（reparameterization）：`z = μ + σ · ε`，ε 從標準常態分布抽。隨機性放在 ε，梯度才流得回 μ 和 σ。
-#
-# **先別執行下一格以後的散佈圖**：在投影片「練習：KL 會讓散佈圖變成什麼樣子？」寫下預測。
 
-# %%
+# %% A2
 import torch.nn as nn
 import torch.nn.functional as F
 
@@ -95,6 +97,10 @@ class VAE(nn.Module):
         # <<< TODO
         return self.decode(z), mu, logvar
 
+# %% [markdown]
+# **損失 ＝ 重建 ＋ beta × KL**：重建和 D2-1 一樣；KL 量每一團雲和標準常態分布差多遠。
+
+# %% A3
 def loss_fn(x_hat, x, mu, logvar, beta=1.0):
     """回傳 (總損失, 重建, KL)，都是「每張圖」的平均。"""
     recon = F.binary_cross_entropy(x_hat, x, reduction="sum") / len(x)
@@ -103,6 +109,10 @@ def loss_fn(x_hat, x, mu, logvar, beta=1.0):
     # <<< TODO
     return recon + beta * kl, recon, kl
 
+# %% [markdown]
+# **訓練迴圈**：和 D1-3 的五行迴圈一樣，只是多印「重建」和「KL」兩欄。AE ＝ `variational=False`、`beta=0`。
+
+# %% A4
 def train(model, beta, name):
     opt = torch.optim.Adam(model.parameters(), lr=1e-3)
     t0 = time.time()
@@ -119,14 +129,19 @@ def train(model, beta, name):
             print(f"{name} epoch {epoch:2d}  總 {tot/n:7.2f} ＝ 重建 {rec/n:7.2f} ＋ {beta}×KL {kls/n:5.2f}  ({time.time()-t0:.0f}s)")
     return model
 
+# %% [markdown]
+# 開始訓練兩次（AE、VAE）。**等待時**：在投影片「練習：KL 會讓散佈圖變成什麼樣子？」寫下預測，先別執行 B1。
+
+# %% A5
 ae = train(VAE(variational=False).to(device), beta=0.0, name="AE ")
 vae = train(VAE(variational=True).to(device), beta=1.0, name="VAE")
 
 # %% [markdown]
-# ## 3. 潛在空間長什麼樣子？
+# ## Part B：潛在空間
+# ### 潛在空間長什麼樣子？
 # 把 10,000 張測試圖編碼成 2 維的點（VAE 用中心 μ），依類別上色。
 
-# %%
+# %% B1
 @torch.no_grad()
 def embed(model):
     model.eval()
@@ -143,11 +158,11 @@ for name, Z in [("AE ", Z_ae), ("VAE", Z_vae)]:
     print(f"{name} 潛在座標範圍：z1 {Z[:,0].min():7.1f} ～ {Z[:,0].max():6.1f}｜z2 {Z[:,1].min():7.1f} ～ {Z[:,1].max():6.1f}")
 
 # %% [markdown]
-# ## 4. 隨便取點解碼：洞在哪裡？
+# ### 隨便取點解碼：洞在哪裡？
 # 在 [-3, 3] × [-3, 3] 的方格上每隔一段取一個點，交給解碼器。
 # AE 的點可能根本不在這個範圍（看上一格印出的範圍）——這就是「洞」：沒有資料的地方，解碼器沒學過。
 
-# %%
+# %% B2
 @torch.no_grad()
 def decode_grid(model, n=12, r=3.0):
     model.eval()
@@ -164,7 +179,7 @@ plt.tight_layout(); plt.savefig("latent_grid.png", dpi=120); plt.show()
 # %% [markdown]
 # **生成新商品**：從標準常態分布抽 z，交給 VAE 的解碼器。**內插**：兩件商品的 μ 之間取 10 個點。
 
-# %%
+# %% B3
 @torch.no_grad()
 def sample(model, n=16):
     model.eval()
@@ -185,27 +200,12 @@ ax[1].imshow(torch.cat(list(strip[:, 0]), 1), cmap="gray"); ax[1].set_title(f"in
 plt.tight_layout(); plt.savefig("samples_interp.png", dpi=120); plt.show()
 
 # %% [markdown]
-# ## 5. 記憶檢查（風險）：生成的圖是不是抄訓練集？
-# 對每張生成的圖，找訓練集裡像素距離最近的一張。距離很小、長得一模一樣 → 模型在「背」訓練資料。
-
-# %%
-X_train = train_ds.data.float().div(255).view(len(train_ds), -1)      # [60000, 784]
-with torch.no_grad():
-    d = torch.cdist(S.view(len(S), -1), X_train)                     # [16, 60000]
-    dist, idx = d.min(dim=1)
-fig, ax = plt.subplots(2, 8, figsize=(12, 3.4))
-for k in range(8):
-    ax[0, k].imshow(S[k, 0], cmap="gray"); ax[0, k].axis("off")
-    ax[1, k].imshow(X_train[idx[k]].view(28, 28), cmap="gray"); ax[1, k].set_title(f"d={dist[k]:.1f}", fontsize=9); ax[1, k].axis("off")
-ax[0, 0].set_title("generated", loc="left"); plt.tight_layout(); plt.savefig("nearest.png", dpi=120); plt.show()
-print("生成圖到最近訓練圖的平均距離 %.2f（距離接近 0 而且長得一模一樣 → 在背訓練資料）" % dist.mean())
-
-# %% [markdown]
-# ## 6. Stable Diffusion 的 VAE：512 × 512 照片能壓多小？
+# ## Part C：Stable Diffusion 的 VAE
+# ### 512 × 512 照片能壓多小？
 # SD1.5 的 VAE（`AutoencoderKL`）：3 × 512 × 512 → **4 × 64 × 64** 的潛在表示，再還原。
 # 照片：台北街景（lumoplank，CC0，Wikimedia Commons）；招牌上的小字最能看出壓縮損失。也可以換成你自己拍的照片。
 
-# %%
+# %% C1
 import io, urllib.request
 from PIL import Image
 from diffusers import AutoencoderKL
@@ -251,7 +251,7 @@ plt.tight_layout(); plt.savefig("sd_vae_roundtrip.png", dpi=120); plt.show()
 # ### 潛在表示長什麼樣子？
 # 4 × 64 × 64 的潛在表示有 4 個通道，各畫成一張 64 × 64 的灰階圖。先猜：還看得出街景的輪廓嗎？
 
-# %%
+# %% C2
 # 潛在表示的 4 個通道，各畫成一張灰階圖（64 × 64）
 L = lat[0].float().cpu()
 fig, ax = plt.subplots(2, 2, figsize=(6, 6.2))
@@ -259,3 +259,19 @@ for c, a in enumerate(ax.flat):
     a.imshow(L[c], cmap="gray"); a.set_title(f"latent channel {c} (64x64)"); a.axis("off")
 plt.tight_layout(); plt.savefig("sd_latent_channels.png", dpi=120); plt.show()
 print("每個通道的數值範圍：", "｜".join(f"ch{c} {L[c].min():.1f}～{L[c].max():.1f}" for c in range(4)))
+
+# %% [markdown]
+# ### 回到 B3 的取樣：記憶檢查（風險）——生成的圖是不是抄訓練集？
+# 對每張生成的圖，找訓練集裡像素距離最近的一張。距離很小、長得一模一樣 → 模型在「背」訓練資料。
+
+# %% C3
+X_train = train_ds.data.float().div(255).view(len(train_ds), -1)      # [60000, 784]
+with torch.no_grad():
+    d = torch.cdist(S.view(len(S), -1), X_train)                     # [16, 60000]
+    dist, idx = d.min(dim=1)
+fig, ax = plt.subplots(2, 8, figsize=(12, 3.4))
+for k in range(8):
+    ax[0, k].imshow(S[k, 0], cmap="gray"); ax[0, k].axis("off")
+    ax[1, k].imshow(X_train[idx[k]].view(28, 28), cmap="gray"); ax[1, k].set_title(f"d={dist[k]:.1f}", fontsize=9); ax[1, k].axis("off")
+ax[0, 0].set_title("generated", loc="left"); plt.tight_layout(); plt.savefig("nearest.png", dpi=120); plt.show()
+print("生成圖到最近訓練圖的平均距離 %.2f（距離接近 0 而且長得一模一樣 → 在背訓練資料）" % dist.mean())

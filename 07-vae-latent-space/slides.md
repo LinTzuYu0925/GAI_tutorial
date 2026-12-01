@@ -115,17 +115,23 @@ class: cover
 # Stable Diffusion 的 VAE：壓 48 倍，再還原
 
 <div class="grid grid-cols-3 gap-4 mt-2">
-<div><img class="photo" src="/taipei-street.jpg" alt="原始街景照片" style="height:180px;width:100%"><div class="shot-cap">輸入：3 × 512 × 512</div></div>
-<div><img class="photo" src="/lab07-sd-latent-channels.png" alt="潛在表示的 4 個通道各畫成 64 乘 64 的灰階圖：看得出街景的建築輪廓，但很粗、像雜訊" style="height:180px;width:100%;object-fit:contain"><div class="shot-cap">潛在表示：4 個通道，各 64 × 64（T4）</div></div>
-<div><img class="photo" src="/lab07-sd-roundtrip.png" alt="經過 VAE 壓縮再還原的街景照片，招牌小字有些變形" style="height:180px;width:100%;object-fit:contain"><div class="shot-cap">還原：PSNR 20.6 dB，編碼＋解碼 0.36 秒（T4）</div></div>
+<div><img class="photo" src="/taipei-street.jpg" alt="原始街景照片" style="height:180px;width:100%">
+
+<div class="shot-cap">輸入：3 × 512 × 512</div></div>
+<div><img class="photo" src="/lab07-sd-latent-channels.png" alt="潛在表示的 4 個通道各畫成 64 乘 64 的灰階圖：看得出街景的建築輪廓，但很粗、像雜訊" style="height:180px;width:100%;object-fit:contain">
+
+<div class="shot-cap">潛在表示：4 個通道，各 64 × 64（T4）</div></div>
+<div><img class="photo" src="/lab07-sd-roundtrip.png" alt="經過 VAE 壓縮再還原的街景照片，招牌小字有些變形" style="height:180px;width:100%;object-fit:contain">
+
+<div class="shot-cap">還原：PSNR 20.6 dB，編碼＋解碼 0.36 秒（T4）</div></div>
 </div>
 
 <div class="takeaway mt-4">先猜：大部分看起來一樣——哪裡最容易壞掉？（提示：招牌上的小字）</div>
 
-<div class="src">模型：stable-diffusion-v1-5 的 VAE（AutoencoderKL，S2）；照片 CC0（S1）；lab07 第 6 步</div>
+<div class="src">模型：stable-diffusion-v1-5 的 VAE（AutoencoderKL，S2）；照片 CC0（S1）；lab07 C1、C2 格</div>
 
 <!--
-★ 示範（5 分）：用 lab07 解答筆記本最後一格。T4 實跑：PSNR 20.6 dB、編碼＋解碼 0.36 秒、VRAM 峰值 0.86 GB；招牌小字（例如「大苑子」）明顯變形，整體顏色和結構都保留（右圖）。中間是潛在表示的 4 個通道：看得出建築輪廓，但每格只有 64 × 64、數值約 −17～18，不是給人看的圖。
+★ 示範（5 分）：用 lab07 解答筆記本的 C1、C2 格（學員稍後在 Part C 自己寫）。T4 實跑：PSNR 20.6 dB、編碼＋解碼 0.36 秒、VRAM 峰值 0.86 GB；招牌小字（例如「大苑子」）明顯變形，整體顏色和結構都保留（右圖）。中間是潛在表示的 4 個通道：看得出建築輪廓，但每格只有 64 × 64、數值約 −17～18，不是給人看的圖。
 重點：這個 VAE 就是 Stable Diffusion 的一部分；第四天生成商品圖時，最後一步就是它的解碼器。
 -->
 
@@ -138,7 +144,9 @@ class: cover
 <div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-2 items-center">
 <div>
 
-<img class="photo" src="/lab07-ae-scatter.png" alt="Fashion-MNIST 測試集在 AE 的 2 維潛在空間的散佈圖，依類別上色：同類聚成一群，群與群之間是空的，座標範圍很大" style="height:280px;width:100%;object-fit:contain"><div class="shot-cap">AE 的 2 維潛在空間，依類別上色（lab07，T4 實跑）</div>
+<img class="photo" src="/lab07-ae-scatter.png" alt="Fashion-MNIST 測試集在 AE 的 2 維潛在空間的散佈圖，依類別上色：同類聚成一群，群與群之間是空的，座標範圍很大" style="height:280px;width:100%;object-fit:contain">
+
+<div class="shot-cap">AE 的 2 維潛在空間，依類別上色（lab07，T4 實跑）</div>
 
 </div>
 <div style="font-size:18px">
@@ -154,7 +162,7 @@ class: cover
 <div class="takeaway mt-3">AE 只學「壓縮再還原」，從沒被要求「每一點都要能解碼」。所以不能隨便取點生成。</div>
 
 <!--
-★ AE 的洞（5 分）：這是 L05 的 AE（只是換成 2 維，方便畫圖）。實際範圍等 T4 實跑後再說（第 11 頁練習會讓學員先預測）。
+★ AE 的洞（5 分）：這是 L05 的 AE（只是換成 2 維，方便畫圖）。T4 實跑的座標範圍（B1）留到第 16 頁再揭曉；第 14 頁的練習先讓學員預測。
 問學員：「如果要生成一雙新的鞋子，你要在這張圖的哪裡取點？」→ 不知道，因為沒有規則。
 -->
 
@@ -188,6 +196,81 @@ class: cover
 
 ---
 
+<div class="eyebrow">02 · Open · Lab L2-3 · 跟著做</div>
+
+# 跟著投影片，一格一格做
+
+<div class="grid grid-cols-2 gap-6" style="font-size:18px">
+<div>
+
+**開始前**
+1. Open in Colab：`lab07-vae.ipynb`
+2. 執行階段類型 → **T4 GPU**
+3. 找格子左上角的 `# ▶ 代號`
+
+**今天要回答**：AE 的潛在空間真的有洞嗎？VAE 抽出來的「新商品」像不像？SD 的 VAE 壓小幾倍、還原多好？
+
+</div>
+<div>
+
+**Specify**
+- 【目標】同一個網路訓練成 AE 與 VAE，比較潛在空間；量 SD 的 VAE 的壓縮與品質
+- 【限制】潛在空間 2 維（為了畫圖）；AE、VAE 同樣的 epochs，只差有沒有 KL
+- 【驗收】B1：VAE 座標大約在 ±3 內；B3：取樣看得出是衣物；C1：印出 48 倍、PSNR、秒數、VRAM
+
+</div>
+</div>
+
+<div class="muted mt-1" style="font-size:16px">「寫」的格只有 A2、A3、B3、C1：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
+
+<CellRef id="S1" kind="run">環境：確認印出 <code>GPU: Tesla T4</code></CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/S1）：<code>GPU: Tesla T4</code>，torch 2.14.1+cu130</div>
+
+<!--
+★ 開始（4 分）：先確認每位學員都看到 T4，再講四個「寫」的格（A2、A3、B3、C1）。跟著做的規則：一頁一格，做完再翻頁。
+限制的理由：只差一個變因（有沒有 KL），AE 和 VAE 的比較才有意義。AE 和 VAE 是同一個類別，只差 variational 開關。
+S1 會 pip install diffusers，約 1 分（待實測）。
+學員跟做：S1 約 2 分。
+-->
+
+---
+
+<div class="eyebrow">02 · Open · Lab L2-3 · 資料</div>
+
+# 資料：Fashion-MNIST 代替型錄縮圖
+
+<div class="grid grid-cols-[1fr_1.3fr] gap-6 mt-2 items-center" style="font-size:18px">
+<div>
+
+- 10 類衣物與鞋包，28 × 28 灰階
+- 訓練 60,000 張、測試 10,000 張
+- 小、快、看得出好壞：一張 T4 幾分鐘就訓練得完
+- 像素 0–1（<code>ToTensor</code>），所以重建可以用 BCE
+
+</div>
+<div>
+
+<img class="photo" src="/fmnist-samples.png" alt="Fashion-MNIST 測試集前 16 張：靴子、毛衣、褲子、T 恤等 28×28 灰階圖" style="width:100%;border:none">
+<div class="shot-cap">測試集前 16 張（Zalando，MIT；lab07 A1 的輸出）</div>
+
+</div>
+</div>
+
+<CellRef id="A1" kind="run">下載 Fashion-MNIST，畫出測試集前 16 張</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/A1）：<code>訓練 60000 張｜測試 10000 張｜一張 (1, 28, 28)</code>；下載約 5 秒</div>
+
+<!--
+★ 資料（3 分）：Fashion-MNIST（Zalando，MIT 授權）代替行銷科技組的型錄縮圖。下載約 30 MB。
+學員跟做：A1 約 1 分。
+-->
+
+---
+codeCopy: false
+class: code-locked
+---
+
 <div class="eyebrow">02 · Open · 重參數化</div>
 
 # 重參數化：<code>z = μ + σ · ε</code>
@@ -213,13 +296,19 @@ z = mu + std * eps              # 從雲裡抽一點
 </div>
 </div>
 
-<div class="takeaway mt-3">一行程式解決「隨機」和「反向傳播」的衝突：這是 VAE 能用一般訓練迴圈訓練的原因。</div>
+<CellRef id="A2" kind="todo" prompt>在 A2 格 VAE.forward 的 TODO 寫重參數化三行：std = torch.exp(0.5 * logvar)；eps = torch.randn_like(std)；z = mu + std * eps。只改 A2 的 TODO，逐行用中文註解每個變數的 shape（B=128、潛在 2 維）。</CellRef>
+
+<div class="muted mt-1" style="font-size:16px">寫好、讀懂後跑 A2（只定義類別，不會印東西）。一行程式解決「隨機」和「反向傳播」的衝突。</div>
 
 <!--
 ★ 重參數化（5 分）：reparameterization（重參數化）。L03 的五行迴圈完全不用改：loss.backward() 會經過 mu + std * eps 流回編碼器。
-Lab 的第一個 TODO 就是這三行。
+Lab 的第一個 TODO（A2）就是這三行。
+學員跟做：A2 寫約 3 分（含讀懂 agent 寫的程式）。
 -->
 
+---
+codeCopy: false
+class: code-locked
 ---
 
 <div class="eyebrow">02 · Open · 損失</div>
@@ -255,11 +344,14 @@ loss = recon + beta * kl          # beta 預設 1
 </div>
 </div>
 
-<div class="takeaway mt-2">重建想把雲分開（各自好還原），KL 想把雲疊在中心：兩股力量的平衡讓空間「沒有洞」。</div>
+<CellRef id="A3" kind="todo" prompt>在 A3 格 loss_fn 的 TODO 寫一行 KL：kl = -0.5 * torch.sum(1 + logvar - mu.pow(2) - logvar.exp()) / len(x)。只改 A3 的 TODO，用中文註解 mu² 那一項和 logvar 那兩項各把雲拉向哪裡。</CellRef>
+
+<div class="takeaway mt-2">重建想把雲分開，KL 想把雲疊在中心：兩股力量的平衡讓空間「沒有洞」。</div>
 
 <!--
 ★ 損失（7 分）：KL（Kullback–Leibler divergence，KL 散度）：衡量兩個分布差多少，0 代表一樣。
 那一行 KL 公式是「兩個常態分布的 KL」算出來的結果，不推導；學員只要讀得懂：mu² 讓中心靠近 0，logvar 和 exp(logvar) 那兩項讓寬度靠近 1。
+學員跟做：A3 寫約 3 分。常見錯誤：少了 −0.5 的負號。
 常見誤解：KL 越小越好——不對，KL＝0 代表雲完全不看輸入，解碼器什麼都還原不了。
 -->
 
@@ -283,12 +375,49 @@ loss = recon + beta * kl          # beta 預設 1
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">02 · Open · Lab L2-3 · 訓練</div>
+
+# 同一個迴圈，訓練兩次：AE 和 VAE
+
+```python
+ae  = train(VAE(variational=False), beta=0.0, name="AE ")   # 一個點、沒有 KL
+vae = train(VAE(variational=True),  beta=1.0, name="VAE")   # 一團雲、有 KL
+# 每 5 個 epoch 印一行：總 ＝ 重建 ＋ beta×KL
+```
+
+<table class="mt-1" style="font-size:17px">
+<thead><tr><th style="width:30%">看 loss 的哪裡</th><th>應該是</th></tr></thead>
+<tbody>
+<tr><td>AE 那幾行</td><td>「0.0×KL」：總損失＝重建</td></tr>
+<tr><td>VAE 的 KL</td><td>正數，訓練中慢慢穩定（變負的 → A3 少了負號）</td></tr>
+<tr><td>兩者的重建</td><td>VAE 略高於 AE：為了空間平滑放棄一點重建（預期的取捨）</td></tr>
+</tbody>
+</table>
+
+<CellRef id="A4" kind="read"><code>train</code>：D1-3 的五行迴圈，只是多記「重建」和「KL」兩欄</CellRef>
+<CellRef id="A5" kind="run">訓練 AE 和 VAE（各 15 epochs）；等待時翻下一頁寫預測，<strong>先別跑 B1</strong></CellRef>
+
+<div class="expect">待 T4 實跑確認（講師 2026-11-26 的 T4 實跑在這格中斷，沒有留下 loss 和時間）</div>
+
+<!--
+★ 訓練（4 分）：強調「同一個類別、同一個訓練迴圈」：AE ＝ variational=False、beta=0。
+A2、A3 沒寫完就跑 A5，會出現 NameError（z、kl 沒有定義）：這是正常的提醒。
+常見錯誤：KL 少了負號 → KL 變成負的、越訓練越大，散佈圖炸開。
+沒有 GPU：S1 的 EPOCHS 改成 3（本機 CPU 每個 epoch 約 10 秒）。
+學員跟做：A4 讀 1 分；A5 跑（時間待 T4 實測），和下一頁的練習重疊。
+-->
+
+---
 
 <div class="eyebrow">02 · Open · 練習</div>
 
 # 練習：KL 會讓散佈圖變成什麼樣子？
 
-<div class="muted" style="font-size:17px">不用 AI。先別執行 lab07 第 3 步。同一個網路、同一份資料，只差有沒有 KL。照著做：第一列已填好。</div>
+<div class="muted" style="font-size:17px">不用 AI。A5 訓練時寫；先別執行 B1。同一個網路、同一份資料，只差有沒有 KL。照著做：第一列已填好。</div>
 
 <table class="fill tight vlines mt-1">
 <thead><tr><th style="width:38%">問題</th><th>AE（沒有 KL）</th><th>VAE（有 KL）</th></tr></thead>
@@ -303,7 +432,7 @@ loss = recon + beta * kl          # beta 預設 1
 <FillClear group="kl" />
 
 <!--
-★ 練習（6 分）：寫完預測再執行第 3、4 步，對照散佈圖與解碼網格。不收回。
+★ 練習（6 分）：寫完預測再執行 B1、B2（下兩頁），對照散佈圖與解碼網格。和 A5 的訓練等待重疊。不收回。
 -->
 
 ---
@@ -323,12 +452,49 @@ hostOnly: true
 </tbody>
 </table>
 
-<div class="takeaway mt-4">怎麼對答案：看 lab07 第 3 步印出的座標範圍，和第 4 步左右兩張解碼網格。</div>
+<div class="takeaway mt-4">怎麼對答案：看 B1 印出的座標範圍，和 B2 左右兩張解碼網格。</div>
 
 <!--
-★ 解答（2 分）：講師本機 CPU 試跑（3 epochs）印出：AE z1 約 −14.7～5.8、z2 約 −8.0～4.4；VAE z1 約 −2.9～2.4、z2 約 −3.5～3.1。T4 實跑後以實跑為準。
+★ 解答（2 分）：T4 實跑（2026-11-26，outputs/B1）：AE z1 −10.9～6.2、z2 −6.4～6.1；VAE z1 −2.5～2.2、z2 −3.0～3.7。
 -->
 
+---
+
+<div class="eyebrow">02 · Open · Lab L2-3 · 對照預測</div>
+
+# 跑散佈圖和網格，對照你的預測
+
+<div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-1" style="font-size:18px">
+<div>
+
+1. 你預測對了幾格？
+2. AE 的網格裡，哪一區是「垃圾」？在散佈圖上那一區有沒有點？
+3. VAE 的網格從左上到右下，衣物是怎麼「漸漸變過去」的？
+
+</div>
+<div>
+
+<div class="node node--primary"><strong>看圖的訣竅</strong><small>網格的每一格就是散佈圖上的一個座標（−3～3）：把兩張圖疊在腦中對照</small></div>
+
+</div>
+</div>
+
+<CellRef id="B1" kind="run">測試集 10,000 張編碼成 2 維的點，依類別上色；印出座標範圍</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/B1）：<code>AE  z1 -10.9 ～ 6.2｜z2 -6.4 ～ 6.1</code>；<code>VAE z1 -2.5 ～ 2.2｜z2 -3.0 ～ 3.7</code></div>
+
+<CellRef id="B2" kind="run">在 [−3, 3] × [−3, 3] 取 12 × 12 個點解碼：左 AE、右 VAE</CellRef>
+
+<div class="takeaway mt-2">洞不是比喻：網格上的垃圾，就落在散佈圖上沒有點的地方。</div>
+
+<!--
+★ 對照（5 分）：AE 的網格只涵蓋 ±3；AE 的點散到 −10.9，網格上很多格是「沒學過的地方」。VAE 的點幾乎都在 ±3 內。
+學員跟做：B1、B2 約 2 分。
+-->
+
+---
+codeCopy: false
+class: code-locked
 ---
 
 <div class="eyebrow">02 · Open · 生成</div>
@@ -352,15 +518,21 @@ strip = [vae.decode(za + (zb - za) * t)
 </div>
 <div>
 
-<img class="photo" src="/lab07-samples-interp.png" alt="上排：VAE 從 N(0, I) 抽樣生成的 16 張；下排：短靴到套頭衫的 10 步內插" style="width:100%;object-fit:contain"><div class="shot-cap">上：z ~ N(0, I) 抽 16 個點；下：短靴 → 套頭衫的 10 步內插（lab07，T4 實跑）</div>
+<img class="photo" src="/lab07-samples-interp.png" alt="上排：VAE 從 N(0, I) 抽樣生成的 16 張；下排：短靴到套頭衫的 10 步內插" style="width:100%;object-fit:contain">
+
+<div class="shot-cap">上：z ~ N(0, I) 抽 16 個點；下：短靴 → 套頭衫的 10 步內插（lab07，T4 實跑）</div>
 
 </div>
 </div>
 
-<div class="takeaway mt-2">訓練時 KL 把雲拉向 N(0, I)，所以生成時從 N(0, I) 抽點才有意義。</div>
+<CellRef id="B3" kind="todo" prompt>在 B3 格 sample(model, n) 的 TODO 寫：z = torch.randn(n, 2, device=device)，回傳 model.decode(z).cpu()。只改 B3 的 TODO，用中文註解為什麼要從標準常態分布抽。</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/B3）＝右圖；你的圖會略有不同</div>
 
 <!--
 ★ 取樣與內插（6 分）：內插（interpolation）的中間幾格會是「半鞋半毛衣」——這就是「潛在空間平滑」的意思，也是需求單的 KPI 之一。
+訓練時 KL 把雲拉向 N(0, I)，所以生成時從 N(0, I) 抽點才有意義。投影片上的程式是簡化版；筆記本的 B3 會把 z 放到 device 上。
+學員跟做：B3 寫 2 分、跑 1 分。
 -->
 
 ---
@@ -397,7 +569,7 @@ strip = [vae.decode(za + (zb - za) * t)
 </tbody>
 </table>
 
-<div class="takeaway mt-4">延伸練習：把 <code>train(..., beta=1.0)</code> 改成 0.1 和 4，比較散佈圖與取樣。</div>
+<div class="takeaway mt-4">延伸練習：把 A5 的 <code>train(..., beta=1.0)</code> 改成 0.1 和 4，比較散佈圖與取樣。</div>
 
 <div class="src">Higgins et al., β-VAE, ICLR 2017（S5）</div>
 
@@ -406,164 +578,59 @@ strip = [vae.decode(za + (zb - za) * t)
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
 
-<div class="eyebrow">附錄 · 備用</div>
+<div class="eyebrow">03 · Adapt · Stable Diffusion 的 VAE</div>
 
-# ELBO 從哪裡來（給想看推導的人）
+# 寫 SD 的 VAE：編碼成 4 × 64 × 64，再解碼回來
 
-<div style="font-size:19px" class="mt-4">
+```python
+# C1 格裡的 TODO（照片、模型、x 都準備好了；x 的範圍是 −1～1）
+lat = sd_vae.encode(x).latent_dist.mode()   # [1,3,512,512] → [1,4,64,64]
+x_rec = sd_vae.decode(lat).sample           # [1,4,64,64] → [1,3,512,512]
+```
 
-log p(x) ＝ log 𝔼<sub>q(z|x)</sub>&#91; p(x|z) p(z) ／ q(z|x) &#93;<br>
-　　　　≥ 𝔼<sub>q(z|x)</sub>&#91; log p(x|z) &#93; − KL( q(z|x) ‖ p(z) )　　（Jensen 不等式）<br>
-　　　　＝ −重建損失 − KL ＝ <strong>ELBO</strong>
+<div class="muted mt-1" style="font-size:17px"><code>latent_dist</code>：編碼器給的雲；<code>.mode()</code> 取雲的中心 μ，不抽樣，每次結果一樣。<code>.sample</code> 只是解碼結果的欄位名稱，不是抽樣。模型和 A2 的 VAE 同一個想法，只是大很多（<code>AutoencoderKL</code>，fp16）。</div>
 
-</div>
+<CellRef id="C1" kind="todo" prompt>在 C1 格的 TODO 寫兩行：lat = sd_vae.encode(x).latent_dist.mode()；x_rec = sd_vae.decode(lat).sample。只改 C1 的 TODO，用中文註解 x、lat、x_rec 的 shape 和數值範圍。</CellRef>
 
-<div class="muted mt-3" style="font-size:17px">q(z|x)＝編碼器給的雲；p(x|z)＝解碼器；p(z)＝N(0, I)</div>
-
-<div class="takeaway mt-3">不考推導。只要記得：最後一行就是 lab07 的 <code>-(recon + kl)</code>。</div>
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/C1）：<code>輸入 (1, 3, 512, 512) → 潛在 (1, 4, 64, 64)</code>；<code>少了 48 倍</code>；<code>PSNR 20.6 dB｜編碼＋解碼 0.36 秒</code>；<code>VRAM 峰值 0.86 GB</code></div>
 
 <!--
-△ 備用（3 分）：只有學員問「下界是怎麼來的」才用。q(z|x) 是編碼器給的雲，p(z) 是 N(0, I)，p(x|z) 是解碼器。
+★ SD 的 VAE（5 分）：這就是開場示範的那一格，現在學員自己寫。SD 的 VAE 吃 −1～1（程式裡 * 2 - 1），不是 0–1。
+VAE 第一次下載約數百 MB（時間待實測）。輸出記錄自 T4 實跑；當時這格多一行 import（不影響結果）。
+學員跟做：C1 寫 3 分、跑 2 分。
 -->
 
 ---
 
-<div class="eyebrow">05 · Lab L2-3</div>
+<div class="eyebrow">03 · Adapt · 還原哪裡壞掉？</div>
 
-# Lab 1／7：我們要做出什麼？
+# 還原後哪裡壞掉？潛在表示長什麼樣？
 
-<div class="grid grid-cols-[1fr_1.15fr] gap-6 mt-2" style="font-size:19px">
-<div>
+<img class="photo" src="/lab07-sd-roundtrip-3.png" alt="左：原始街景；中：經過 VAE 壓縮再還原；右：差異圖，招牌小字和細線最亮" style="width:100%;max-height:235px;object-fit:contain">
 
-**打開筆記本**：<code>lab07-vae.ipynb</code>（在 <code>materials/</code>）→ Open in Colab<br>
-執行階段：**T4 GPU**
+<div class="shot-cap">輸入、還原、差異（C1 的輸出，T4 實跑）。差異最亮：招牌小字、細線；顏色和整體結構都留下來</div>
 
-1. AE 的潛在空間真的有洞嗎？
-2. VAE 抽出來的「新商品」像不像？
-3. SD 的 VAE 把 512px 照片壓小幾倍？還原後 PSNR 多少？
+<div class="muted mt-1" style="font-size:17px">先猜：4 × 64 × 64 的潛在表示，還看得出街景嗎？</div>
 
-</div>
-<div>
+<CellRef id="C2" kind="run">潛在表示的 4 個通道，各畫成 64 × 64 的灰階圖</CellRef>
 
-<img class="photo" src="/fmnist-samples.png" alt="Fashion-MNIST 測試集前 16 張：靴子、毛衣、褲子、T 恤等 28×28 灰階圖" style="width:100%;border:none">
-<div class="shot-cap">今天的資料：Fashion-MNIST 測試集前 16 張（Zalando，MIT）</div>
-
-</div>
-</div>
-
-<div class="takeaway mt-3">驗收看兩件事：潛在空間能不能「隨便取點」，和 512px 照片壓縮後還剩多少品質。</div>
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/C2）：看得出建築輪廓；<code>ch0 -15.6～18.0｜ch1 -17.2～16.4｜ch2 -16.4～12.9｜ch3 -12.8～13.3</code></div>
 
 <!--
-★ Lab 開始（3 分）：Fashion-MNIST 下載很快（約 30 MB）。SD 的 VAE 第一次下載約數百 MB（時間待實測）。
-備案：沒有 GPU → EPOCHS＝3（本機 CPU 每個 epoch 約 10 秒）。
+★ 還原（4 分）：PSNR 20.6 dB 是整張的平均；小字（例如「大苑子」招牌）壞得最明顯。這就是第四天生成商品圖時「文字常常畫壞」的原因之一。
+潛在表示不是給人看的圖：數值約 −17～18，不在 0–1。
+學員跟做：C2 約 1 分。
 -->
 
 ---
 
-<div class="eyebrow">05 · Lab L2-3</div>
+<div class="eyebrow">04 · Measure（量測）· 稽核</div>
 
-# Lab 2／7：筆記本拆成哪幾塊？
-
-<div class="flex items-center gap-2 mt-4" style="font-size:17px">
-  <div class="node"><code>VAE.encode</code><small>→ mu、logvar</small></div><span class="arrow">→</span>
-  <div class="node node--warm"><code>forward</code><small>重參數化 → z</small></div><span class="arrow">→</span>
-  <div class="node node--secondary"><code>VAE.decode</code><small>→ x_hat</small></div><span class="arrow">→</span>
-  <div class="node"><code>loss_fn</code><small>重建＋beta×KL</small></div>
-</div>
-
-<div class="flex items-center gap-2 mt-4" style="font-size:17px">
-  <div class="node"><code>embed</code><small>散佈圖</small></div><span class="arrow">→</span>
-  <div class="node"><code>decode_grid</code><small>找洞</small></div><span class="arrow">→</span>
-  <div class="node node--primary"><code>sample</code><small>生成</small></div><span class="arrow">→</span>
-  <div class="node"><code>AutoencoderKL</code><small>SD 的 VAE</small></div>
-</div>
-
-<div class="takeaway mt-4">四個 TODO：重參數化、KL、<code>sample</code>、SD VAE 的編碼與解碼。AE 和 VAE 是同一個類別，只差 <code>variational</code> 開關。</div>
-
-<!--
-★ 拆塊（3 分）：強調「同一個類別、同一個訓練迴圈」：AE ＝ variational=False、beta=0。這樣比較才公平。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-3</div>
-
-# Lab 3／7：Specify
-
-<div style="font-size:18px" class="mt-2">
-
-<strong>【目標】</strong>同一個網路訓練成 AE 與 VAE，比較潛在空間；用 SD 的 VAE 量 512px 照片的壓縮與品質<br>
-<strong>【輸入與輸出】</strong>Fashion-MNIST <code>&#91;B, 1, 28, 28&#93;</code>（0–1）→ mu、logvar <code>&#91;B, 2&#93;</code> → 還原 <code>&#91;B, 1, 28, 28&#93;</code><br>
-<strong>【限制】</strong>潛在空間 2 維（為了畫圖）；AE 與 VAE 用同樣的 epochs；Colab T4<br>
-<span class="muted" style="font-size:16px">為什麼：只差一個變因（有沒有 KL），比較才有意義</span><br>
-<strong>【驗收】</strong>① VAE 的 KL 比 AE 小、重建略差　② VAE 座標大約在 ±3 內　③ 取樣看得出是衣物　④ SD VAE：印出 48 倍與 PSNR、秒數、VRAM
-
-</div>
-
-<!--
-★ Specify（3 分）：驗收 ① 是「預期的取捨」：VAE 為了平滑放棄一點重建品質。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-3</div>
-
-# Lab 4／7：Generate → Execute
-
-<PromptBox>
-這是 PyTorch 筆記本，請只填四個 # TODO：<br>
-① VAE.forward 的重參數化：std ＝ exp(0.5×logvar)，eps 用 randn_like，z ＝ mu ＋ std×eps<br>
-② loss_fn 的 KL：−0.5 × Σ(1 ＋ logvar − mu² − exp(logvar))，除以張數<br>
-③ sample：z 從標準常態抽（n × 2），交給 decode<br>
-④ SD VAE：encode(x).latent_dist.mode() 得到潛在表示，decode(lat).sample 還原<br>
-不要改網路大小與 epochs。每一格說明每一行在做什麼。
-</PromptBox>
-
-<div class="steps mt-2" style="font-size:17px">
-  <div><span class="num">1</span>兩次訓練（AE、VAE）時間待 T4 實測；等待時看 loss 的「重建」和「KL」兩欄</div>
-  <div><span class="num">2</span>沒有 Agent 額度：照「重參數化」、「損失」、「取樣與內插」三頁的程式填；卡住開 <code>-solution.ipynb</code></div>
-</div>
-
-<!--
-★ 執行（約 20 分）：先讓學員填 ①② 再執行訓練格；①② 沒填，第 2 步會出現 NameError（z、kl 沒有定義），這是正常的提醒。
-常見錯誤：KL 少了負號（loss 越訓練越大）；用 Python 內建 sum 而不是 torch.sum（不會錯，但讀起來容易和 numpy 混淆）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-3</div>
-
-# Lab 5／7：執行到散佈圖，對照你的預測
-
-<div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-2" style="font-size:18px">
-<div>
-
-填完 TODO、執行第 1–4 步後，回到「練習：KL 會讓散佈圖變成什麼樣子？」：
-
-1. 你預測對了幾格？
-2. AE 的網格裡，哪一區是「垃圾」？在散佈圖上那一區有沒有點？
-3. VAE 的網格從左上到右下，衣物是怎麼「漸漸變過去」的？
-
-</div>
-<div>
-
-<div class="node node--primary"><strong>看圖的訣竅</strong><small>網格的每一格就是散佈圖上的一個座標：把兩張圖疊在腦中對照</small></div>
-
-</div>
-</div>
-
-<div class="takeaway mt-4">洞不是比喻：網格上的垃圾，就落在散佈圖上沒有點的地方。</div>
-
-<!--
-★ 對照（5 分）：AE 的網格只涵蓋 ±3；AE 的點可能大多不在這個範圍，所以網格上很多格是「沒學過的地方」。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-3</div>
-
-# Lab 6／7：Audit → Iterate
+# 稽核：每一題都要動手查
 
 <table style="font-size:17px">
 <thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
@@ -572,7 +639,7 @@ log p(x) ＝ log 𝔼<sub>q(z|x)</sub>&#91; p(x|z) p(z) ／ q(z|x) &#93;<br>
 <tr><td>KL 的正負號對嗎？</td><td>看 VAE 印出的 KL</td><td>正數；訓練中慢慢穩定</td></tr>
 <tr><td>取樣用的分布和訓練一樣？</td><td>看 <code>sample</code></td><td><code>torch.randn</code>（標準常態）</td></tr>
 <tr><td>SD VAE 的輸入範圍？</td><td>看 <code>* 2 - 1</code> 那一行</td><td>−1～1（不是 0–1）</td></tr>
-<tr><td>還原哪裡最差？</td><td>看差異圖最亮的地方</td><td>小字、細線（實跑後填入）</td></tr>
+<tr><td>還原哪裡最差？</td><td>看差異圖最亮的地方</td><td>招牌小字、細線（C1 差異圖）</td></tr>
 </tbody>
 </table>
 
@@ -584,39 +651,16 @@ log p(x) ＝ log 𝔼<sub>q(z|x)</sub>&#91; p(x|z) p(z) ／ q(z|x) &#93;<br>
 
 ---
 
-<div class="eyebrow">05 · Lab L2-3 · Ship</div>
-
-# Lab 7／7：交給行銷科技組的一張表
-
-<table class="mt-2" style="font-size:18px">
-<thead><tr><th style="width:34%">項目</th><th>數字</th><th>來源</th></tr></thead>
-<tbody>
-<tr><td>輸入 → 潛在表示</td><td>3×512×512 → 4×64×64</td><td>第 6 步印出的 shape</td></tr>
-<tr><td>數字個數</td><td>786,432 → 16,384（48 倍）</td><td>第 6 步</td></tr>
-<tr><td>還原品質 PSNR</td><td>講師實跑後填入</td><td>第 6 步</td></tr>
-<tr><td>編碼＋解碼時間（T4、fp16）</td><td>講師實跑後填入</td><td>第 6 步</td></tr>
-<tr><td>VRAM 峰值</td><td>講師實跑後填入</td><td>第 6 步</td></tr>
-<tr><td>已知弱點</td><td>講師實跑後填入（看差異圖最亮處）</td><td>差異圖</td></tr>
-</tbody>
-</table>
-
-<div class="takeaway mt-3">今天的交付是「事實表」：第四天決定要不要在 T4 上大量生成時，用的就是這幾個數字。</div>
-
-<!--
-★ Ship（4 分）：PSNR（Peak Signal-to-Noise Ratio，峰值訊噪比）：單位 dB，越高越像；PSNR＝10·log10(1／MSE)，像素範圍 0–1。
-48 倍是由 shape 算出來的，不是實驗數字；PSNR、時間、VRAM 一定要等 T4 實跑。
--->
-
----
-
-<div class="eyebrow">06 · Measure & Risk（風險）</div>
+<div class="eyebrow">04 · Measure & Risk（風險）</div>
 
 # 風險：生成的「新」商品，會不會是抄來的？
 
 <div class="grid grid-cols-[1.1fr_1fr] gap-6 mt-2">
 <div>
 
-<img class="photo" src="/lab07-nearest.png" alt="上排：VAE 生成的 8 張；下排：訓練集裡最近的那一張，標示距離" style="width:100%;object-fit:contain"><div class="shot-cap">上排：生成；下排：訓練集最像的那張（d＝距離）。平均距離 2.72（lab07，T4 實跑）</div>
+<img class="photo" src="/lab07-nearest.png" alt="上排：VAE 生成的 8 張；下排：訓練集裡最近的那一張，標示距離" style="width:100%;object-fit:contain">
+
+<div class="shot-cap">上排：生成；下排：訓練集最像的那張（d＝距離）。平均距離 2.72（lab07，T4 實跑）</div>
 
 </div>
 <div style="font-size:18px">
@@ -628,12 +672,42 @@ log p(x) ＝ log 𝔼<sub>q(z|x)</sub>&#91; p(x|z) p(z) ／ q(z|x) &#93;<br>
 </div>
 </div>
 
-<div class="takeaway mt-3">「新」要自己驗證：第四天用 Stable Diffusion 生成商品圖時，同樣要做最近鄰檢查。</div>
+<CellRef id="C3" kind="run">B3 的 16 張生成圖，各找訓練集裡像素距離最近的一張</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/C3）：<code>生成圖到最近訓練圖的平均距離 2.72</code>；下排沒有一模一樣的</div>
+
+<div class="takeaway mt-2">「新」要自己驗證：第四天用 Stable Diffusion 生成商品圖時，同樣要做最近鄰檢查。</div>
 
 <div class="src">大型擴散模型可重現訓練圖片的研究：Carlini et al., Extracting Training Data from Diffusion Models, 2023（S6）</div>
 
 <!--
 ★ 風險（4 分）：今天的小 VAE 只有 2 維潛在空間，很難背下 60,000 張圖；但大模型會。這個檢查方法會在 L15（LoRA 品牌風格）再用一次。
+學員跟做：C3 約 1 分。
+-->
+
+---
+
+<div class="eyebrow">05 · Ship（交付）</div>
+
+# Ship：交給行銷科技組的一張表
+
+<table class="mt-2" style="font-size:18px">
+<thead><tr><th style="width:34%">項目</th><th>數字</th><th>來源</th></tr></thead>
+<tbody>
+<tr><td>輸入 → 潛在表示</td><td>3×512×512 → 4×64×64</td><td>C1 印出的 shape</td></tr>
+<tr><td>數字個數</td><td>786,432 → 16,384（48 倍）</td><td>C1</td></tr>
+<tr><td>還原品質 PSNR</td><td>20.6 dB</td><td>C1</td></tr>
+<tr><td>編碼＋解碼時間（T4、fp16）</td><td>0.36 秒</td><td>C1</td></tr>
+<tr><td>VRAM 峰值</td><td>0.86 GB</td><td>C1</td></tr>
+<tr><td>已知弱點</td><td>招牌小字、細線變形</td><td>C1 差異圖</td></tr>
+</tbody>
+</table>
+
+<div class="takeaway mt-3">今天的交付是「事實表」：第四天決定要不要在 T4 上大量生成時，用的就是這幾個數字。</div>
+
+<!--
+★ Ship（4 分）：PSNR（Peak Signal-to-Noise Ratio，峰值訊噪比）：單位 dB，越高越像；PSNR＝10·log10(1／MSE)，像素範圍 0–1。
+48 倍是由 shape 算出來的，不是實驗數字；PSNR、時間、VRAM 來自講師 T4 實跑（2026-11-26，outputs/C1）。請學員填自己的數字，時間和 VRAM 會略有不同。
 -->
 
 ---
@@ -709,6 +783,28 @@ Stable Diffusion 1.5 的 VAE 把 512×512×3 壓成？
 <!--
 ★ 檢核 2／2（2 分）。答案：3 D、4 A。
 全部答案與理由：1 C、2 A、3 D、4 A。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 備用</div>
+
+# ELBO 從哪裡來（給想看推導的人）
+
+<div style="font-size:19px" class="mt-4">
+
+log p(x) ＝ log 𝔼<sub>q(z|x)</sub>&#91; p(x|z) p(z) ／ q(z|x) &#93;<br>
+　　　　≥ 𝔼<sub>q(z|x)</sub>&#91; log p(x|z) &#93; − KL( q(z|x) ‖ p(z) )　　（Jensen 不等式）<br>
+　　　　＝ −重建損失 − KL ＝ <strong>ELBO</strong>
+
+</div>
+
+<div class="muted mt-3" style="font-size:17px">q(z|x)＝編碼器給的雲；p(x|z)＝解碼器；p(z)＝N(0, I)</div>
+
+<div class="takeaway mt-3">不考推導。只要記得：最後一行就是 lab07 的 <code>-(recon + kl)</code>。</div>
+
+<!--
+△ 備用（3 分）：只有學員問「下界是怎麼來的」才用。q(z|x) 是編碼器給的雲，p(z) 是 N(0, I)，p(x|z) 是解碼器。
 -->
 
 ---

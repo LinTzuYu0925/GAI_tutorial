@@ -14,6 +14,7 @@
 # | 代號 | 做什麼 | 你要做的事 |
 # |---|---|---|
 # | S1 | 環境與小工具 | 跑 |
+# | S2 | 下載 CIFAR-10（從 Drive，幾秒） | 跑 |
 # | A1–A3 | Part A：影像張量、DataLoader、CNN | A2、A3 自己寫（`TODO`） |
 # | B1–B3 | Part B：訓練一個 epoch、eval 的差別、訓練 10 個 epoch | B1 自己寫（`TODO`） |
 # | C1–C3 | Part C：驗收、存檔、選做：梯度下降找平均值 | C2 自己寫（`TODO`） |
@@ -49,6 +50,65 @@ def check(name, test, hint):
     print(f"✅ {name}" if ok else f"❌ {name}\n   提示：{hint}")
 
 # %% [markdown]
+# ### S2 下載 CIFAR-10（約 163 MB）
+# 官方網站（多倫多大學）很慢，所以先從講師的 Google Drive 下載，通常幾秒就好。依序試三個來源，前一個成功就停：
+# 1. **你自己的 Google Drive**：把 `USE_MY_DRIVE` 改成 `True`（會跳出 Google 登入授權視窗）。檔案放在 `我的雲端硬碟/` 或 `我的雲端硬碟/Colab Notebooks/`。
+# 2. **講師的公開 Drive 連結**（預設）：用 `gdown` 下載，Colab 已內建。
+# 3. **官方網站**：前兩個都失敗時才用，比較慢。
+#
+# 下載的是壓縮檔；A1 建 Dataset 時，torchvision 會先核對 MD5，再解壓縮。
+
+# %% S2
+import os, shutil, hashlib
+
+USE_MY_DRIVE = False                   # 改成 True：從自己的 Google Drive 複製
+DATA_DIR = "data/download"
+CIFAR_GZ = os.path.join(DATA_DIR, "cifar-10-python.tar.gz")
+CIFAR_MD5 = "c58f30108f718f92721af3b95e74349a"        # 官方公布的 MD5
+CIFAR_DRIVE_ID = "1kf43DZh3lVwSVEWc5poWGtDduesU17om"  # 講師 Drive 上的公開檔案
+os.makedirs(DATA_DIR, exist_ok=True)
+
+
+def md5_ok(path):
+    if not os.path.exists(path):
+        return False
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest() == CIFAR_MD5
+
+
+t0 = time.time()
+if md5_ok(CIFAR_GZ):
+    print("已經下載過了")
+else:
+    if USE_MY_DRIVE:                                   # 來源 1：自己的 Drive
+        try:
+            from google.colab import drive
+            drive.mount("/content/drive")
+            for p in ["/content/drive/MyDrive/cifar-10-python.tar.gz",
+                      "/content/drive/MyDrive/Colab Notebooks/cifar-10-python.tar.gz"]:
+                if os.path.exists(p):
+                    shutil.copy(p, CIFAR_GZ); print("來源：自己的 Drive", p); break
+            else:
+                print("自己的 Drive 找不到 cifar-10-python.tar.gz，改用講師連結")
+        except Exception as e:
+            print("無法使用自己的 Drive：", type(e).__name__, e)
+    if not md5_ok(CIFAR_GZ):                           # 來源 2：講師的公開連結
+        try:
+            import gdown
+            gdown.download(id=CIFAR_DRIVE_ID, output=CIFAR_GZ, quiet=True)
+            print("來源：講師的 Drive 連結")
+        except Exception as e:
+            print("講師連結下載失敗：", type(e).__name__, str(e).splitlines()[0][:80])
+    if not md5_ok(CIFAR_GZ):                           # 來源 3：交給 A1 從官方網站下載
+        if os.path.exists(CIFAR_GZ):
+            os.remove(CIFAR_GZ)                        # 壞掉或不完整的檔案先刪掉
+        print("Drive 都沒成功：A1 會從官方網站下載（比較慢，請耐心等）")
+print(f"壓縮檔 {'✅ MD5 正確' if md5_ok(CIFAR_GZ) else '尚未取得'}（{time.time() - t0:.0f}s）")
+
+# %% [markdown]
 # ## Part A：影像、DataLoader、CNN
 # ### A1 影像也是 Tensor：`[C, H, W]`，通道在前
 # `ToTensor()` 做兩件事：把圖片變成 `[3, 32, 32]`（通道在前），像素從 0–255 變成 0–1。
@@ -58,8 +118,9 @@ def check(name, test, hint):
 from torchvision import datasets, transforms
 
 tf = transforms.ToTensor()
-train_ds = datasets.CIFAR10("data/download", train=True, download=True, transform=tf)
-test_ds = datasets.CIFAR10("data/download", train=False, download=True, transform=tf)
+# download=True：S2 已放好壓縮檔就只核對、解壓縮；沒有才從官方網站下載
+train_ds = datasets.CIFAR10(DATA_DIR, train=True, download=True, transform=tf)
+test_ds = datasets.CIFAR10(DATA_DIR, train=False, download=True, transform=tf)
 print("訓練", len(train_ds), "張 | 測試", len(test_ds), "張")
 
 img, label = train_ds[0]

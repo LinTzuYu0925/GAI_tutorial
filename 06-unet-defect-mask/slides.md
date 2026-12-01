@@ -49,7 +49,7 @@ class: cover
   <dl>
     <dt>問題</dt><dd>維修站要知道每個瑕疵的位置與面積，不只是「這片有問題」</dd>
     <dt>現況痛點</dt><dd>技術員拿放大鏡找瑕疵，一片要好幾分鐘</dd>
-    <dt>成功指標（KPI）</dt><dd>在真實瑕疵遮罩上的 IoU、Dice（重疊程度，第 16 頁）；面積誤差（mm²）</dd>
+    <dt>成功指標（KPI）</dt><dd>在真實瑕疵遮罩上的 IoU、Dice（重疊程度，第 23 頁）；面積誤差（mm²）</dd>
     <dt>可用資料</dt><dd>大量良品；技術員一個下午能標約 50 張瑕疵遮罩（用 VisA PCB1：50 張拿來訓練，另外 50 張只拿來測試）</dd>
     <dt>限制與法規</dt><dd>Colab T4；不能用來路不明的紋理資料集</dd>
     <dt>為何現有工具不夠</dt><dd>L05 的自編碼器只給一張模糊的誤差圖，沒有清楚的邊界</dd>
@@ -72,7 +72,7 @@ class: cover
 4. **計算** IoU、Dice 與面積（mm²），並在**真實遮罩**上驗收
 
 <!--
-★ 目標（1 分）。不教：DRAEM 的完整雙網路（第 20 頁點名）、其他切割架構（DeepLab 等）。
+★ 目標（1 分）。不教：DRAEM 的完整雙網路（第 35 頁點名）、其他切割架構（DeepLab 等）。
 -->
 
 ---
@@ -153,11 +153,107 @@ class: cover
 
 <div class="takeaway mt-2">整體＋細節：U-Net 直接畫出瑕疵範圍；50 張沒看過的真實不良品，平均 IoU 0.30。</div>
 
-<div class="src">左：lab05「熱力圖」格；右：lab06 v2 第 5 步 overlays.png（皆 Colab T4，見各自 research/lab-runs.md）；VisA PCB1（S1）</div>
+<div class="src">左：lab05「熱力圖」格；右：lab06 C2 的疊圖（皆 Colab T4，見各自 research/lab-runs.md）；VisA PCB1（S1）</div>
 
 
 <!--
-★ 示範（5 分）：接上一頁「整體＋細節」：左邊的 AE 只有整體，重建模糊，誤差到處都有；右邊的 U-Net 有跳接帶細節，可以直接畫出邊界。右邊用 lab06 解答筆記本的 overlays.png（最好、中間、最差各一張）。一定要給學員看「最差」那張，第 30 頁的風險就是在講它。
+★ 示範（5 分）：接上一頁「整體＋細節」：左邊的 AE 只有整體，重建模糊，誤差到處都有；右邊的 U-Net 有跳接帶細節，可以直接畫出邊界。右邊用 lab06 解答筆記本的 overlays.png（最好、中間、最差各一張）。一定要給學員看「最差」那張，第 31 頁的風險就是在講它。
+-->
+
+---
+
+<div class="eyebrow">01 · Try · Lab L2-2</div>
+
+# Lab：我們要做出什麼？
+
+<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:19px">
+<div>
+
+接下來自己跑一次，回答三個問題：
+
+1. 用合成瑕疵＋50 張真實遮罩訓練的 U-Net，能圈出**沒看過的**真實瑕疵嗎？
+2. 在真實遮罩上，IoU、Dice 是多少？
+3. 面積估得準嗎（mm²）？
+
+</div>
+<div>
+
+<div class="shot"><img src="/lab06-gradio-ui.png" alt="lab06 的 Gradio 維修站工具：左邊上傳 PCB 影像，右邊顯示紅色預測瑕疵與面積" /></div>
+<div class="shot-cap">今天的交付：維修站工具（講師實跑截圖，Colab T4，尚未上傳圖片時的畫面）</div>
+
+</div>
+</div>
+
+<div class="takeaway mt-3">接下來一頁一格：S1 → A1…A3（資料、U-Net）→ B1…B4（合成瑕疵、訓練）→ C1…C4（驗收、面積、維修站工具）。</div>
+
+<!--
+★ Lab 目標（2 分）：右邊是最後要交付的工具。驗收看的是沒看過的真實遮罩上的成績，不是合成瑕疵上的。
+備案：沒有 GPU → S1 的 SIZE＝64、EPOCHS＝2，只能確認程式跑得通（本機 CPU 試跑 1 epoch 的真實 IoU 是 0，不能當成績）；斷線 → 講師課前在 T4 訓練並分享 unet_pcb1_v2.pt，放到工作目錄，B4 會自動載入、跳過訓練。
+-->
+
+---
+
+<div class="eyebrow">01 · Try · Lab L2-2 · 跟著做</div>
+
+# 跟著投影片，一格一格做
+
+<div class="grid grid-cols-2 gap-6" style="font-size:18px">
+<div>
+
+**開始前**
+1. Open in Colab：`lab06-unet-defect.ipynb`
+2. 執行階段類型 → **T4 GPU**
+3. 找格子左上角的 `# ▶ 代號`
+
+</div>
+<div>
+
+**Specify**
+- 【目標】U-Net 對每個像素輸出瑕疵機率
+- 【限制】測試用的 50 張不能進訓練，也不能拿來挑 epoch（用 10 張驗證圖）
+- 【驗收】C1 印出真實遮罩上的 IoU、Dice 與 IoU＝0 的張數；C3 用 mm² 回報面積
+
+</div>
+</div>
+
+<div class="muted mt-1" style="font-size:16px">「寫」的格只有 A3、B1、B4、C1：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
+
+<CellRef id="S1" kind="run">環境：確認印出 <code>GPU: Tesla T4</code></CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/S1）：<code>GPU: Tesla T4 | 可用 VRAM 15.5 / 15.6 GB</code></div>
+
+<!--
+★ 開始（4 分）：先確認每位學員都看到 T4，再講四個「寫」的格（A3、B1、B4、C1）。跟著做的規則：一頁一格，做完再翻頁。
+限制的理由：測試的遮罩一進訓練（或拿來挑 epoch），驗收分數就不再代表「沒看過的瑕疵」。
+學員跟做：S1 約 2 分（含 pip install gradio）。
+-->
+
+---
+
+<div class="eyebrow">01 · Try · 資料</div>
+
+# 資料：技術員標 50 張，另外 50 張只拿來考
+
+<table class="mt-1" style="font-size:18px">
+<thead><tr><th style="width:16%">集合</th><th style="width:26%">影像</th><th style="width:18%">遮罩從哪來</th><th>用來做什麼</th></tr></thead>
+<tbody>
+<tr><td><strong>訓練</strong></td><td>良品 853 張</td><td>合成的（B1）</td><td>每個 epoch 當場貼上不同的合成瑕疵</td></tr>
+<tr><td><strong>訓練</strong></td><td>真實不良品 40 張</td><td>技術員標的</td><td>讓模型看過真的彎針、刮痕</td></tr>
+<tr><td><strong>驗證</strong></td><td>真實不良品 10 張</td><td>技術員標的</td><td>挑最好的 epoch（B4）</td></tr>
+<tr><td><strong>測試</strong></td><td>真實不良品 50 張</td><td>人工標註</td><td class="key">只在 C1 驗收：訓練從沒看過</td></tr>
+</tbody>
+</table>
+
+<CellRef id="A1" kind="run">下載 VisA，只解壓 pcb1（約 1.9 GB）；已經有 L05 的資料夾，或講師放在雲端硬碟，就改 <code>PCB1_DIR</code> 跳過下載</CellRef>
+<CellRef id="A2" kind="run">洗牌、切分，讀圖並縮成 256×256；遮罩轉成 0／1</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/A1、A2）：A1 印出 <code>良品 1004 張；有遮罩的不良品 100 張</code>；A2 讀圖 19 秒，印出上表的張數和 <code>真實瑕疵平均只佔畫面的 0.93%</code></div>
+
+<!--
+★ 資料（4 分）：先按 A1 再講，下載在背景跑（新的執行階段要重新下載約 1.9 GB，下載時間待實跑；建議講師課前放共用雲端硬碟）。
+100 張真實不良品先洗牌：前 40 張訓練、接著 10 張驗證、後 50 張（X_bad）從頭到尾沒進過訓練。50 張「想像成維修站技術員花一個下午標的」。
+0.93% 這個數字等一下講損失函數會用到：瑕疵像素非常少。
+學員跟做：A1 下載時間待實跑；A2 約 1 分（讀圖 19 秒，T4 實測）。
 -->
 
 ---
@@ -261,12 +357,42 @@ up + e3
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">02 · Open · 模型</div>
+
+# 寫 UNet.forward：往上三次，每次接回同一層
+
+```python
+# UNet.forward 裡的 TODO（往下的 e1、e2、e3、b 已經寫好）
+d3 = self.dec3(torch.cat([self.up3(b), e3], dim=1))    # 放大 → 接 e3 → 卷積
+d2 = self.dec2(torch.cat([self.up2(d3), e2], dim=1))
+d1 = self.dec1(torch.cat([self.up1(d2), e1], dim=1))
+out = self.head(d1)                                    # 每個像素一個 logit
+```
+
+<div class="muted mt-1" style="font-size:17px"><code>up</code>：高寬 ×2、通道減半；<code>torch.cat</code>：通道相加；<code>dec</code>：兩次卷積，把通道再減半。<code>head</code> 是 1×1 卷積，輸出 1 個通道</div>
+
+<CellRef id="A3" kind="todo" prompt>在 A3 格 UNet.forward 的 TODO 寫往上三次：d3 = dec3(torch.cat([up3(b), e3], dim=1))，d2、d1 依序接 e2、e1；最後 out = head(d1)。變數名稱用 d3、d2、d1、out（下面印 shape 會用到）。只改 A3 的 TODO，逐行用中文註解每一步之後的 shape（B=16、SIZE=256）。</CellRef>
+
+<div class="takeaway mt-3">寫好、讀懂，<strong>先別按執行</strong>：下一頁先預測每一層的 shape，再跑 A3 對答案。</div>
+
+<!--
+★ 模型（4 分）：前一頁講了「接起來」，這頁把它寫三次。往下那一半（enc1–enc3、mid）已經寫好；學員只寫往上那一半。
+請學員把提示框交給 agent，讀懂每一行，但先不要執行——A3 會印出每一層的 shape，就是下一頁練習的答案。
+常見錯誤：cat 接錯層（up3(b) 接 e2）→ 高寬對不上，RuntimeError。
+學員跟做：A3 寫約 4 分（含讀懂 agent 寫的程式）；執行在下一頁。
+-->
+
+---
 
 <div class="eyebrow">02 · Open · 練習</div>
 
 # 練習：U-Net 每一層的 shape
 
-<div class="muted" style="font-size:17px">不用 AI、先不執行。<code>block</code>：兩次 3×3 卷積（padding=1），高寬不變；<code>pool</code>：高寬 ÷2；<code>up</code>：ConvTranspose（stride 2），高寬 ×2。B ＝ 16，c ＝ 32</div>
+<div class="muted" style="font-size:17px">不用 AI；表填完才跑 A3。<code>block</code>：兩次 3×3 卷積（padding=1），高寬不變；<code>pool</code>：高寬 ÷2；<code>up</code>：ConvTranspose（stride 2），高寬 ×2。B ＝ 16，c ＝ 32</div>
 
 <table class="fill tight vlines mt-1">
 <thead><tr><th style="width:34%">程式</th><th>輸出 shape</th></tr></thead>
@@ -284,8 +410,11 @@ up + e3
 
 <FillClear group="unet" corner />
 
+<CellRef id="A3" kind="run">表填完再跑：印出每一層的 shape，和你填的對一對</CellRef>
+
 <!--
-★ 無 AI 檢核點（8 分）：第二列已填好當示範。對答案：筆記本 U-Net 那一格會用 show=True 印出每一層的 shape。不收回。
+★ 無 AI 檢核點（8 分）：第二列已填好當示範。表填完才讓學員執行 A3，用印出的 shape 自己對答案（T4 實跑，materials/outputs/A3.txt：e2 (16, 64, 128, 128)、e3 (16, 128, 64, 64)、b (16, 256, 32, 32)、cat (16, 256, 64, 64)、out (16, 1, 256, 256)；參數 1,928,417）。不收回。
+學員跟做：A3 執行幾秒。
 -->
 
 ---
@@ -308,7 +437,7 @@ hostOnly: true
 </tbody>
 </table>
 
-<div class="takeaway mt-4">怎麼對答案：筆記本 U-Net 格印出的 shape 表（本機 CPU 煙霧測試已確認，見 research/lab-runs.md）。</div>
+<div class="takeaway mt-4">怎麼對答案：A3 印出的 shape 表（Colab T4 實跑，materials/outputs/A3）。</div>
 
 <!--
 ★ 解答（2 分）：常見錯誤：cat 之後以為通道還是 128，於是 dec3 的輸入通道寫錯 → RuntimeError。
@@ -332,12 +461,76 @@ hostOnly: true
 
 <div class="takeaway mt-2">每一張合成瑕疵都「自帶正確答案」：遮罩是我們畫的，這部分不用人工標註。</div>
 
-<div class="src">左一為 VisA PCB1 真實良品（S1）；其餘為 lab06 v2 第 2 步的輸出（Colab T4 實跑，random.seed(1)、SIZE 256；資料增強，不是模型輸出）；DRAEM：Zavrtanik et al., ICCV 2021（S4）</div>
+<div class="src">左一為 VisA PCB1 真實良品（S1）；其餘為 lab06 B1 的輸出（Colab T4 實跑，random.seed(1)、SIZE 256；資料增強，不是模型輸出）；DRAEM：Zavrtanik et al., ICCV 2021（S4）</div>
 
 <!--
 ★ 合成瑕疵（6 分）：DRAEM 原論文用 Perlin 雜訊做遮罩、DTD 紋理資料集當紋理；我們把紋理換成「另一片良品」，避開紋理資料集的授權問題（需求單的限制）。
-第一版用程式產生的彩色雜訊當紋理、斑塊也會落在桌面上——下一頁會看到它在真實瑕疵上完全失敗。
-一半的訓練圖不加瑕疵：模型也要學會回答「這片沒有」。
+第一版用程式產生的彩色雜訊當紋理、斑塊也會落在桌面上——第 19 頁會看到它在真實瑕疵上完全失敗。
+下一頁寫混合那一行。
+-->
+
+---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">03 · Adapt · 合成瑕疵</div>
+
+# 寫合成瑕疵的「混合」：斑塊內換掉，斑塊外不動
+
+```python
+# synth_defect 裡的 TODO
+t = texture(x.shape[1])            # 另一片良品，轉向、平移、調亮暗
+beta = random.uniform(0.0, 0.5)    # 原圖留多少
+x_aug = x * (1 - m) + (beta * x + (1 - beta) * t) * m
+```
+
+<div class="muted mt-1" style="font-size:17px"><code>m</code>：斑塊遮罩（1＝瑕疵）。<code>x * (1 - m)</code> 留住斑塊外；斑塊內是原圖 <code>beta</code> 份＋紋理 <code>1 − beta</code> 份。同一個 <code>m</code> 也是這張圖的正確答案</div>
+
+<CellRef id="B1" kind="todo" prompt>在 B1 格 synth_defect 的 TODO 寫三行：t = texture(x.shape[1])；beta = random.uniform(0.0, 0.5)；x_aug 在斑塊 m 內換成 beta*x + (1-beta)*t，斑塊外保持 x。只改 B1 的 TODO，逐行用中文註解。</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/B1.png）：五格條帶圖＝上一頁的圖（random.seed(1)）</div>
+
+<!--
+★ 混合（4 分）：這一行和 L04 的 alpha 混合一樣：m 是 0／1，所以 x*(1−m) 只留斑塊外，(…)*m 只留斑塊內，兩個加起來就是新圖。
+beta 最多 0.5：紋理至少佔一半，瑕疵才看得出來。
+一半的訓練圖不加瑕疵（函式開頭已經寫好）：模型也要學會回答「這片沒有」。
+學員跟做：B1 寫約 3 分、執行幾秒。
+-->
+
+---
+
+<div class="eyebrow">03 · Adapt · 先看資料</div>
+
+# 先檢查合成瑕疵，再訓練
+
+<div class="grid grid-cols-[1fr_1fr] gap-5 mt-0 items-start">
+<div>
+  <img class="photo" src="/train-batch.png" alt="八張訓練樣本，紅線是遮罩邊界：上排是良品加合成瑕疵或沒有瑕疵，下排是技術員標的真實不良品（彎針、刮痕、焊錫）" style="width:100%;max-height:250px;object-fit:contain;border:none">
+  <div class="shot-cap">B3 的批次網格（Colab T4 實跑，SIZE 256）</div>
+</div>
+<div style="font-size:17px">
+
+跑 B2、B3，回答：
+
+1. 紅線（遮罩）和瑕疵對得上嗎？
+2. 上排有沒有斑塊落在桌面上？
+3. 合成和真的瑕疵，哪裡像、哪裡不像？
+
+<div class="muted" style="font-size:15px">資料錯了，loss 照樣會降，但學到的是錯的東西。</div>
+
+</div>
+</div>
+
+<CellRef id="B2" kind="run">DefectData：良品當場合成瑕疵，真實遮罩重複 4 次</CellRef>
+<CellRef id="B3" kind="run">批次網格：上排合成、下排真實，紅線＝遮罩的邊界</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，outputs/B2、B3）：<code>訓練資料 1013 張／epoch（良品 853 ＋ 真實 40 × 4）</code>；一批 16 張裡有瑕疵的 11 張；B3＝左圖</div>
+
+<!--
+★ 檢查（4 分）：第 3 題沒有標準答案。合成的瑕疵是「別片板子的一塊貼錯地方」，真實的 PCB1 瑕疵是彎針、熔化、刮痕、缺件——這個落差就是為什麼還要 50 張真實遮罩，也是風險頁要講的。
+為什麼要先看：資料錯了（遮罩沒對齊、全部都有瑕疵），loss 照樣會降——但學到的是錯的東西。這是第 30 頁稽核的第一題。
+學員跟做：B2、B3 各幾秒。
 -->
 
 ---
@@ -374,7 +567,7 @@ hostOnly: true
 <!--
 ★ 失敗的實跑（4 分）：這是真的發生過的事，不是編的。講師第一次在 T4 上跑 lab06，合成瑕疵上 IoU 0.80，看起來很成功；換成真實不良品，100 張全部 0。
 問學員：「如果只看合成資料的分數，你會不會就交差了？」——這就是為什麼驗收一定要用真實、沒看過的資料。
-失敗有兩個原因（講師本機 CPU 實驗確認，research/lab-runs.md）：① 合成的彩色雜訊和真實瑕疵差太多——修好損失之後，只用這種合成資料，真實 IoU 還是接近 0；② 損失函數的陷阱：沒有瑕疵的圖也算 Dice，「什麼都不畫」就拿滿分，模型訓練到一半會突然變成什麼都不畫（下一頁的 Dice 會再提）。
+失敗有兩個原因（講師本機 CPU 實驗確認，research/lab-runs.md）：① 合成的彩色雜訊和真實瑕疵差太多——修好損失之後，只用這種合成資料，真實 IoU 還是接近 0；② 損失函數的陷阱：沒有瑕疵的圖也算 Dice，「什麼都不畫」就拿滿分，模型訓練到一半會突然變成什麼都不畫（第 21 頁的 Dice 會再提）。
 改法：合成規則更像真的（只貼在板子上、用別片板子當紋理）；花一個下午標 50 張真實遮罩（工廠裡最有效：標 50 張比標 5,000 張便宜得多）；Dice 只算有瑕疵的圖；用 10 張驗證圖挑最好的 epoch。
 -->
 
@@ -446,7 +639,38 @@ DL 課的二元分類最後一層是 sigmoid＋binary_crossentropy，今天一�
 BCE 0.135 是怎麼來的：3 個瑕疵格各罰 −log 0.03 ≈ 3.5，97 個背景格各罰 −log 0.97 ≈ 0.03，平均下來只有 0.135。
 Dice 的算法在下一頁；這裡只要知道：它只看「瑕疵那幾格有沒有對到」，所以全猜背景會得到 0。
 程式讀法：m＝真實遮罩、logits＝模型輸出（還沒變成機率）；BCEWithLogitsLoss 會自己做 sigmoid。
-筆記本裡多一個細節：Dice 只算「有瑕疵的那幾張」。沒有瑕疵的圖如果也算 Dice，「什麼都不畫」就拿到滿分——第一版就是這樣訓練到一半突然什麼都不畫（第 13 頁）。
+下一頁寫 loss_fn 時多一個細節：Dice 只算「有瑕疵的那幾張」。沒有瑕疵的圖如果也算 Dice，「什麼都不畫」就拿到滿分——第一版就是這樣訓練到一半突然什麼都不畫（第 19 頁）。
+-->
+
+---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">03 · Adapt · 訓練</div>
+
+# 寫 loss_fn，開始訓練
+
+```python
+def loss_fn(logits, m):
+    has = m.flatten(1).sum(1) > 0      # 有瑕疵的那幾張
+    if not has.any():
+        return bce(logits, m)
+    # TODO：BCE ＋（1 − 有瑕疵那幾張的平均 Dice）
+    return bce(logits, m) + (1 - dice_coef(torch.sigmoid(logits[has]), m[has]).mean())
+```
+
+<div class="muted mt-1" style="font-size:16.5px"><code>bce</code> 自己會做 sigmoid；Dice 要的是機率，先 <code>torch.sigmoid</code>。Dice <strong>只算有瑕疵的圖</strong>：沒瑕疵的圖也算，「什麼都不畫」就滿分（第一版的失敗）。每個 epoch 用 10 張驗證圖量 IoU，只存最好的</div>
+
+<CellRef id="B4" kind="todo" prompt>在 B4 格寫 loss_fn 的最後一個 return：bce(logits, m) 加上 (1 − 平均 Dice)；Dice 只算有瑕疵的那幾張（logits[has]、m[has]），先 torch.sigmoid，再用 dice_coef(...).mean()。只改 B4 的 TODO，用中文註解為什麼 Dice 只算有瑕疵的圖。</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/B4）：loss 1.5192（epoch 1）→ 0.3810（epoch 20），共 777 秒；驗證 IoU 在 0.000–0.155 之間跳動，<code>載回最好的 epoch：驗證 IoU 0.155</code>（第 18 epoch）；<code>VRAM 峰值 3.41 GB</code></div>
+
+<!--
+★ 訓練（4 分＋等待）：先讓學員寫好、按下 B4，再講下一段。訓練約 13 分鐘（T4 實測 777 秒），這段時間正好講 IoU／Dice 和 5×5 練習（接下來三頁）。
+驗證 IoU 會上下跳（T4 實跑：0.000、0.034、0.004……0.155、0.150、0.103），所以只存最好的那一個（D1-4 的檢查點）。
+斷線：講師的 unet_pcb1_v2.pt 放在工作目錄，B4 會直接載入、跳過訓練。
+學員跟做：B4 寫約 3 分＋訓練約 13 分（和下三頁同時進行）。
 -->
 
 ---
@@ -553,284 +777,110 @@ hostOnly: true
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">04 · Measure · 驗收</div>
+
+# 寫 iou_dice：在沒看過的真實遮罩上打分數
+
+```python
+def iou_dice(pred, m):          # pred、m：0／1 遮罩 [B, 1, H, W]
+    inter = (pred * m).flatten(1).sum(1)                    # 每張的重疊像素數 [B]
+    area_p, area_m = pred.flatten(1).sum(1), m.flatten(1).sum(1)
+    union = area_p + area_m - inter
+    iou = torch.where(union > 0, inter / union.clamp(min=1), torch.ones_like(inter))
+    dice = torch.where(area_p + area_m > 0,               # 分母為 0 時記 1.0
+                       2 * inter / (area_p + area_m).clamp(min=1), torch.ones_like(inter))
+    return iou, dice
+```
+
+<CellRef id="C1" kind="todo" prompt>在 C1 格寫 iou_dice(pred, m) 的 TODO：pred、m 是 0／1 遮罩 [B,1,H,W]；每張算 inter、area_p、area_m、union；IoU＝inter÷union、Dice＝2×inter÷(area_p＋area_m)；分母是 0 時記 1.0（torch.where）。回傳 iou、dice，shape 都是 [B]。只改 C1 的 TODO，逐行用中文註解 shape。</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/C1）：<code>測試用真實不良品 50 張（訓練沒看過）：平均 IoU 0.304｜平均 Dice 0.411</code>；IoU 中位數 0.292，<strong>11 張 IoU＝0</strong>；合成瑕疵（23 張）IoU 0.468、Dice 0.590</div>
+
+<!--
+★ 驗收（5 分）：和 5×5 練習同一套算法，只是一次算 50 張：flatten(1) 把每張攤平，sum(1) 每張加總。
+分母為 0：預測和答案都空白 → 完全一樣，記 1.0。測試集每張都有瑕疵，所以這裡不會發生，但函式要寫得完整。
+Dice 0.411 比 IoU 0.304 大：練習頁剛算過，Dice 永遠 ≥ IoU。
+學員跟做：C1 寫約 4 分、執行幾秒（訓練要先跑完）。
+-->
+
+---
+
+<div class="eyebrow">04 · Measure · 疊圖</div>
+
+# 最好、中間、最差：錯在哪一類瑕疵？
+
+<img class="photo mt-1" src="/lab06-overlays.png" alt="三片沒看過的真實不良品：最好 IoU 0.81（焊點熔化圈得很準）、中間 0.29、最差 0（左邊探頭整片網子不見，沒圈到）" style="width:100%;max-height:270px;object-fit:contain;border:none">
+
+<CellRef id="C2" kind="run">疊圖：紅＝預測、綠線＝真實遮罩；按 IoU 排序，取最好、中間、最差各一張（上圖是講師的實跑；你的圖會略有不同）</CellRef>
+
+<div class="takeaway mt-3">最差的那張是整片探頭網子不見：大面積缺件在訓練的 40 張裡幾乎沒有，模型就看不到。</div>
+
+<div class="src">materials/outputs/C2.png（Colab T4，2026-11-26）；VisA PCB1（S1）</div>
+
+<!--
+★ 疊圖（3 分）：一定要看最差那張，風險頁就是在講它。問學員：「維修站最怕的是哪一種？」→ 漏掉的那種。所以驗收要回報最差的一張，不只平均。
+學員跟做：C2 幾秒。
+-->
+
+---
+codeCopy: false
+class: code-locked
+---
 
 <div class="eyebrow">04 · Measure · 維修站的數字</div>
 
 # 面積：像素 → mm²
 
-<div class="grid grid-cols-[1.1fr_1fr] gap-6 mt-2" style="font-size:18px">
+<div class="grid grid-cols-[1fr_1fr] gap-6 mt-1" style="font-size:17px">
 <div>
 
-**校正值**從已知尺寸來：PCB1 是 HC-SR04 模組，板子約 **45 × 20 mm**
+**校正值**從已知尺寸來：板子約 **45 × 20 mm**（HC-SR04）
 
-- 原圖 1404 × 1070 像素；板子約佔 946 × 418 像素
-- 一個原圖像素 ≈ 45 ÷ 946 ≈ **0.048 mm**
-- 縮成 256 × 256 後，寬和高的比例不同 → 分開算
+- 原圖 1404 × 1070；板子約佔 946 × 418 像素
+- 縮成 256 × 256 後，寬高比例不同 → 分開算
+
+</div>
+<div>
 
 ```python
 mm_x = 45 / 946 * 1404 / SIZE
 mm_y = 20 / 418 * 1070 / SIZE
-PX_MM2 = mm_x * mm_y        # 筆記本裡的名字
+PX_MM2 = mm_x * mm_y
 area = mask.sum() * PX_MM2
 ```
 
-</div>
-<div>
-
-<div class="node node--primary"><strong>照著做：第 087 張的刮痕</strong><small>真實遮罩在原圖上約 2,330 個像素 × 0.0476 × 0.0478 mm² ≈ <strong>5.3 mm²</strong></small></div>
-
-<div class="node node--warm mt-3"><strong>真實產線</strong><small>用相機校正片量 mm/像素，不要用「板子大概多大」估</small></div>
+<div class="node node--primary mt-2" style="padding:6px 12px"><strong>照著做：第 087 張的刮痕</strong><small>原圖約 2,330 像素 × 0.0476 × 0.0478 mm² ≈ <strong>5.3 mm²</strong></small></div>
 
 </div>
 </div>
 
-<div class="takeaway mt-3">面積 ＝ 瑕疵像素數 × 一個像素的面積；校正值錯了，每一個面積都錯。</div>
+<CellRef id="C3" kind="read">面積＝瑕疵像素數 × <code>PX_MM2</code>；印出三張疊圖的預測與真實面積</CellRef>
+
+<div class="expect">實跑（T4，outputs/C3）：一個像素 0.0522 mm²；小瑕疵接近（7.10 vs 6.78 mm²），整片缺件嚴重低估（0.63 vs 216.52）</div>
 
 <div class="src">45 × 20 mm 為 HC-SR04 常見規格（S5，待確認）；946 × 418 像素與 2,330 像素為講師本機從 VisA 原圖與遮罩量測（research/lab-runs.md）</div>
 
 <!--
 ★ 面積（4 分）：板子的長寬比 946 ÷ 418 ≈ 2.26，和 45 ÷ 20 ＝ 2.25 幾乎一樣，表示量測合理。
 縮放：1404 × 1070 的原圖被壓成 256 × 256，水平方向縮了 5.48 倍、垂直方向縮了 4.18 倍，所以縮放後一個像素不是正方形。
+重點句：面積＝瑕疵像素數 × 一個像素的面積；校正值錯了，每一個面積都錯。216.52 vs 0.63 就是 C2 最差的那張：模型沒圈到，面積當然也錯。
+C3 全部輸出：縮放後一個像素 ≈ 0.261 × 0.200 mm ＝ 0.0522 mm²；面積平均絕對誤差 19.84 mm²（materials/outputs/C3.txt）。
+真實產線：用相機校正片量 mm／像素，不要用「板子大概多大」估。
+學員跟做：C3 幾秒，只讀不寫。
 -->
 
 ---
-
-<div class="eyebrow">附錄 · 選修</div>
-
-# DRAEM 的完整做法：兩個網路，先修好、再比較
-
-<div class="flex items-center justify-center gap-2 mt-2" style="font-size:15.5px">
-  <div class="text-center" style="width:12%"><img class="photo" src="/draem-synth.png" alt="合成瑕疵影像" style="width:100%"><div class="shot-cap">合成瑕疵影像</div></div>
-  <span class="arrow">→</span>
-  <div class="node node--secondary text-center" style="width:17%"><strong>重建網路</strong><small>編碼器－解碼器（像 L05 的 AE）</small></div>
-  <span class="arrow">→</span>
-  <div class="text-center" style="width:12%"><img class="photo" src="/draem-good.png" alt="修好的影像（目標是原本的良品）" style="width:100%"><div class="shot-cap">修好的圖<br>（目標＝原本的良品）</div></div>
-  <span class="arrow">→</span>
-  <div class="node node--warm text-center" style="width:15%"><strong>接起來</strong><small>原圖＋修好的圖<br>（6 通道）</small></div>
-  <span class="arrow">→</span>
-  <div class="node node--primary text-center" style="width:16%"><strong>判別網路</strong><small>U-Net：哪裡不一樣？</small></div>
-  <span class="arrow">→</span>
-  <div class="text-center" style="width:12%"><img class="photo" src="/draem-mask.png" alt="瑕疵遮罩" style="width:100%"><div class="shot-cap">瑕疵遮罩</div></div>
-</div>
-
-<div class="grid grid-cols-3 gap-4 mt-3" style="font-size:16px">
-<div class="node"><strong>重建網路的損失</strong><small>修好的圖 vs 原本的良品（L2 ＋ SSIM）</small></div>
-<div class="node"><strong>判別網路的損失</strong><small>預測遮罩 vs 合成時畫的遮罩（Focal loss，和 BCE 同一家族）</small></div>
-<div class="node node--primary"><strong>今天的 Lab</strong><small>只做右半邊：U-Net 直接看原圖，沒有「修好的圖」可以比</small></div>
-</div>
-
-<div class="takeaway mt-3">DRAEM ＝ L05 的重建 ＋ 今天的 U-Net：判別網路看的是「原圖和修好的圖哪裡不同」，比只看原圖容易得多。</div>
-
-<div class="src">依 Zavrtanik et al., DRAEM, ICCV 2021, Fig. 3 重繪（S4；原圖見 arxiv.org/abs/2108.07610，授權 CC BY-NC-SA 4.0，非商用，故不直接放）；縮圖為 lab06 的合成瑕疵（講師本機，示意，不是 DRAEM 的輸出）</div>
-
-<!--
-○ 選修（3 分）：對照論文 Fig. 3 講：左邊重建網路把瑕疵「修掉」（L05 的想法），中間把原圖和修好的圖在通道維度接起來（今天的 concat），右邊 U-Net 判斷兩張圖哪裡不同，輸出遮罩。
-中間那張「修好的圖」是示意：我們放的是合成前的良品，也就是重建網路「應該」修成的樣子，不是真的模型輸出。
-為什麼不直接放論文的圖：arXiv 上這篇的授權是 CC BY-NC-SA 4.0（非商用），和 L05 不用 MVTec AD 是同一個理由。講師上課可以直接開 arXiv 頁面給學員看原圖。
-學員專題要更準時，可以把 L05 的 AE 輸出也接進 U-Net 當第 4–6 個通道。
--->
-
+codeCopy: false
+class: code-locked
 ---
 
-<div class="eyebrow">附錄 · 選修</div>
+<div class="eyebrow">05 · Ship（交付）</div>
 
-# U-Net 還會回來：擴散模型的去雜訊器
-
-<div class="grid grid-cols-2 gap-6 mt-5" style="font-size:18px">
-<div class="node"><strong>今天（L06）</strong><small>輸入：PCB 影像 → 輸出：每個像素「是不是瑕疵」</small></div>
-<div class="node node--primary"><strong>L11 擴散模型</strong><small>輸入：加了雜訊的影像 → 輸出：每個像素「雜訊是多少」</small></div>
-</div>
-
-<div class="takeaway mt-6">輸入和輸出一樣大、要逐像素回答的工作，U-Net 都是常見選擇。</div>
-
-<!--
-○ 預告（2 分）：Stable Diffusion 的去雜訊網路就是一個（加了注意力的）U-Net。L11 的去雜訊 U-Net 結構和今天很像，但還要多一個輸入：現在是第幾步（timestep），所以不能原封不動搬過去。
--->
-
----
-
-<div class="eyebrow">附錄 · 備用</div>
-
-# 遮罩出現格子紋？棋盤格假影
-
-<div class="grid grid-cols-2 gap-6 mt-4" style="font-size:18px">
-<div class="node node--warm"><strong>現象</strong><small>預測遮罩或影像出現規則的格子狀紋路</small></div>
-<div class="node"><strong>原因與解法</strong><small>ConvTranspose 的核大小不能被 stride 整除時，有些像素被「蓋」到兩次。主要解法：換成「先 Upsample 再卷積」（L05 第 12 頁的方法二）</small></div>
-</div>
-
-<div class="takeaway mt-6">今天的 <code>ConvTranspose2d(…, 2, stride=2)</code> 核大小＝stride，不會重疊；學員自己改架構時才會遇到。</div>
-
-<div class="src">Odena et al., Deconvolution and Checkerboard Artifacts, Distill 2016（S6）</div>
-
-<!--
-△ 備用（2 分）：學員改成 kernel 3、stride 2 時看到格子紋再講。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-2</div>
-
-# Lab 1／7：我們要做出什麼？
-
-<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:19px">
-<div>
-
-**打開筆記本**：<code>materials/lab06-unet-defect.ipynb</code><br>
-執行階段：**T4 GPU**<br>
-資料：VisA PCB1（新的執行階段會重新下載約 1.9 GB；建議講師放共用雲端硬碟）
-
-1. 用合成瑕疵＋50 張真實遮罩訓練的 U-Net，能圈出**沒看過的**真實瑕疵嗎？
-2. 在真實遮罩上，IoU、Dice 是多少？
-3. 面積估得準嗎（mm²）？
-
-</div>
-<div>
-
-<img class="photo" src="/lab06-overlays.png" alt="最好、中間、最差三張疊圖：IoU 0.81、0.29、0.00" style="width:100%;border:none">
-<div class="shot-cap">講師實跑（Colab T4，v2）：50 張沒看過的真實不良品，平均 IoU 0.304、Dice 0.411；11 張完全沒對到</div>
-
-</div>
-</div>
-
-<div class="takeaway mt-3">驗收看的是<strong>沒看過的真實</strong>遮罩上的成績，不是合成瑕疵上的。</div>
-
-<!--
-★ Lab 開始（3 分）：先執行前兩格（下載與讀圖），等待時講下一頁。
-備案：沒有 GPU → SIZE＝64、EPOCHS＝2，只能確認程式跑得通（本機 CPU 試跑 1 epoch 的真實 IoU 是 0，不能當成績）；斷線 → 講師課前在 T4 訓練並分享 unet_pcb1.pt（見 teaching-plan 課前清單），放到工作目錄會自動載入、跳過訓練。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-2</div>
-
-# Lab 2／7：筆記本拆成哪幾塊？
-
-<div class="mt-3" style="font-size:17px"><strong>訓練（良品＋技術員標的 50 張）</strong></div>
-<div class="flex items-center gap-2 mt-1" style="font-size:17px">
-  <div class="node"><code>X_good</code>＋<code>X_lab</code><small>良品＋40 張真實遮罩</small></div><span class="arrow">→</span>
-  <div class="node node--warm"><code>synth_defect</code><small class="nw">&#91;3,H,W&#93;＋&#91;1,H,W&#93;</small></div><span class="arrow">→</span>
-  <div class="node node--primary"><code>UNet</code><small>logits &#91;B,1,H,W&#93;</small></div><span class="arrow">→</span>
-  <div class="node"><code>loss_fn</code><small>BCE＋(1−Dice)</small></div>
-</div>
-
-<div class="mt-4" style="font-size:17px"><strong>驗收（另外 50 張，訓練沒看過）</strong></div>
-<div class="flex items-center gap-2 mt-1" style="font-size:17px">
-  <div class="node"><code>X_bad</code>、<code>M_bad</code><small>真實影像與遮罩</small></div><span class="arrow">→</span>
-  <div class="node"><code>predict</code><small>機率 &gt; 0.5</small></div><span class="arrow">→</span>
-  <div class="node"><code>iou_dice</code><small>每張一個分數</small></div><span class="arrow">→</span>
-  <div class="node"><code>area_pred</code><small>mm²</small></div>
-</div>
-
-<div class="takeaway mt-4">五個 TODO：<code>synth_defect</code> 的混合、<code>UNet.forward</code> 往上三次、<code>loss_fn</code>、<code>iou_dice</code>、面積。</div>
-
-<!--
-★ 拆塊（3 分）：訓練和驗收用的資料完全分開：100 張真實不良品先洗牌，前 50 張（X_lab）進訓練，後 50 張（X_bad）從頭到尾沒進過訓練。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-2</div>
-
-# Lab 3／7：先檢查合成瑕疵，再訓練
-
-<div class="grid grid-cols-[1.25fr_1fr] gap-5 mt-1 items-start">
-<div>
-  <img class="photo" src="/train-batch.png" alt="八張訓練樣本，紅線是遮罩邊界：上排是良品加合成瑕疵或沒有瑕疵，下排是技術員標的真實不良品（彎針、刮痕、焊錫）" style="width:100%;border:none">
-  <div class="shot-cap">筆記本第 2 步的「批次網格」：上排合成、下排真實（Colab T4 實跑，SIZE 256）</div>
-</div>
-<div style="font-size:17px">
-
-執行第 2 步的三格，回答：
-
-1. 紅線（遮罩）和瑕疵的位置對得上嗎？
-2. 上排有沒有斑塊落在桌面上？（應該沒有）
-3. 合成瑕疵和下排真的瑕疵，哪裡像、哪裡不像？
-
-<div class="node node--warm mt-2"><strong>為什麼要先看</strong><small>資料錯了（遮罩沒對齊、全部都有瑕疵），loss 照樣會降——但學到的是錯的東西</small></div>
-
-</div>
-</div>
-
-<div class="takeaway mt-2">訓練之前先看資料：這是第 6／7 頁稽核的第一題。</div>
-
-<!--
-★ 檢查（4 分）：第 3 題沒有標準答案。合成的瑕疵是「別片板子的一塊貼錯地方」，真實的 PCB1 瑕疵是彎針、熔化、刮痕、缺件——這個落差就是為什麼還要 50 張真實遮罩，也是風險頁要講的。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-2</div>
-
-# Lab 4／7：Specify
-
-<div style="font-size:18px" class="mt-2">
-
-<strong>【目標】</strong>用良品＋合成瑕疵＋50 張真實遮罩訓練 U-Net，對每個像素輸出瑕疵機率<br>
-<strong>【輸入與輸出】</strong>PCB 影像 <code>&#91;B, 3, 256, 256&#93;</code>（0–1）→ logits <code>&#91;B, 1, 256, 256&#93;</code><br>
-<strong>【限制】</strong>測試用的 50 張真實不良品<strong>不能進訓練</strong>，也不能拿來挑 epoch（用 10 張驗證圖）；Colab T4；只存驗證 IoU 最好的檢查點<br>
-<span class="muted" style="font-size:16px">為什麼：測試的遮罩一進訓練，驗收分數就不再代表「沒看過的瑕疵」</span><br>
-<strong>【驗收】</strong>① shape 表和練習頁一致　② loss 下降　③ 在真實遮罩上回報平均 IoU、Dice 與最差的一張　④ 面積用 mm² 回報
-
-</div>
-
-<!--
-★ Specify（3 分）：驗收第 ③ 項要回報「最差的一張」，不只平均：維修站最在意的是漏掉的那種瑕疵。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-2</div>
-
-# Lab 5／7：Generate → Execute
-
-<PromptBox>
-這是 PyTorch 筆記本，請只填五個 # TODO：<br>
-① synth_defect：斑塊內換成 beta*x ＋ (1−beta)*紋理，斑塊外不動<br>
-② UNet.forward：往上三次，每次 up 放大後和同層的 e 用 torch.cat（dim=1）接起來，再進 dec；最後 head<br>
-③ loss_fn：BCEWithLogits ＋（1 − 有瑕疵那幾張的平均 Dice），Dice 用 sigmoid 後的機率<br>
-④ iou_dice：每張的 IoU 與 Dice，分母為 0 時記 1.0<br>
-⑤ 面積：像素數 × PX_MM2<br>
-不要把測試用的 X_bad、M_bad 放進訓練。每一格說明每一行在做什麼。
-</PromptBox>
-
-<div class="steps mt-2" style="font-size:17px">
-  <div><span class="num">1</span>20 epochs 約 13 分鐘（講師 T4 實測 777 秒，VRAM 峰值 3.41 GB）；等待時看驗證 IoU 有沒有往上</div>
-  <div><span class="num">2</span>沒有 Agent 額度：照「接起來」、「損失」、「IoU 與 Dice」、「面積」四頁的程式填；卡住開 <code>-solution.ipynb</code></div>
-</div>
-
-<!--
-★ 執行（約 20 分）：forward 是最容易錯的一格，先對照練習頁的 shape。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-2</div>
-
-# Lab 6／7：Audit → Iterate
-
-<table style="font-size:17px">
-<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:32%">應該是</th></tr></thead>
-<tbody>
-<tr><td>合成資料對齊嗎？</td><td>看批次網格：紅線和瑕疵位置一樣</td><td>一樣；斑塊都在板子上</td></tr>
-<tr><td>測試的遮罩有沒有混進訓練？</td><td>找 <code>M_bad</code> 出現在哪幾格</td><td>只在驗收格；訓練只用 <code>M_lab</code></td></tr>
-<tr><td>Dice 用的是機率還是 logits？只算有瑕疵的圖嗎？</td><td>看 <code>loss_fn</code></td><td><code>sigmoid(logits[has])</code></td></tr>
-<tr><td>合成 vs 真實差多少？</td><td>比較兩行 IoU</td><td>合成較高（T4：0.47 vs 0.30）</td></tr>
-<tr><td>最差的一張錯在哪？</td><td>看最差那張疊圖</td><td>說出是哪一類瑕疵</td></tr>
-<tr><td>面積合理嗎？</td><td>看三張的預測與真實 mm²</td><td>小瑕疵接近（T4：7.10 vs 6.78 mm²）；大片缺件會嚴重低估（0.63 vs 216.5）</td></tr>
-</tbody>
-</table>
-
-<div class="takeaway mt-3">一次只改一件事：例如合成瑕疵加一種「細長的線」（像刮痕），比較真實 IoU。</div>
-
-<!--
-★ 稽核（8 分）：最常見錯誤：Agent 把測試用的 50 張也丟進訓練（「資料多一點比較好」）→ 真實 IoU 變得很漂亮，但已經不能代表沒看過的瑕疵。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-2 · Ship</div>
-
-# Lab 7／7：Gradio 維修站工具
+# Gradio 維修站工具
 
 <div class="smallcode">
 
@@ -852,13 +902,42 @@ gr.Interface(fn=locate, inputs=gr.Image(type="pil"),
   <div class="shot"><img src="/lab06-gradio-ui.png" alt="lab06 的 Gradio 維修站工具：左邊上傳 PCB 影像，右邊顯示紅色預測瑕疵與面積" /></div>
   <div class="shot-cap">講師實跑截圖（Colab T4，尚未上傳圖片時的畫面）</div>
 </div>
-<div class="muted" style="font-size:16px">讀作：<code>tf</code> 縮成 256×256；機率 &gt; 0.5 的像素算瑕疵；像素數 × <code>PX_MM2</code>（一個像素幾 mm²）＝面積；<code>overlay</code> 把瑕疵像素塗紅。</div>
+<div class="muted" style="font-size:16px">讀作：<code>tf</code> 縮成 256×256；機率 &gt; 0.5 的像素算瑕疵；像素數 × <code>PX_MM2</code>（一個像素幾 mm²）＝面積；<code>overlay</code> 把瑕疵像素塗紅。
+
+<CellRef id="C4" kind="run">開維修站工具；上傳一張 VisA 不良品試試</CellRef>
+</div>
 </div>
 
 <div class="takeaway mt-2">L05 的檢測站回答「要不要送修」；今天的工具回答「修哪裡、多大」。</div>
 
 <!--
 ★ Ship（4 分）：overlay() 在筆記本裡把預測的像素塗紅。可以和 L05 的檢測站放在同一個 gr.Blocks 裡（L04 提過）。
+share=True 的公開網址一週內失效，不放投影片。
+學員跟做：C4 約 2 分（含上傳一張圖）。
+-->
+
+---
+
+<div class="eyebrow">05 · Audit → Iterate（稽核）</div>
+
+# 稽核：每一題都要動手查
+
+<table style="font-size:17px">
+<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:32%">應該是</th></tr></thead>
+<tbody>
+<tr><td>合成資料對齊嗎？</td><td>看 B3 的批次網格：紅線和瑕疵位置一樣</td><td>一樣；斑塊都在板子上</td></tr>
+<tr><td>測試的遮罩有沒有混進訓練？</td><td>找 <code>M_bad</code> 出現在哪幾格</td><td>只在 A2 和 C1–C3；訓練只用 <code>M_lab</code></td></tr>
+<tr><td>Dice 用的是機率還是 logits？只算有瑕疵的圖嗎？</td><td>看 B4 的 <code>loss_fn</code></td><td><code>sigmoid(logits[has])</code></td></tr>
+<tr><td>合成 vs 真實差多少？</td><td>比較 C1 印出的兩行 IoU</td><td>合成較高（T4：0.47 vs 0.30）</td></tr>
+<tr><td>最差的一張錯在哪？</td><td>看 C2 最差那張疊圖</td><td>說出是哪一類瑕疵</td></tr>
+<tr><td>面積合理嗎？</td><td>看 C3 三張的預測與真實 mm²</td><td>小瑕疵接近（T4：7.10 vs 6.78 mm²）；大片缺件會嚴重低估（0.63 vs 216.5）</td></tr>
+</tbody>
+</table>
+
+<div class="takeaway mt-3">一次只改一件事：例如合成瑕疵加一種「細長的線」（像刮痕），比較真實 IoU。</div>
+
+<!--
+★ 稽核（8 分）：最常見錯誤：Agent 把測試用的 50 張也丟進訓練（「資料多一點比較好」）→ 真實 IoU 變得很漂亮，但已經不能代表沒看過的瑕疵。
 -->
 
 ---
@@ -868,7 +947,7 @@ gr.Interface(fn=locate, inputs=gr.Image(type="pil"),
 # 風險：合成的瑕疵不等於真實的瑕疵
 
 <div class="grid grid-cols-2 gap-6 mt-3" style="font-size:18px">
-<div class="node node--warm"><strong>合成資料沒涵蓋的瑕疵，模型可能完全看不到</strong><small>第一版只用合成瑕疵：真實 IoU 0（第 13 頁）。標的 50 張也只涵蓋彎針、熔化、刮痕、缺件四類；產線上出現第五類，一樣可能漏掉</small></div>
+<div class="node node--warm"><strong>合成資料沒涵蓋的瑕疵，模型可能完全看不到</strong><small>第一版只用合成瑕疵：真實 IoU 0（第 19 頁）。標的 50 張也只涵蓋彎針、熔化、刮痕、缺件四類；產線上出現第五類，一樣可能漏掉</small></div>
 <div class="node"><strong>一定要在沒看過的真實遮罩上驗收</strong><small>合成資料上的 IoU 只代表「模型學會了我們的合成規則」；拿訓練用過的遮罩來驗收也不算</small></div>
 </div>
 
@@ -959,6 +1038,79 @@ U-Net 的跳接把往下那一層的特徵圖怎麼處理？
 <!--
 ★ 檢核 2／2（2 分）。答案：3 A、4 D。
 全部答案與理由：1 B、2 C、3 A（3 ÷ 9）、4 D。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 選修</div>
+
+# DRAEM 的完整做法：兩個網路，先修好、再比較
+
+<div class="flex items-center justify-center gap-2 mt-2" style="font-size:15.5px">
+  <div class="text-center" style="width:12%"><img class="photo" src="/draem-synth.png" alt="合成瑕疵影像" style="width:100%"><div class="shot-cap">合成瑕疵影像</div></div>
+  <span class="arrow">→</span>
+  <div class="node node--secondary text-center" style="width:17%"><strong>重建網路</strong><small>編碼器－解碼器（像 L05 的 AE）</small></div>
+  <span class="arrow">→</span>
+  <div class="text-center" style="width:12%"><img class="photo" src="/draem-good.png" alt="修好的影像（目標是原本的良品）" style="width:100%"><div class="shot-cap">修好的圖<br>（目標＝原本的良品）</div></div>
+  <span class="arrow">→</span>
+  <div class="node node--warm text-center" style="width:15%"><strong>接起來</strong><small>原圖＋修好的圖<br>（6 通道）</small></div>
+  <span class="arrow">→</span>
+  <div class="node node--primary text-center" style="width:16%"><strong>判別網路</strong><small>U-Net：哪裡不一樣？</small></div>
+  <span class="arrow">→</span>
+  <div class="text-center" style="width:12%"><img class="photo" src="/draem-mask.png" alt="瑕疵遮罩" style="width:100%"><div class="shot-cap">瑕疵遮罩</div></div>
+</div>
+
+<div class="grid grid-cols-3 gap-4 mt-3" style="font-size:16px">
+<div class="node"><strong>重建網路的損失</strong><small>修好的圖 vs 原本的良品（L2 ＋ SSIM）</small></div>
+<div class="node"><strong>判別網路的損失</strong><small>預測遮罩 vs 合成時畫的遮罩（Focal loss，和 BCE 同一家族）</small></div>
+<div class="node node--primary"><strong>今天的 Lab</strong><small>只做右半邊：U-Net 直接看原圖，沒有「修好的圖」可以比</small></div>
+</div>
+
+<div class="takeaway mt-3">DRAEM ＝ L05 的重建 ＋ 今天的 U-Net：判別網路看的是「原圖和修好的圖哪裡不同」，比只看原圖容易得多。</div>
+
+<div class="src">依 Zavrtanik et al., DRAEM, ICCV 2021, Fig. 3 重繪（S4；原圖見 arxiv.org/abs/2108.07610，授權 CC BY-NC-SA 4.0，非商用，故不直接放）；縮圖為 lab06 的合成瑕疵（講師本機，示意，不是 DRAEM 的輸出）</div>
+
+<!--
+○ 選修（3 分）：對照論文 Fig. 3 講：左邊重建網路把瑕疵「修掉」（L05 的想法），中間把原圖和修好的圖在通道維度接起來（今天的 concat），右邊 U-Net 判斷兩張圖哪裡不同，輸出遮罩。
+中間那張「修好的圖」是示意：我們放的是合成前的良品，也就是重建網路「應該」修成的樣子，不是真的模型輸出。
+為什麼不直接放論文的圖：arXiv 上這篇的授權是 CC BY-NC-SA 4.0（非商用），和 L05 不用 MVTec AD 是同一個理由。講師上課可以直接開 arXiv 頁面給學員看原圖。
+學員專題要更準時，可以把 L05 的 AE 輸出也接進 U-Net 當第 4–6 個通道。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 選修</div>
+
+# U-Net 還會回來：擴散模型的去雜訊器
+
+<div class="grid grid-cols-2 gap-6 mt-5" style="font-size:18px">
+<div class="node"><strong>今天（L06）</strong><small>輸入：PCB 影像 → 輸出：每個像素「是不是瑕疵」</small></div>
+<div class="node node--primary"><strong>L11 擴散模型</strong><small>輸入：加了雜訊的影像 → 輸出：每個像素「雜訊是多少」</small></div>
+</div>
+
+<div class="takeaway mt-6">輸入和輸出一樣大、要逐像素回答的工作，U-Net 都是常見選擇。</div>
+
+<!--
+○ 預告（2 分）：Stable Diffusion 的去雜訊網路就是一個（加了注意力的）U-Net。L11 的去雜訊 U-Net 結構和今天很像，但還要多一個輸入：現在是第幾步（timestep），所以不能原封不動搬過去。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 備用</div>
+
+# 遮罩出現格子紋？棋盤格假影
+
+<div class="grid grid-cols-2 gap-6 mt-4" style="font-size:18px">
+<div class="node node--warm"><strong>現象</strong><small>預測遮罩或影像出現規則的格子狀紋路</small></div>
+<div class="node"><strong>原因與解法</strong><small>ConvTranspose 的核大小不能被 stride 整除時，有些像素被「蓋」到兩次。主要解法：換成「先 Upsample 再卷積」（L05 第 12 頁的方法二）</small></div>
+</div>
+
+<div class="takeaway mt-6">今天的 <code>ConvTranspose2d(…, 2, stride=2)</code> 核大小＝stride，不會重疊；學員自己改架構時才會遇到。</div>
+
+<div class="src">Odena et al., Deconvolution and Checkerboard Artifacts, Distill 2016（S6）</div>
+
+<!--
+△ 備用（2 分）：學員改成 kernel 3、stride 2 時看到格子紋再講。
 -->
 
 ---

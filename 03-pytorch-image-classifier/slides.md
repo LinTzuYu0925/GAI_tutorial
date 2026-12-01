@@ -131,11 +131,15 @@ class: cover
 
 <div class="expect">待 T4 實跑確認（本機 CPU 會印出 <code>device: cpu</code>，那時把 <code>EPOCHS</code> 改成 1）</div>
 
+<CellRef id="S2" kind="run">下載 CIFAR-10：從講師的 Google Drive 複製壓縮檔，應印出 <code>✅ MD5 正確</code></CellRef>
+
 <!--
 ★ 開始（3 分）：先確認每位學員都看到 T4，再講四個「寫」的格。跟著做的規則：一頁一格，做完再翻頁。
 驗收寫在執行前（Specify）：最後的驗收頁會一條一條對回來。
 學員跟做：S1 約 2 分（開 Colab、換 T4、執行）。
+S2 依序試三個來源：自己的 Drive（USE_MY_DRIVE=True 才用）→ 講師的公開 Drive 連結（gdown）→ 官方網站。全班同時下載若遇到 Drive「下載次數過多」，S2 會自動退回官方網站；也可以請學員把檔案複製到自己的 Drive，改 USE_MY_DRIVE=True 再跑一次。
 -->
+
 
 ---
 
@@ -206,8 +210,8 @@ plt.imshow(img.permute(1, 2, 0))  # 換成 [32, 32, 3] 才能畫
 <!--
 ★ 影像張量（5 分）：B 讀作 batch、C 通道、H 高、W 寬。之後所有影像模型（AE、U-Net、擴散）都用 [B, C, H, W]。看到 shape 先問「通道在哪一維」。
 permute(1, 2, 0)：新的第 0 維拿舊的第 1 維（H），以此類推。
-A1 第一次執行會下載 CIFAR-10（約 170 MB）。
-學員跟做：A1 約 2 分（含下載）。
+A1 只核對 S2 下載的壓縮檔並解壓縮；S2 沒成功時，A1 才從官方網站下載（約 170 MB，較慢）。
+學員跟做：A1 約 2 分。
 -->
 
 ---
@@ -223,7 +227,7 @@ class: code-locked
 <div>
 
 ```python
-train_ds = datasets.CIFAR10("data/download", train=True,
+train_ds = datasets.CIFAR10(DATA_DIR, train=True,
                             download=True, transform=tf)
 # A2 的 TODO
 train_loader = DataLoader(train_ds, batch_size=BATCH,

@@ -14,7 +14,7 @@
     "**/*-solution.ipynb"
   ],
   "days": [
-    { "label": "Day 1", "decks": ["01-genai-value-map", "02-genai-tour", "03-keras-to-pytorch", "04-colab-hub-gradio"] },
+    { "label": "Day 1", "decks": ["01-genai-value-map", "02-genai-tour", "03a-pytorch-first-steps", "03-keras-to-pytorch", "04-colab-hub-gradio"] },
     { "label": "Day 2", "decks": ["05-ae-anomaly-detection", "06-unet-defect-mask", "07-vae-latent-space", "08-vqvae-tokens"] },
     { "label": "Day 3", "decks": ["09-gan-upscaling", "10-cyclegan-line-b", "11-ddpm-from-scratch", "12-diffusion-anomaly"] },
     { "label": "Day 4", "decks": ["13-conditional-diffusion-cfg", "14-stable-diffusion-studio", "15-lora-brand", "16-bakeoff-memo"] },
@@ -23,6 +23,7 @@
   ],
   "decks": {
     "_comment": "Set \"solution\": true on a deck to add its 解答 button and put the -solution.ipynb in its zip. \"hidden\": true leaves a deck off the site.",
-    "02-genai-tour": { "solution": false }
+    "02-genai-tour": { "solution": false },
+    "03a-pytorch-first-steps": { "solution": true }
   }
 }

@@ -43,40 +43,40 @@
 <!-- slide-table:start -->
 | # | 標題 | 區塊 | 一句話重點 | ★/○/△ | 學員看得到 |
 |---|---|---|---|---|---|
-| 1 | PyTorch 第一步：張量怎麼記住梯度 | 生成式AI原理 · L03a（課前自學） | 概念鏈：Tensor → 計算圖 → backward → 不記帳的更新 → 五行 → Module | ★ | 是 |
-| 2 | 品保課：感測器判 OK／NG | 00 · Frame（定義問題） | 需求單：兩個感測值（溫度、振動）判良品；sklearn 已經能做，但邊界是直的 | ★ | 是 |
-| 3 | 自學完，你能夠…… | 學習目標 | 五個目標；最後一個是「讀懂 05、09 的訓練程式」 | ★ | 是 |
-| 4 | sklearn 有 fit()，為什麼還要 PyTorch？ | 00 · Frame | fit() 把迴圈藏起來；GAN 要兩個優化器輪流、Diffusion 要自己加噪音，只能自己寫迴圈 | ★ | 是 |
-| 5 | 怎麼自學這份投影片 | 01 · Try · Lab L1-3a | 開筆記本、找 ▶ 代號、每個 TODO 後面有 ✅／❌ 自我檢查（S1） | ★ | 是 |
-| 6 | 先看資料：兩個感測值、兩種結果 | 01 · Try | 散布圖：OK 和 NG 的分界是彎的（A1） | ★ | 是 |
-| 7 | 用你會的 sklearn 先做一次 | 01 · Try | LogisticRegression 的準確率與直線邊界，就是我們要贏的基準（A2） | ★ | 是 |
-| 8 | Tensor ＝ NumPy 陣列 ＋ 梯度追蹤 ＋ 裝置 | 02 · Open · Tensor | 三層圖：資料（和 NumPy 一樣）／記住怎麼算出來／放在哪裡；後兩層接下來細講 | ★ | 是 |
-| 9 | 和 NumPy 幾乎一樣 | 02 · Open · Tensor | 左右對照表；只有 axis→dim、astype→to 不同；`t.detach().cpu().numpy()` 回 NumPy（A3） | ★ | 是 |
-| 10 | dtype：第一個陷阱 | 02 · Open · Tensor | NumPy 預設 float64；層要 float32、標籤要 long；真實錯誤訊息（A4 寫） | ★ | 是 |
-| 11 | device：資料和模型要在同一處 | 02 · Open · Tensor | `x = x.to(device)` 要接回來；同裝置錯誤訊息；Mcq（A5） | ★ | 是 |
-| 12 | Forward：邊算邊記帳 | 03 · Open · 計算圖 | 小例子的計算圖；`y.grad_fn`、`loss.grad_fn`；x 不記（B1 寫：建立 w、b） | ★ | 是 |
-| 13 | 練習：手算 backward | 03 · Open · 計算圖 · 練習 | 同一張圖倒著走：FillIn 填 ∂loss/∂y、∂loss/∂w、∂loss/∂b | ★ | 是 |
-| 14 | backward() 對答案：誰拿得到 .grad？ | 03 · Open · 計算圖 | `w.grad`＝−18、`b.grad`＝−6；x、y 是 None；只有 requires_grad 的葉節點收梯度；預告 LoRA 的凍結（B2） | ★ | 是 |
-| 15 | 這本帳只能用一次 | 03 · Open · 計算圖 | backward 後計算圖就釋放；第二次 backward 會報錯，所以每一步都重新 forward（B2） | ○ | 是 |
-| 16 | .grad 會累加，不會覆蓋 | 03 · Open · 梯度 | −18 → −36；為什麼這樣設計（小 batch 湊大 batch）；所以每步要清；Mcq（B3） | ★ | 是 |
-| 17 | 更新參數不能記帳 → torch.no_grad() | 03 · Open · 梯度 | 直接 `w -= lr*w.grad` 的錯誤訊息；在 no_grad 裡更新＋清梯度（B4 寫） | ★ | 是 |
-| 18 | 手寫訓練：在感測資料上跑 200 步 | 03 · Open · 梯度 | CrossEntropy ＝ −log p(正確類別)；loss 曲線；直線邊界和 sklearn 幾乎一樣（B5） | ★ | 是 |
-| 19 | 兩個開關：no_grad 和 eval() 不一樣 | 03 · Open · 開關 | no_grad 停止記帳；eval() 改變層的行為；2×2 表（B6） | ★ | 是 |
-| 20 | 離開計算圖：.item() 與 .detach() | 03 · Open · 開關 | `total += loss` 讓每一步的帳都留著；`.detach()` 剪斷，GAN 的 D 那一步會用（B7） | ★ | 是 |
-| 21 | 換成 nn.Linear ＋ optimizer：五行 | 04 · Adapt（調成我們的） | 每一行標上它對計算圖做什麼（C1 寫） | ★ | 是 |
-| 22 | optimizer 做的就是你手寫的那幾行 | 04 · Adapt | 對照：手寫的 no_grad 更新 ↔ `step()`；手寫清梯度 ↔ `zero_grad()` | ★ | 是 |
-| 23 | nn.Module：把層和接線包起來 | 04 · Adapt | `__init__` 建層、`forward` 接線；`named_parameters()` 就是葉節點（C2 寫 forward） | ★ | 是 |
-| 24 | 加一層隱藏層：邊界彎了 | 04 · Adapt | Linear → ReLU → Linear；同樣五行訓練（C3） | ★ | 是 |
-| 25 | 驗收：測試集上贏過 sklearn 了嗎？ | 05 · Measure（驗收） | eval()＋no_grad 算準確率；兩張邊界圖並排（C4） | ★ | 是 |
-| 26 | 讀真的程式 1：L05 的 AE 訓練格 | 06 · 讀程式 · 練習 | 原封不動的五行；每行選它對計算圖做什麼（FillIn） | ★ | 是 |
-| 27 | 讀真的程式 2：L09 的 GAN 判別器那一步 | 06 · 讀程式 · 練習 | 為什麼是 `fake.detach()`？（Mcq） | ★ | 是 |
-| 28 | 練習解答：讀程式 | 06 · 讀程式 · 練習解答 | 逐行答案 | ★ | 否（hostOnly） |
-| 29 | 速查表：之後每一堂都會看到的寫法 | 總整理 | 寫法｜對計算圖做了什麼｜在哪幾堂出現 | ★ | 是 |
-| 30 | 今天學到的概念鏈 | 總整理 | Tensor → 計算圖 → backward → 累加與清空 → 不記帳的更新 → optimizer → 五行 → Module | ★ | 是 |
-| 31 | 隨堂檢核 1／2（iPAS 題型）：點選答案 | 隨堂檢核 | | ★ | 是 |
-| 32 | 隨堂檢核 2／2（iPAS 題型）：點選答案 | 隨堂檢核 | | ★ | 是 |
-| 33 | 附錄：logistic loss 的梯度推導 | 附錄 · 選修 | 只給想看推導的人 | △ | 是 |
-| 34 | 下一堂 L03：同一個迴圈，換成影像 | 下一步 | | ★ | 否（hostOnly） |
+| 1 | PyTorch 第一步：張量怎麼記住梯度 | 生成式AI原理 · 單元 03a（課前自學） |  | ★ | 是 |
+| 2 | 品保課：感測器判 OK／NG | 00 · Frame（定義問題） |  | ★ | 是 |
+| 3 | 自學完，你能夠…… | 學習目標 |  | ★ | 是 |
+| 4 | sklearn 有 <code>fit()</code>，為什麼還要 PyTorch？ | 00 · Frame | 這門課的生成式工具（transformers、diffusers、peft）都建在 PyTorch 上，訓練就是自己寫的迴圈。 | ★ | 是 |
+| 5 | 怎麼自學這份投影片 | 01 · Try（先用現成的）· Lab L1-3a · 自學 |  | ★ | 是 |
+| 6 | 先看資料：兩個感測值、兩種結果 | 01 · Try（先用現成的） |  | ★ | 是 |
+| 7 | 用你會的 sklearn 先做一次 | 01 · Try（先用現成的） | 0.890 就是我們要贏的基準。等一下你會先用 PyTorch「手寫」出同樣的模型，再加一層贏過它。 | ★ | 是 |
+| 8 | Tensor ＝ NumPy 陣列 ＋ 梯度追蹤 ＋ 裝置 | 02 · Open（打開黑盒子）· Tensor |  | ★ | 是 |
+| 9 | 和 NumPy 幾乎一樣 | 02 · Open · Tensor · ① 資料 |  | ★ | 是 |
+| 10 | dtype：第一個陷阱 | 02 · Open · Tensor · ① 資料 |  | ★ | 是 |
+| 11 | device：資料和模型要在同一個地方 | 02 · Open · Tensor · ③ 裝置 | 看到 .to(device)，先看左邊有沒有接回來。這份資料很小，CPU 就夠；L03 以後會用到 GPU。 | ★ | 是 |
+| 12 | Forward：邊算邊記帳 | 03 · Open · 計算圖 · ② 梯度追蹤 |  | ★ | 是 |
+| 13 | 練習：手算 backward | 03 · Open · 計算圖 · 練習 |  | ★ | 是 |
+| 14 | <code>backward()</code> 對答案：誰拿得到 <code>.grad</code>？ | 03 · Open · 計算圖 | 只有「自己建、開了 requires_grad」的葉節點收梯度。把它關掉（requires_grad=False）就是凍結：L15、L20 的 LoRA 就是這樣只訓練一小部分。 | ★ | 是 |
+| 15 | 這本帳只能用一次 | 03 · Open · 計算圖 | 所以每一步訓練都要重新 forward：重新記一本新的帳，再 backward。 | ○ | 是 |
+| 16 | <code>.grad</code> 會累加，不會覆蓋 | 03 · Open · 梯度 |  | ★ | 是 |
+| 17 | 更新參數不能記帳 → <code>torch.no_grad()</code> | 03 · Open · 梯度 |  | ★ | 是 |
+| 18 | 手寫訓練：在感測資料上跑 200 步 | 03 · Open · 梯度 | 分界一樣是直線，準確率和 sklearn 幾乎一樣：你剛剛手寫出了 LogisticRegression 的 fit()。 | ★ | 是 |
+| 19 | <code>no_grad</code> 和 <code>eval()</code> 不一樣 | 03 · Open · 兩個開關 | 評估和推論：兩個都要。model.eval() ＋ with torch.no_grad():，L03～L22 每一堂都會看到這一對。 | ★ | 是 |
+| 20 | 離開計算圖：<code>.item()</code> 與 <code>.detach()</code> | 03 · Open · 兩個開關 |  | ★ | 是 |
+| 21 | 換成 <code>nn.Linear</code> ＋ optimizer：五行 | 04 · Adapt（調成我們的） |  | ★ | 是 |
+| 22 | optimizer 做的，就是你手寫的那幾行 | 04 · Adapt | 梯度是 backward() 算的；optimizer 只負責「用梯度去更新」和「清掉梯度」。 | ★ | 是 |
+| 23 | <code>nn.Module</code>：把層和接線包起來 | 04 · Adapt | 在 __init__ 裡建的層，它們的權重會自動變成葉節點、出現在 model.parameters()：optimizer 就是從這裡拿到要更新的東西。 | ★ | 是 |
+| 24 | 加一層隱藏層：同樣的五行 | 04 · Adapt |  | ★ | 是 |
+| 25 | 驗收：測試集上贏過 sklearn 了嗎？ | 05 · Measure（驗收） |  | ★ | 是 |
+| 26 | 讀真的程式 1：L05 的 AE 訓練格 | 06 · 讀程式 · 練習 |  | ★ | 是 |
+| 27 | 讀真的程式 2：L09 的 GAN 判別器那一步 | 06 · 讀程式 · 練習 |  | ★ | 是 |
+| 28 | 練習解答：讀程式 | 06 · 讀程式 · 練習解答 | L09：D 那一步用 fake.detach()（梯度不進 G）；G 那一步用原本的 fake（梯度要回到 G）。答案 1 C、2 B。 | ★ | 否（hostOnly） |
+| 29 | 速查表：之後每一堂都會看到的寫法 | 總整理 |  | ★ | 是 |
+| 30 | 今天學到的概念鏈 | 總整理 | 之後每一個生成模型，都是同一個五行迴圈：只換 ① 模型和 ② 損失。 | ★ | 是 |
+| 31 | 隨堂檢核 1／2（iPAS 題型）：點選答案 | 隨堂檢核 |  | ★ | 是 |
+| 32 | 隨堂檢核 2／2（iPAS 題型）：點選答案 | 隨堂檢核 |  | ★ | 是 |
+| 33 | 附錄：logistic loss 的梯度推導 | 附錄 · 選修 |  | △ | 是 |
+| 34 | 下一堂 L03：同一個迴圈，換成影像 | 下一步 | 五行不變：L03 只多了「影像」和「一批一批」。 | ★ | 否（hostOnly） |
 <!-- slide-table:end -->
 
 ## 4. Lab
@@ -101,7 +101,7 @@
 | A4 | 10 | 寫 | 是 |
 | A5 | 11 | 跑 |  |
 | B1 | 12 | 寫 | 是 |
-| B2 | 14、15 | 跑 |  |
+| B2 | 14 | 跑 |  |
 | B3 | 16 | 跑 |  |
 | B4 | 17 | 寫 | 是 |
 | B5 | 18 | 跑 |  |

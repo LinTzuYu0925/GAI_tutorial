@@ -7,6 +7,10 @@
 - **Deck split (2026-11-23, closes roadmap §14 open item):** one deck per 2-hour session, `NN-kebab-topic/`, numbered 01–24 in teaching order. Day-end quiz and homework live in the last deck of each day.
 - **Phase status:** D1-1…D2-1 were auto-approved by the instructor's /goal and produced. Everything else is a slide plan **awaiting approval**; no outline or slides are written for it yet.
 - **Lab notebooks** are written as percent-format sources in `<deck>/materials/src/*.py` and built into student + solution notebooks with `python -X utf8 scripts/py2nb.py <source>` (`# >>> TODO: …` / `# <<< TODO` mark the student blanks).
+- **PyTorch bridge split (2026-12-01).** Deck 03 failed in class because students do not know Keras (they know DL concepts only).
+  - New pre-class self-study deck **03a** builds the computation-graph mental model on tabular data, with sklearn as the anchor. It covers every idiom later labs use: `no_grad`, `zero_grad`/`backward`, `.item()`, `eval`/`train`, `detach`, `requires_grad=False`.
+  - **03** is rewritten without Keras.
+  - The 24-session schedule is unchanged.
 - **Outline slide tables** are generated from `slides.md` with `node scripts/outline-rows.mjs <deck> --write` so titles always match `check-order.cjs`.
 
 ## Deck table
@@ -15,7 +19,8 @@
 |---|---|---|---|---|---|---|
 | D1 | D1-1 | `01-genai-value-map` | CEO: where is the value? | #1, #2 | L1-1 canvas | **Built** (23 slides; outputs pending T4 run) |
 | D1 | D1-2 | `02-genai-tour` | Marketing: copy + product image tonight | #1, #2 | L1-2 | **Built** (26; notebook not yet run) |
-| D1 | D1-3 | `03-keras-to-pytorch` | Factory IT: Keras → PyTorch | bridge | L1-3 | **Built** (25; CPU smoke test passed) |
+| D1 (pre-class) | D1-3a | `03a-pytorch-first-steps` | QA: sensor OK/NG, sklearn vs PyTorch | bridge | L1-3a (self-study) | **Outline awaiting approval** (2026-12-01) |
+| D1 | D1-3 | `03-keras-to-pytorch` → to be renamed `03-pytorch-image-classifier` | Factory IT: first PyTorch image classifier | bridge | L1-3 | **Outline rewrite awaiting approval** (Keras removed, 2026-12-01) |
 | D1 | D1-4 | `04-colab-hub-gradio` | IT: disconnects + clickable demo | K10, #2 | L1-4 | **Built** (30; CPU smoke test passed) |
 | D2 | D2-1 | `05-ae-anomaly-detection` | QA Line A: unseen defects | #3, #8, #2 | L2-1 | **Built + reviewed** (32; real VisA PCB1 CPU smoke test; T4 run pending) |
 | D2 | D2-2 | `06-unet-defect-mask` | QA: where and how big | #4 | L2-2 | **Built + reviewed** (30; CPU smoke test on VisA; T4 run pending) |

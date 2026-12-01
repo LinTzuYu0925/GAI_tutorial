@@ -8,12 +8,13 @@
 > |---|---|---|
 > | D1-1 | `01-genai-value-map` | L1-1 use-case canvas (no GPU) |
 > | D1-2 | `02-genai-tour` | L1-2 `lab02-genai-tour.ipynb` |
-> | D1-3 | `03-keras-to-pytorch` | L1-3 `lab03-keras-to-pytorch.ipynb` |
+> | D1-3a (pre-class self-study, added 2026-12-01) | `03a-pytorch-first-steps` | L1-3a `lab03a-pytorch-first-steps.ipynb` |
+> | D1-3 | `03-keras-to-pytorch` (to be renamed `03-pytorch-image-classifier`) | L1-3 `lab03-pytorch-image-classifier.ipynb` |
 > | D1-4 | `04-colab-hub-gradio` | L1-4 `lab04-checkpoint-gradio.ipynb` |
 >
 > D2-1 is in [D2-factory-qa.md](D2-factory-qa.md) as deck `05-ae-anomaly-detection`.
 
-**Day goal.** By the end of Day 1 a student can say where GenAI creates value for the company (and where it should not be used), run a text model and an image model on a Colab T4, explain why outputs vary run to run, port a Keras training loop to PyTorch, and wrap a model in a Gradio app that a manager can click.
+**Day goal.** By the end of Day 1 a student can say where GenAI creates value for the company (and where it should not be used), run a text model and an image model on a Colab T4, explain why outputs vary run to run, train an image classifier in PyTorch and explain each line of its training loop, and wrap a model in a Gradio app that a manager can click.
 
 **Running case.** 曜嶼電子 (Yaoyu Electronics), **虛構**, placeholder name pending instructor check (roadmap §4). Every ticket card carries the 虛構 mark.
 
@@ -150,66 +151,81 @@
 
 ---
 
-## D1-3 · Factory IT: 「瑕疵分類器是 Keras 寫的，生成式工具卻都是 PyTorch」 (bridge) → deck `03-keras-to-pytorch`
+## D1-3a · QA (pre-class self-study): 「感測器判 OK/NG，sklearn 做得到，為什麼要學 PyTorch？」 (bridge part 1) → deck `03a-pytorch-first-steps`
+
+> **Added 2026-12-01.** Deck 03 was taught as a Keras→PyTorch port, and it failed: students do not know Keras (DL concepts yes, framework code no). 03a is self-study before D1-3. It anchors on NumPy and sklearn and builds the **computation-graph** mental model, so every later lab's training and inference lines are readable. **Status: outline awaiting approval.** The slide-by-slide table (34 slides, 2 hostOnly), the cell map and the quiz drafts are in [03a-pytorch-first-steps/outline.md](../../03a-pytorch-first-steps/outline.md). This section keeps the ticket, objectives and lab spec.
+
+### Ticket card
+
+```
+【需求單 #D1-3a】部門：品保課（虛構公司：曜嶼電子）
+問題：           產線每台機器有溫度、振動兩個感測值，要自動判 OK／NG
+現況痛點：       sklearn 的 LogisticRegression 只畫得出直線，彎的邊界判錯很多
+成功指標（KPI）： 測試準確率明顯高於 LogisticRegression（差距待實跑確認）
+可用資料：       合成感測資料（筆記本內產生，固定 seed）
+限制與法規：     自學；CPU 即可
+為何現有工具不夠： fit() 把訓練迴圈藏起來；之後的生成模型（GAN、Diffusion）都要自己寫迴圈
+今天要用的工具：  PyTorch：Tensor、autograd（計算圖）、optimizer、nn.Module
+```
+
+### Objectives
+1. **轉換** NumPy ↔ Tensor with the right dtype and device.
+2. **說明** how forward records a computation graph and `backward()` walks it in reverse; **hand-compute** a gradient and match `.grad`.
+3. **解釋** what `zero_grad()`, `torch.no_grad()`, `model.eval()`, `.item()`, `.detach()` and `requires_grad=False` each do to the graph.
+4. **寫出** the five-line step and wrap it in `nn.Module`; beat LogisticRegression on test data.
+5. **讀懂** real training code from L05 (AE) and L09 (GAN D-step), line by line.
+
+### Coverage of later labs (grep of `*/materials/src/*.py`, 2026-12-01)
+
+| Idiom | Decks | 03a slide |
+|---|---|---|
+| `torch.no_grad()` | 02, 04–22 | 17, 19 |
+| `zero_grad()` / `.backward()` | 04–13, 15, 16, 18 | 13–17, 21 |
+| `.item()` | 02, 04–18 | 20 |
+| `model.eval()` / `.train()` | 04–22 | 19, 25 |
+| `.detach()` | 08, 09, 10, 17 | 9, 20, 27 |
+| `requires_grad = False` | 15, 20 | 14 |
+
+### Lab L1-3a spec (`lab03a-pytorch-first-steps.ipynb`, ~150 min self-paced, CPU)
+- Data: synthetic two-feature OK/NG with a curved boundary, generated in the notebook (fixed seed; 400 train / 200 test). No data file.
+- Models: sklearn LogisticRegression (baseline); hand-written logistic regression via autograd; `nn.Linear` + SGD; 2→16→2 MLP as `nn.Module`.
+- Write cells (small, typed by the student): A4 dtype, B1 leaf tensors, B4 `no_grad` update, C1 five lines, C2 `forward`. Each is followed by a ✅/❌ self-check, and the student version does not crash when blank.
+- Error messages shown on slides (dtype, device, in-place leaf, second backward) are triggered in the notebook with `try/except` and quoted from the recorded run.
+- Checkpoints: `w.grad == -18`, `b.grad == -6` on the running example; loss decreases; MLP test accuracy > LogisticRegression.
+
+---
+
+## D1-3 · Factory IT: 「第一個 PyTorch 影像分類器」 (bridge part 2) → deck `03-keras-to-pytorch` (rename to `03-pytorch-image-classifier` after approval)
+
+> **Rewritten 2026-12-01, no Keras.** **Status: outline awaiting approval.** The slide table (24 slides, 2 hostOnly) and cell map are in [03-keras-to-pytorch/outline.md](../../03-keras-to-pytorch/outline.md).
 
 ### Ticket card
 
 ```
 【需求單 #D1-3】部門：工廠資訊組（虛構公司：曜嶼電子）
-問題：           現有的瑕疵分類器是 Keras 寫的，要接 Hugging Face 生態系得先搬到 PyTorch
+問題：           瑕疵影像要自動分類，而且要能接上 Hugging Face 生態系
 現況痛點：       生成式工具（transformers、diffusers、peft、trl）都以 PyTorch 為主
-成功指標（KPI）： PyTorch 版測試準確率與 Keras 版差距在 ±2 個百分點內；存成 state_dict
-可用資料：       CIFAR-10（代替公司的瑕疵影像；DL 課 LabDay3-2 用過）
+成功指標（KPI）： 測試準確率達標（數字待 T4 實跑後由講師訂）；知道最常混淆哪兩類；存成 state_dict
+可用資料：       CIFAR-10（代替公司的瑕疵影像）
 限制與法規：     Colab T4；一堂課內訓練完
-為何現有工具不夠： Keras 的 fit() 把訓練迴圈藏起來，生成模型需要自己寫迴圈
-今天要用的工具：  PyTorch：Tensor、nn.Module、DataLoader、autograd
+為何現有工具不夠： 03a 的資料兩欄就夠；影像是 [B, C, H, W]、量大，要分批、要卷積
+今天要用的工具：  PyTorch：DataLoader、Conv2d、nn.Module、03a 的五行
 ```
 
 ### Objectives
-1. **對照** each Keras step to its PyTorch counterpart.
-2. **預測** tensor shapes through a CNN in CHW layout (no-AI checkpoint).
-3. **寫出** and explain the five-line training step (forward, loss, zero_grad, backward, step).
-4. **移植** the LabDay3-2 CNN, compare accuracy, and save a `state_dict`.
+1. **說明** `[B, C, H, W]` and convert to `[H, W, C]` for plotting.
+2. **用** Dataset and DataLoader.
+3. **預測** tensor shapes through the CNN (no-AI checkpoint).
+4. **重用** 03a's five lines on images; evaluate with `eval()` + `no_grad`; find the most confused classes.
+5. **存檔與載入** a `state_dict`.
 
-### Slides (24, of which 2 hostOnly). Bridge deck: simplified 3-page lab pattern (demo-and-practice §3c).
+### Lab L1-3 spec (`lab03-pytorch-image-classifier.ipynb`, ~45 min inside the session)
+- Model: the same `Net` as L1-4 (Conv32-Conv32-Pool-Conv64-Conv64-Pool-512-10 with Dropout).
+- Write cells (small, typed): A2 DataLoaders, A3 conv block + classifier (two small TODOs), B1 five lines, C2 save/load. Each is followed by a ✅/❌ self-check.
+- Expected outputs: training loss per epoch; test accuracy; per-class accuracy and the most-confused pair; saved `cifar_cnn.pt`.
+- Fallback: no GPU → `EPOCHS=1` on CPU; stuck → the hint comments under each TODO can go to an AI agent; disconnect → solution notebook.
 
-| # | Title | ★/○/△ | Objective | Takeaway | Content | Visual | Lab hook | Prior cite | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | Cover | ★ | — | Same CNN, new framework | Chain 為何→對照→Tensor→Module→迴圈→移植 | Chain | — | — | — |
-| 2 | 需求單 #D1-3 | ★ | Frame | — | Card | Card | — | — | — |
-| 3 | 學習目標 | ★ | — | — | — | List | — | — | — |
-| 4 | 為什麼要搬到 PyTorch？ | ★ | Frame | The GenAI libraries we use are PyTorch-first | transformers/diffusers/peft/trl logos as text boxes | Ecosystem map | — | DL pp.36–37 | S1–S4 |
-| 5 | Try：先回顧你跑過的 Keras 版 | ★ | Try | You already know every step; Keras hid the loop | Keras code excerpt (Sequential CNN, compile, fit) | Code | Lab cell 1 | DL pp.38–55, LabDay3-2 | — |
-| 6 | Keras ↔ PyTorch 對照表 | ★ | Open | Model/compile/fit ↔ nn.Module/optimizer/loop | 7-row table | Table | Whole lab | DL pp.16–33 | — |
-| 7 | Tensor：dtype 與 device | ★ | Open | Data and model must be on the same device | `torch.tensor`, `.dtype`, `.to(device)`; error message when mismatched | Code + error | Lab | Vibe 12a | S5 |
-| 8 | 通道放哪裡？HWC vs CHW | ★ | Open | Keras [B,32,32,3]; PyTorch [B,3,32,32] | Picture of the same image in two layouts; `permute` | Two stacks | Lab | Vibe 12a (shape) | S5 |
-| 9 | nn.Module：和繼承 keras.Model 一樣 | ★ | Open | `__init__` builds layers, `forward` connects them | `class Net(nn.Module)` excerpt | Code with Chinese reading | Lab | DL p.20; Vibe 13 | S5 |
-| 10 | 練習：預測每一層的輸出 shape | ★ | Open | No-AI checkpoint | FillIn table: input [64,3,32,32] → conv1 → pool → … → logits | `table.fill` | Lab cell | — | — |
-| 11 | 練習解答 (hostOnly) | ★ | — | — | Filled + `print(x.shape)` method | — | — | — | — |
-| 12 | Dataset 與 DataLoader | ★ | Open | DataLoader = batches + shuffle, like `fit(batch_size=…)` | torchvision CIFAR10 + transforms + DataLoader | Code | Lab | DL pp.16–33 | S5 |
-| 13 | 訓練一步：五行程式 | ★ | Open | forward → loss → zero_grad → backward → step | Code with Chinese reading per line (golden ex. 4) | Code + readings | Lab | DL pp.25–27 | S5 |
-| 14 | 常見錯誤：忘了 zero_grad | ★ | Open | Gradients add up unless cleared | Before/after of `.grad` values over two steps (computed in lab) | Before/after | Lab | — | S5 |
-| 15 | 評估：model.eval() 與 torch.no_grad() | ★ | Open | eval switches dropout/BN; no_grad saves memory | Code; decorator `@torch.no_grad()` explained | Code | Lab | — | S5 |
-| 16 | 存檔：state_dict | ★ | Ship | Save weights, rebuild class, load | `torch.save(model.state_dict())` / `load_state_dict` | Code | Lab | — | S5 |
-| 17 | Broadcasting | ○ | Open | Shapes stretch to match from the right | `[64,3,32,32] - [3,1,1]` normalisation | Picture | — | Vibe 12a | — |
-| 18 | 暖身：用梯度下降找平均值 | ○ | Open | Minimising squared error by autograd finds the mean (MLE intuition) | 5-line autograd fit of μ to data | Code + curve | Lab optional cell | — | — |
-| 19 | Lab 1/3：Specify | ★ | Lab | Four checkpoints for the port | 【目標】【輸入與輸出】【限制】【驗收】; data link | Skeleton | L1-3 | — | — |
-| 20 | Lab 2/3：Generate → Execute | ★ | Lab | Agent writes, you audit | PromptBox; TODO cells; fallback | PromptBox | L1-3 | Vibe 01 | — |
-| 21 | Lab 3/3：Audit → Iterate | ★ | Lab | "Runs" ≠ "correct" | Audit table: shapes, loss falling, accuracy vs Keras, eval/no_grad present, normalisation | Audit table | L1-3 | — | — |
-| 22 | Lightning / Accelerate（只認名字） | △ | — | Wrappers exist; learn the loop first | Two named boxes | — | — | — | — |
-| 23 | 總整理 / 隨堂檢核 | ★ | — | (two slides) | MCQ ×4 | — | — | — | — |
-| 24 | 下一步 (hostOnly) | ★ | — | — | D1-4 preview | — | — | — | — |
-
-(Slide 23 is two slides → deck total 25 incl. 2 hostOnly.)
-
-### Lab L1-3 spec (`lab03-keras-to-pytorch.ipynb`, ~45 min)
-- Model: the LabDay3-2 CNN architecture. **待確認:** the exact layers must be copied from the DL course notebook; until then the notebook uses the classic Keras CIFAR-10 CNN (Conv32-Conv32-Pool-Conv64-Conv64-Pool-Dense512-Dropout-Dense10) and says so.
-- Expected outputs: training loss per epoch; test accuracy; Keras reference accuracy (from the student's own DL run or the instructor's run); saved `cifar_cnn.pt`.
-- Checkpoints: shape table matches `print`; loss decreases; accuracy within ±2 pp of Keras reference at equal epochs.
-- No-AI checkpoint: slide 10.
-- Fallback: no GPU → 1 epoch on CPU with a subset; no agent → TODO cells from slide excerpts; disconnect → solution notebook.
-
-### Risk: "the agent's port runs" ≠ "the port is correct" (audit table, slide 21).
+### Risk: "the code runs" ≠ "the model is right" (Measure slide: KPI + confused classes).
 
 ---
 

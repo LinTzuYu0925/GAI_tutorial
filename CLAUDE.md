@@ -32,8 +32,10 @@ Don't skip ahead. Check which phase the work is in before producing anything.
   - Don't open a block with theory.
 - **LLMs are taught on Day 5** (decided 2026-11-22), just before the Agent module. Day 1's GenAI tour gives an early taste.
 - **Labs use PyTorch + Hugging Face** (`transformers`, `diffusers`, `peft`, `trl`). This differs from the Keras used in the DL course and the 2024 deck.
-  - Students know only Keras, so the course opens with a ~2hr **Keras→PyTorch bridge**.
-  - The bridge re-implements a notebook every student has run: the DL course's LabDay3-2 CIFAR-10 CNN.
+  - **Students do not actually know Keras** (found in class, 2026-12-01). They know DL concepts (layers, loss, backprop, CNN) but can't code any framework. Never anchor a slide on Keras; anchor on NumPy and sklearn `fit/predict`.
+  - The PyTorch bridge has two decks:
+    - **03a** (pre-class self-study, ~2.5h): the computation-graph mental model behind tensors, autograd, `zero_grad`/`no_grad`/`detach`/`.item()`/`eval`, the five-line loop and `nn.Module`, on a tiny sensor OK/NG ticket, checked against sklearn.
+    - **03** (D1-3, 2h): the CIFAR-10 CNN with the same `Net` as deck 04, built with no Keras.
   - Open item: confirm with 艾鍗 that TF isn't mandated program-wide.
 - **Compute is Google Colab, T4 (16GB).** Every lab must fit T4 VRAM and a free-tier session (use small models, fp16/4-bit, SD1.5/SDXL-Turbo class).
 - **GAI runs before the Agent module.**

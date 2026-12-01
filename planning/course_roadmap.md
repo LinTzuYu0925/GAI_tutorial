@@ -23,7 +23,7 @@ The plan follows three decisions the instructor made on 2026-11-22:
 |---|---|
 | Module | 生成式AI原理, 48 hours = 6 days × 4 sessions × 2h |
 | Audience | Career-switching trainees in the 產業新尖兵 program for 「AI 代理人與自動化工程師」 |
-| Already taught | Python via AI coding agents (Vibe Coding); sklearn ML; TF/Keras DL (DNN, CNN, transfer learning, YOLOv8). AE, U-Net, VAE, GAN and diffusion only at concept level (DL pp.72–87). **No** RNN/LSTM/Seq2Seq, PyTorch or LLM SDK calls (see curriculum-analysis.md) |
+| Already taught | Python via AI coding agents (Vibe Coding); sklearn ML; TF/Keras DL (DNN, CNN, transfer learning, YOLOv8), **but in class (2026-12-01) students could not read Keras code: treat DL as concept-level only**. AE, U-Net, VAE, GAN and diffusion only at concept level (DL pp.72–87). **No** RNN/LSTM/Seq2Seq, PyTorch or LLM SDK calls (see curriculum-analysis.md) |
 | Compute | Google Colab free tier, T4 16GB. Kaggle is the backup GPU when Colab quota runs out |
 | Framework | PyTorch + Hugging Face (`transformers`, `diffusers`, `peft`, `trl`), Gradio for demos |
 | Place in program | After 深度學習; before Agent 自動化實務 (tool calling, MCP, RAG, multi-agent) and Text-to-SQL 與向量資料庫 |
@@ -270,30 +270,42 @@ Each session block below lists:
 - **Lab L1-2.** The GenAI tour, text + image: a small open instruct LLM, plus SD1.5 + LCM-LoRA for few-step images, plus one cloud call. Fallback: open models only.
 - **Risk.** Prompt privacy on free tiers (prompts may be reused); who owns generated output.
 
-#### D1-3 · Factory IT: 「瑕疵分類器是 Keras 寫的，生成式工具卻都是 PyTorch」 (bridge)
-- **Ticket.** Port the existing Keras defect classifier to PyTorch so it fits the Hugging Face ecosystem. The DL course's LabDay3-2 CIFAR-10 CNN stands in for the classifier.
+#### D1-3a · QA (pre-class self-study): 「感測器判 OK/NG，sklearn 做得到，為什麼要學 PyTorch？」 (bridge, part 1)
+- **Why it exists (2026-12-01).** Deck 03 assumed Keras; students turned out not to know Keras at all (DL concepts yes, framework code no). 03a is assigned before Day 1 so 03 can assume the PyTorch mechanics.
+- **Ticket.** QA wants an OK/NG call from two sensor readings (temperature, vibration; synthetic, curved boundary). sklearn `LogisticRegression` is the baseline they know; a small PyTorch MLP beats it.
+- **Goal.** A student can read any training or inference cell in decks 03–22 and say what each PyTorch line does to the tensors and the computation graph.
+- **★**
+  - Tensor = NumPy array + gradient tracking + device; NumPy ↔ tensor; dtype (float32 / long); `.to(device)`.
+  - Computation graph: forward records (`grad_fn`); `backward()` walks it in reverse (chain rule, by hand on `y = wx + b`); only `requires_grad` leaves get `.grad`.
+  - `.grad` accumulates → `zero_grad()`; updates must not be recorded → `torch.no_grad()`.
+  - Hand-written gradient step → `nn.Linear` + optimizer → the five lines → `nn.Module`.
+  - `no_grad` vs `eval()`; `.item()` and `.detach()` (leaving the graph).
+  - Reading real code: label the lines of deck 05's AE loop and deck 09's GAN D-step.
+- **○** The graph is freed after `backward()`; gradient accumulation on T4.
+- **△** Derivation of the logistic-loss gradient.
+- **Recall.** NumPy arrays (數據代理人 pp.47–49; Vibe 12a); sklearn `fit/predict`, LogisticRegression (ML pp.42–43); gradient descent and backprop as concepts (ML pp.24–34; DL pp.23–30).
+- **Lab L1-3a.** Self-study notebook, CPU is enough; small typed TODOs, each followed by a ✅/❌ self-check.
+
+#### D1-3 · Factory IT: 「第一個 PyTorch 影像分類器」 (bridge, part 2)
+- **Ticket.** Train the company's first defect-image classifier in PyTorch so it fits the Hugging Face ecosystem. CIFAR-10 stands in for defect images. (No Keras port: rewritten 2026-12-01.)
 - **Steps.**
   - Frame: why PyTorch (HF, diffusers, peft and trl are PyTorch-first).
-  - Try: re-run the familiar Keras notebook.
-  - Open: map each Keras step to PyTorch.
-  - Adapt: port it.
-  - Measure: accuracy matches the Keras version within tolerance.
+  - Try: one-slide recall of 03a's five lines.
+  - Open: images as `[B, C, H, W]` tensors, `Dataset`/`DataLoader`, a CNN as `nn.Module`.
+  - Adapt: reuse 03a's loop on images.
+  - Measure: test accuracy against a stated target, plus which classes it confuses.
   - Ship: a saved `state_dict`.
 - **★**
-  - Keras→PyTorch mapping table: `Model`/`compile`/`fit` ↔ `nn.Module`/optimizer/loop.
-  - Tensors, dtype, device, `.to(device)`.
   - CHW vs HWC.
-  - Autograd: `backward()`, `optimizer.step()`, `zero_grad()`.
-  - `nn.Module` subclassing, the same pattern as subclassing `keras.Model`.
   - `Dataset` and `DataLoader`.
-  - Training and evaluation loop.
-  - `model.eval()` + `torch.no_grad()`; decorator syntax is explained here, at first use.
+  - CNN `nn.Module` with layer-by-layer shape prediction (the `Net` shared with deck 04).
+  - Training and evaluation loop (recall 03a); `model.eval()` + `torch.no_grad()` with Dropout.
   - Saving and loading a `state_dict`.
-- **○** Broadcasting; PIL image I/O; a 5-line autograd warm-up that fits a Gaussian to data (MLE intuition, also used again in D5-2).
+- **○** Broadcasting; a 5-line autograd warm-up that fits a Gaussian to data (MLE intuition, also used again in D5-2).
 - **△** PyTorch Lightning / Accelerate (named only).
-- **Recall.** DL pp.16–33 (Keras training loop); DL p.20 (subclassing `keras.Model`); DL pp.36–37, 94–97 (TF vs PyTorch; PyTorch appendix); DL pp.38–55 (CNN); Vibe 12a (shape, dtype); Vibe 13 (classes).
-- **Lab L1-3.** Port LabDay3-2 to PyTorch and compare accuracy. No-AI checkpoint: predict each layer's output shape before running.
-- **Risk.** "The agent's port runs" ≠ "the port is correct".
+- **Recall.** 03a (the whole loop); DL pp.38–55 (CNN as a concept); Vibe 12a (shape, dtype); Vibe 13 (classes).
+- **Lab L1-3.** Train the CNN on CIFAR-10 and save it. No-AI checkpoint: predict each layer's output shape before running.
+- **Risk.** "The code runs" ≠ "the model is right".
 
 #### D1-4 · IT: 「Colab 斷線害我們白訓練一天；主管要能點的展示」 (K10, #2)
 - **Ticket.** Make training survive Colab disconnects, and show results as something a manager can click.
@@ -862,7 +874,8 @@ Mode:
 |---|---|---|---|---|---|
 | L1-1 | — | Ticket briefs | — | No GPU | — |
 | L1-2 | T | Course briefs | Small open instruct LLM (Apache-2.0 class); SD1.5 mirror + LCM-LoRA; one cloud API | fp16; open-model fallback without a key | Avoid non-commercial SDXL-Turbo in labs |
-| L1-3 | O | CIFAR-10 (torchvision) | LabDay3-2 CNN in PyTorch | Small; fast | Compare with the Keras accuracy |
+| L1-3a | O | Synthetic sensor OK/NG (in-notebook) | sklearn LogisticRegression vs PyTorch MLP | Tiny; CPU | Self-study; self-check cells |
+| L1-3 | O | CIFAR-10 (torchvision) | CNN `Net` (shared with L1-4) in PyTorch | Small; fast | Target accuracy + confused classes |
 | L1-4 | O/T | CIFAR-10 | L1-3 model + one Hub model | Drive checkpoints | Disk space for the HF cache |
 | L2-1 | O (C) | VisA, one PCB category, good-only training | Conv AE | Low resolution; instructor checkpoint | Confirm the AE baseline works at the chosen resolution |
 | L2-2 | O (C) | VisA good images + synthetic defects; real VisA masks for testing | U-Net | Instructor-prepared test split | Procedural textures only (no unlicensed texture sets) |

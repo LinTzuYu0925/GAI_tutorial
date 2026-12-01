@@ -1,6 +1,6 @@
 # 單元 03a · PyTorch 第一步：張量怎麼記住梯度
 
-> 依據：`planning/course_roadmap.md` D1-3a、`planning/slide-plan/D1-value-and-tooling.md` D1-3a。**狀態：草稿，待講師核准**（instructional-design 第 6 步：核准前不製作投影片與 Lab）。
+> 依據：`planning/course_roadmap.md` D1-3a、`planning/slide-plan/D1-value-and-tooling.md` D1-3a。**狀態：講師核准（2026-12-02），已製作**。
 > 格式：**課前自學**（第一天第三堂之前完成），跟著投影片做（`followalong-lab` skill）。每格有代號（S1、A1…），投影片用 `<CellRef>` 指向它。
 > 為什麼有這份：D1-3 上課時發現學員**不會 Keras**（DL 概念懂，但沒寫過任何框架的程式）。03a 用學員真的會的 NumPy 與 sklearn 當起點，建立 PyTorch 的基本功，讓 03 以後每一堂的程式碼都讀得懂。
 

@@ -9,7 +9,7 @@
 > | D1-1 | `01-genai-value-map` | L1-1 use-case canvas (no GPU) |
 > | D1-2 | `02-genai-tour` | L1-2 `lab02-genai-tour.ipynb` |
 > | D1-3a (pre-class self-study, added 2026-12-01) | `03a-pytorch-first-steps` | L1-3a `lab03a-pytorch-first-steps.ipynb` |
-> | D1-3 | `03-keras-to-pytorch` (to be renamed `03-pytorch-image-classifier`) | L1-3 `lab03-pytorch-image-classifier.ipynb` |
+> | D1-3 | `03-pytorch-image-classifier` (renamed from `03-keras-to-pytorch` on 2026-12-02) | L1-3 `lab03-pytorch-image-classifier.ipynb` |
 > | D1-4 | `04-colab-hub-gradio` | L1-4 `lab04-checkpoint-gradio.ipynb` |
 >
 > D2-1 is in [D2-factory-qa.md](D2-factory-qa.md) as deck `05-ae-anomaly-detection`.
@@ -153,7 +153,7 @@
 
 ## D1-3a · QA (pre-class self-study): 「感測器判 OK/NG，sklearn 做得到，為什麼要學 PyTorch？」 (bridge part 1) → deck `03a-pytorch-first-steps`
 
-> **Added 2026-12-01.** Deck 03 was taught as a Keras→PyTorch port, and it failed: students do not know Keras (DL concepts yes, framework code no). 03a is self-study before D1-3. It anchors on NumPy and sklearn and builds the **computation-graph** mental model, so every later lab's training and inference lines are readable. **Status: outline awaiting approval.** The slide-by-slide table (34 slides, 2 hostOnly), the cell map and the quiz drafts are in [03a-pytorch-first-steps/outline.md](../../03a-pytorch-first-steps/outline.md). This section keeps the ticket, objectives and lab spec.
+> **Added 2026-12-01.** Deck 03 was taught as a Keras→PyTorch port, and it failed: students do not know Keras (DL concepts yes, framework code no). 03a is self-study before D1-3. It anchors on NumPy and sklearn and builds the **computation-graph** mental model, so every later lab's training and inference lines are readable. **Status: approved 2026-12-02 and built.** The slide-by-slide table (34 slides, 2 hostOnly), the cell map and the quiz drafts are in [03a-pytorch-first-steps/outline.md](../../03a-pytorch-first-steps/outline.md). This section keeps the ticket, objectives and lab spec.
 
 ### Ticket card
 
@@ -195,9 +195,9 @@
 
 ---
 
-## D1-3 · Factory IT: 「第一個 PyTorch 影像分類器」 (bridge part 2) → deck `03-keras-to-pytorch` (rename to `03-pytorch-image-classifier` after approval)
+## D1-3 · Factory IT: 「第一個 PyTorch 影像分類器」 (bridge part 2) → deck `03-pytorch-image-classifier` (renamed from `03-keras-to-pytorch`)
 
-> **Rewritten 2026-12-01, no Keras.** **Status: outline awaiting approval.** The slide table (24 slides, 2 hostOnly) and cell map are in [03-keras-to-pytorch/outline.md](../../03-keras-to-pytorch/outline.md).
+> **Rewritten 2026-12-01, no Keras.** **Status: approved 2026-12-02 and built.** The slide table (24 slides, 2 hostOnly) and cell map are in [03-pytorch-image-classifier/outline.md](../../03-pytorch-image-classifier/outline.md).
 
 ### Ticket card
 

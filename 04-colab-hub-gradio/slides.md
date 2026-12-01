@@ -861,11 +861,11 @@ https://gradio.app/main/guides/understanding-gradio-share-links
 
 <div class="steps mt-3">
   <div><span class="num">1</span><strong>第三張需求評估表</strong>：挑課程地圖上任一張需求單（D3–D6），填 L01 的八格</div>
-  <div><span class="num">2</span><strong>完成移植</strong>：lab03 跑完 10 個 epoch，和 Keras 版比較準確率</div>
+  <div><span class="num">2</span><strong>完成分類器</strong>：lab03 跑完 10 個 epoch，寫下準確率和最常搞混的兩類</div>
   <div><span class="num">3</span><strong>VRAM 實測</strong>：lab04 的 B4 表填完，換一個 1.5B 模型再量一次（記得先估算）</div>
 </div>
 
-<div class="takeaway mt-6">每一題都對應今天的一個交付物：畫布、移植、VRAM 表。</div>
+<div class="takeaway mt-6">每一題都對應今天的一個交付物：畫布、分類器、VRAM 表。</div>
 
 <!--
 ★ 作業（2 分）：1.5B 模型可以用 Qwen/Qwen2.5-1.5B-Instruct（授權待確認，roadmap §9.2 提到不同大小授權可能不同——這也是作業的一部分：讀出它的授權）。

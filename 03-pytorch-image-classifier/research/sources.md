@@ -1,4 +1,4 @@
-# 03-keras-to-pytorch 查證紀錄
+# 03-pytorch-image-classifier 查證紀錄（2026-12-02 前名為 03-keras-to-pytorch）
 
 **2026-11-23 製作時沒有上網核對；下列標「待確認」。** shape 由卷積規則推算，筆記本會逐層印出驗證。
 

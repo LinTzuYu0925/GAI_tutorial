@@ -1,8 +1,8 @@
 # D1-3 · 第一個 PyTorch 影像分類器
 
-> 依據：`planning/course_roadmap.md` D1-3、`planning/slide-plan/D1-value-and-tooling.md` D1-3。**狀態：改版草稿，待講師核准（2026-12-01）**。
+> 依據：`planning/course_roadmap.md` D1-3、`planning/slide-plan/D1-value-and-tooling.md` D1-3。**狀態：講師核准（2026-12-02），已製作**。
 > 改版原因：舊版以「從 Keras 搬到 PyTorch」為主軸，但學員**不會 Keras**。新版完全不提 Keras，改成接續課前自學的 **03a**：03a 在小資料上學會 Tensor、計算圖、五行訓練與 `nn.Module`，03 把同一個迴圈用在影像上。
-> 核准後資料夾改名為 `03-pytorch-image-classifier`（學員網站會顯示資料夾名稱）。
+> 資料夾已由 `03-keras-to-pytorch` 改名為 `03-pytorch-image-classifier`（2026-12-02）。
 > 時間：2 小時。**不教**：Lightning、Accelerate、分散式訓練、自訂 CUDA。
 
 ## 1. 學員假設與學習目標
@@ -36,30 +36,30 @@
 <!-- slide-table:start -->
 | # | 標題 | 區塊 | 一句話重點 | ★/○/△ | 學員看得到 |
 |---|---|---|---|---|---|
-| 1 | 第一個 PyTorch 影像分類器 | 生成式AI原理 · L03 | | ★ | 是 |
-| 2 | 工廠資訊組：瑕疵影像要自動分類 | 00 · Frame（定義問題） | 需求單：用 PyTorch 訓練第一個影像分類器（CIFAR-10 代替瑕疵影像） | ★ | 是 |
-| 3 | 今天結束時，你能夠…… | 學習目標 | | ★ | 是 |
-| 4 | 為什麼是 PyTorch？ | 00 · Frame | 這門課要用的生成式工具（transformers、diffusers、peft、trl）都建在 PyTorch 上 | ★ | 是 |
-| 5 | 跟著投影片，一格一格做 | 01 · Try · Lab L1-3 · 跟著做 | 開筆記本、找 ▶ 代號（S1：套件、device、EPOCHS） | ★ | 是 |
-| 6 | 先回顧 03a：五行和計算圖 | 01 · Try（回顧） | 五行各對計算圖做什麼；今天只多了「影像」和「一批一批」 | ★ | 是 |
-| 7 | 影像也是 Tensor：通道放前面 | 02 · Open · 影像張量 | PyTorch [B, C, H, W]；畫圖時 permute 成 [H, W, C]（A1） | ★ | 是 |
-| 8 | Dataset 與 DataLoader：一批一批、打亂地給 | 02 · Open · 資料 | 03a 整批餵；影像太多，要分批（A2 寫） | ★ | 是 |
-| 9 | CNN 也是 nn.Module | 02 · Open · nn.Module | 和 03a 的 TinyNet 一樣：`__init__` 建層、`forward` 接線；Conv2d 要寫輸入通道數 | ★ | 是 |
-| 10 | 寫 Net：卷積區塊＋分類器 | 02 · Open · nn.Module | 分兩小格寫；寫好先別執行，下一頁先預測 shape（A3 寫） | ★ | 是 |
-| 11 | 練習：預測每一層的輸出 shape | 02 · Open · 練習 | FillIn 表；再跑 A3 對答案 | ★ | 是 |
-| 12 | 練習解答：64 × 6 × 6 ＝ 2304 是這樣來的 | 02 · Open · 練習解答 | | ★ | 否（hostOnly） |
-| 13 | 訓練一個 epoch：03a 的五行，外面多一層迴圈 | 03 · Adapt · 訓練迴圈 | `for x, y in loader` → `.to(device)` → 五行 → `.item()` 記 loss（B1 寫） | ★ | 是 |
-| 14 | 評估：eval() 在 CNN 上真的有差 | 03 · Adapt · 評估 | 這個 Net 有 Dropout；同一批資料 train() 和 eval() 輸出不同（B2） | ★ | 是 |
-| 15 | 開始訓練：一個 epoch 一行 | 03 · Adapt · 訓練 | 之後每個生成模型的訓練格都長這樣（B3） | ★ | 是 |
-| 16 | 驗收：達標了嗎？哪幾類最容易搞混？ | 04 · Measure（驗收） | 總準確率對照需求單 KPI；每類準確率與混淆最多的一對（C1） | ★ | 是 |
-| 17 | 存檔：只存權重（state_dict） | 05 · Ship（交付） | state_dict 就是 03a 的葉節點；載入要先有同樣的 Net（C2 寫） | ★ | 是 |
-| 18 | Broadcasting（廣播）：shape 不同也能相減 | 附錄 · 選修 | 從最後一維往前對齊 | ○ | 是 |
-| 19 | 加碼：用梯度下降找平均值 | 附錄 · 選修 | MLE 直覺（C3） | ○ | 是 |
-| 20 | PyTorch Lightning、Accelerate | 附錄 · 只認名字 | 先會自己寫迴圈，再用工具省事 | △ | 是 |
-| 21 | 今天學到的概念鏈 | 總整理 | 影像張量 → DataLoader → CNN Module → 五行 → eval → state_dict | ★ | 是 |
-| 22 | 隨堂檢核 1／2（iPAS 題型）：點選答案 | 隨堂檢核 | | ★ | 是 |
-| 23 | 隨堂檢核 2／2（iPAS 題型）：點選答案 | 隨堂檢核 | | ★ | 是 |
-| 24 | 下一堂 L04：斷線不怕、主管點得到 | 下一步 | | ★ | 否（hostOnly） |
+| 1 | 第一個 PyTorch 影像分類器 | 生成式AI原理 · L03 |  | ★ | 是 |
+| 2 | 工廠資訊組：瑕疵影像要自動分類 | 00 · Frame（定義問題） |  | ★ | 是 |
+| 3 | 今天結束時，你能夠…… | 學習目標 |  | ★ | 是 |
+| 4 | 為什麼是 PyTorch？ | 00 · Frame | 這門課要用的生成式工具都建在 PyTorch 上；今天的分類器是第一個完整的 PyTorch 模型。 | ★ | 是 |
+| 5 | 跟著投影片，一格一格做 | 01 · Try（先用現成的）· Lab L1-3 · 跟著做 |  | ★ | 是 |
+| 6 | 先回顧 L03a：五行和計算圖 | 01 · Try · 回顧 L03a | 今天只多兩件事：資料變成影像，而且太多了，要一批一批給。五行一個字都不改。 | ★ | 是 |
+| 7 | 影像也是 Tensor：通道放前面 | 02 · Open（打開黑盒子）· 影像張量 |  | ★ | 是 |
+| 8 | Dataset 與 DataLoader：一批一批、打亂地給 | 02 · Open · 資料 |  | ★ | 是 |
+| 9 | CNN 也是 nn.Module | 02 · Open · nn.Module | PyTorch 的卷積要自己寫「輸入通道數」：上一層輸出幾個通道，下一層就寫幾個。 | ★ | 是 |
+| 10 | 寫 Net：卷積區塊＋分類器 | 02 · Open · nn.Module | 寫好、讀懂，先別按執行：下一頁先預測每一層的 shape，再跑 A3 對答案。 | ★ | 是 |
+| 11 | 練習：預測每一層的輸出 shape | 02 · Open · nn.Module · 練習 |  | ★ | 是 |
+| 12 | 練習解答：64 × 6 × 6 ＝ 2304 是這樣來的 | 02 · Open · nn.Module · 練習解答 | 怎麼對答案：筆記本逐層 print(h.shape)；Flatten 的數字寫錯，第一個 Linear 就會報 shape 錯誤。 | ★ | 否（hostOnly） |
+| 13 | 訓練一個 epoch：L03a 的五行，外面多一層迴圈 | 03 · Adapt（調成我們的）· 訓練迴圈 |  | ★ | 是 |
+| 14 | 評估：<code>eval()</code> 在 CNN 上真的有差 | 03 · Adapt · 評估 |  | ★ | 是 |
+| 15 | 開始訓練：一個 epoch 一行 | 03 · Adapt · 訓練 | 這幾行就是 sklearn 的 fit() 裡面藏的東西；之後每個生成模型的訓練格都長這樣。 | ★ | 是 |
+| 16 | 驗收：達標了嗎？哪兩類最容易搞混？ | 04 · Measure（驗收） | 總準確率高，不代表每一類都好：交給工廠前，要說得出模型最常在哪裡出錯。 | ★ | 是 |
+| 17 | 存檔：只存權重（state_dict） | 05 · Ship（交付） |  | ★ | 是 |
+| 18 | Broadcasting（廣播）：shape 不同也能相減 | 附錄 · 選修 | 從最後一維往前對齊；大小是 1 的維度會自動延伸。 | ○ | 是 |
+| 19 | 加碼：用梯度下降找平均值 | 附錄 · 選修 | 「找參數讓資料最像模型會產生的」——這就是訓練生成模型的核心。 | ○ | 是 |
+| 20 | PyTorch Lightning、Accelerate | 附錄 · 只認名字 | 先會自己寫迴圈，再用工具省事；這門課不用它們。 | △ | 是 |
+| 21 | 今天學到的概念鏈 | 總整理 | 之後每個生成模型都用同一個迴圈，只換模型和損失函數。 | ★ | 是 |
+| 22 | 隨堂檢核 1／2（iPAS 題型）：點選答案 | 隨堂檢核 |  | ★ | 是 |
+| 23 | 隨堂檢核 2／2（iPAS 題型）：點選答案 | 隨堂檢核 |  | ★ | 是 |
+| 24 | 下一堂 L04：斷線不怕、主管點得到 | 下一步 |  | ★ | 否（hostOnly） |
 <!-- slide-table:end -->
 
 **和舊版的差別**：刪掉「Keras 回顧」「Keras ↔ PyTorch 對照表」「Tensor／device」（03a 已教）、Keras 參考格 A1；舊的「忘了 zero_grad」「eval＋no_grad」兩頁合併成第 14 頁（只講 Dropout 的實際差異，原理指回 03a）；稽核頁改成對照需求單 KPI＋混淆類別；新增第 6 頁（回顧 03a）。`Net` 架構不變，必須和 `04-colab-hub-gradio/materials/src/lab04-checkpoint-gradio.py` 的 `Net` 一致。

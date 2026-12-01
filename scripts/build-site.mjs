@@ -106,7 +106,7 @@ for (const deck of allDecks) {
     zipDir(stageRoot, deck, join(pageDir, zipName))
     console.log(`${deck}: ${zipName} ← ${shipped.length > 8 ? `${shipped.slice(0, 8).join(', ')} … (+${shipped.length - 8})` : shipped.join(', ')}`)
   }
-  cards[deck] = { deck, num: deck.slice(0, 2), title: deckTitle(deck), notebooks, solutions, zipName,
+  cards[deck] = { deck, num: deck.match(/^\d\d[a-z]?/)[0], title: deckTitle(deck), notebooks, solutions, zipName,
     hasData: shipped.some(p => p.startsWith('data/') || !/\.(ipynb|py)$/.test(p)) }
 }
 rmSync(stageRoot, { recursive: true, force: true })

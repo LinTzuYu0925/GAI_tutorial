@@ -46,33 +46,33 @@
 | 1 | PyTorch 第一步：張量怎麼記住梯度 | 生成式AI原理 · 單元 03a（課前自學） |  | ★ | 是 |
 | 2 | 品保課：感測器判 OK／NG | 00 · Frame（定義問題） |  | ★ | 是 |
 | 3 | 自學完，你能夠…… | 學習目標 |  | ★ | 是 |
-| 4 | sklearn 有 <code>fit()</code>，為什麼還要 PyTorch？ | 00 · Frame | 這門課的生成式工具（transformers、diffusers、peft）都建在 PyTorch 上，訓練就是自己寫的迴圈。 | ★ | 是 |
+| 4 | sklearn 有 <code>fit()</code>，為什麼還要 PyTorch？ | 00 · Frame | 這門課的生成式工具都建在 PyTorch 上；大部分 Lab 自己寫迴圈，L20 的 SFTTrainer 只是把同一個迴圈包起來。 | ★ | 是 |
 | 5 | 怎麼自學這份投影片 | 01 · Try（先用現成的）· Lab L1-3a · 自學 |  | ★ | 是 |
 | 6 | 先看資料：兩個感測值、兩種結果 | 01 · Try（先用現成的） |  | ★ | 是 |
-| 7 | 用你會的 sklearn 先做一次 | 01 · Try（先用現成的） | 0.890 就是我們要贏的基準。等一下你會先用 PyTorch「手寫」出同樣的模型，再加一層贏過它。 | ★ | 是 |
+| 7 | 用你會的 sklearn 先做一次 | 01 · Try（先用現成的） | 0.890 是要贏的基準：先用 PyTorch 手寫出同樣的模型，再加一層贏過它。 | ★ | 是 |
 | 8 | Tensor ＝ NumPy 陣列 ＋ 梯度追蹤 ＋ 裝置 | 02 · Open（打開黑盒子）· Tensor |  | ★ | 是 |
 | 9 | 和 NumPy 幾乎一樣 | 02 · Open · Tensor · ① 資料 |  | ★ | 是 |
 | 10 | dtype：第一個陷阱 | 02 · Open · Tensor · ① 資料 |  | ★ | 是 |
-| 11 | device：資料和模型要在同一個地方 | 02 · Open · Tensor · ③ 裝置 | 看到 .to(device)，先看左邊有沒有接回來。這份資料很小，CPU 就夠；L03 以後會用到 GPU。 | ★ | 是 |
+| 11 | device：資料和模型要在同一個地方 | 02 · Open · Tensor · ③ 裝置 |  | ★ | 是 |
 | 12 | Forward：邊算邊記帳 | 03 · Open · 計算圖 · ② 梯度追蹤 |  | ★ | 是 |
 | 13 | 練習：手算 backward | 03 · Open · 計算圖 · 練習 |  | ★ | 是 |
-| 14 | <code>backward()</code> 對答案：誰拿得到 <code>.grad</code>？ | 03 · Open · 計算圖 | 只有「自己建、開了 requires_grad」的葉節點收梯度。把它關掉（requires_grad=False）就是凍結：L15、L20 的 LoRA 就是這樣只訓練一小部分。 | ★ | 是 |
+| 14 | <code>backward()</code> 對答案：誰拿得到 <code>.grad</code>？ | 03 · Open · 計算圖 |  | ★ | 是 |
 | 15 | 這本帳只能用一次 | 03 · Open · 計算圖 | 所以每一步訓練都要重新 forward：重新記一本新的帳，再 backward。 | ○ | 是 |
 | 16 | <code>.grad</code> 會累加，不會覆蓋 | 03 · Open · 梯度 |  | ★ | 是 |
 | 17 | 更新參數不能記帳 → <code>torch.no_grad()</code> | 03 · Open · 梯度 |  | ★ | 是 |
-| 18 | 手寫訓練：在感測資料上跑 200 步 | 03 · Open · 梯度 | 分界一樣是直線，準確率和 sklearn 幾乎一樣：你剛剛手寫出了 LogisticRegression 的 fit()。 | ★ | 是 |
+| 18 | 手寫訓練：在感測資料上跑 200 步 | 03 · Open · 梯度 |  | ★ | 是 |
 | 19 | <code>no_grad</code> 和 <code>eval()</code> 不一樣 | 03 · Open · 兩個開關 | 評估和推論：兩個都要。model.eval() ＋ with torch.no_grad():，L03～L22 每一堂都會看到這一對。 | ★ | 是 |
 | 20 | 離開計算圖：<code>.item()</code> 與 <code>.detach()</code> | 03 · Open · 兩個開關 |  | ★ | 是 |
 | 21 | 換成 <code>nn.Linear</code> ＋ optimizer：五行 | 04 · Adapt（調成我們的） |  | ★ | 是 |
 | 22 | optimizer 做的，就是你手寫的那幾行 | 04 · Adapt | 梯度是 backward() 算的；optimizer 只負責「用梯度去更新」和「清掉梯度」。 | ★ | 是 |
-| 23 | <code>nn.Module</code>：把層和接線包起來 | 04 · Adapt | 在 __init__ 裡建的層，它們的權重會自動變成葉節點、出現在 model.parameters()：optimizer 就是從這裡拿到要更新的東西。 | ★ | 是 |
+| 23 | <code>nn.Module</code>：把層和接線包起來 | 04 · Adapt | __init__ 裡建的層，權重自動變成葉節點、出現在 model.parameters()：optimizer 就從這裡拿。 | ★ | 是 |
 | 24 | 加一層隱藏層：同樣的五行 | 04 · Adapt |  | ★ | 是 |
 | 25 | 驗收：測試集上贏過 sklearn 了嗎？ | 05 · Measure（驗收） |  | ★ | 是 |
 | 26 | 讀真的程式 1：L05 的 AE 訓練格 | 06 · 讀程式 · 練習 |  | ★ | 是 |
 | 27 | 讀真的程式 2：L09 的 GAN 判別器那一步 | 06 · 讀程式 · 練習 |  | ★ | 是 |
-| 28 | 練習解答：讀程式 | 06 · 讀程式 · 練習解答 | L09：D 那一步用 fake.detach()（梯度不進 G）；G 那一步用原本的 fake（梯度要回到 G）。答案 1 C、2 B。 | ★ | 否（hostOnly） |
+| 28 | 練習解答：讀程式（先做完上兩頁再看） | 06 · 讀程式 · 練習解答 | L09：D 那一步用 fake.detach()（梯度不進 G）；G 那一步用原本的 fake（梯度要回到 G）。答案 1 C、2 B。 | ★ | 是 |
 | 29 | 速查表：之後每一堂都會看到的寫法 | 總整理 |  | ★ | 是 |
-| 30 | 今天學到的概念鏈 | 總整理 | 之後每一個生成模型，都是同一個五行迴圈：只換 ① 模型和 ② 損失。 | ★ | 是 |
+| 30 | 今天學到的概念鏈 | 總整理 | 幾乎每一個生成模型都是同一個五行迴圈，只換 ① 模型和 ② 損失；GAN 是兩組五行輪流。 | ★ | 是 |
 | 31 | 隨堂檢核 1／2（iPAS 題型）：點選答案 | 隨堂檢核 |  | ★ | 是 |
 | 32 | 隨堂檢核 2／2（iPAS 題型）：點選答案 | 隨堂檢核 |  | ★ | 是 |
 | 33 | 附錄：logistic loss 的梯度推導 | 附錄 · 選修 |  | △ | 是 |

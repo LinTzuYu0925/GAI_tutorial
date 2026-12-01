@@ -68,7 +68,7 @@ class: cover
 
 1. **轉換** NumPy 陣列與 Tensor，選對 dtype 和 device
 2. **說明** forward 怎麼「邊算邊記帳」，`backward()` 怎麼倒著走這本帳；**手算**一個小例子，和 `.grad` 對答案
-3. **解釋** `zero_grad()`、`torch.no_grad()`、`model.eval()`、`.item()`、`.detach()` 各自對計算圖做了什麼
+3. **解釋** `zero_grad()`、`torch.no_grad()`、`model.eval()`、`.item()`、`.detach()`、`requires_grad=False`（凍結）各自對計算圖做了什麼
 4. **寫出**訓練一步的五行程式，包成 `nn.Module`，在測試資料上贏過 sklearn
 5. **讀懂** L05（AE）和 L09（GAN）真正的訓練程式，逐行說出它在做什麼
 
@@ -96,7 +96,7 @@ class: cover
   <div class="node node--warm"><strong>LoRA（L15）</strong><small>凍結大模型，只訓練一小部分</small></div>
 </div>
 
-<div class="takeaway mt-4">這門課的生成式工具（transformers、diffusers、peft）都建在 PyTorch 上，訓練就是自己寫的迴圈。</div>
+<div class="takeaway mt-4">這門課的生成式工具都建在 PyTorch 上；大部分 Lab 自己寫迴圈，L20 的 SFTTrainer 只是把同一個迴圈包起來。</div>
 
 <!--
 ★ 為什麼（3 分）：不是 sklearn 不好。sklearn 的模型「固定」；生成模型的訓練方式各不相同，只能自己寫迴圈。
@@ -121,7 +121,7 @@ class: cover
 
 **三種格子**
 - <strong>跑</strong>：直接執行，對照投影片
-- <strong>寫</strong>：把 `...` 換成 1～4 行程式，下面會印 ✅ 或 ❌＋提示
+- <strong>寫</strong>：把 `...` 換成 1～5 行程式，下面會印 ✅ 或 ❌＋提示
 - <strong>看</strong>：讀懂就好
 
 卡住：`# 提示：` 那幾行可以交給 AI agent；最後才開 `-solution.ipynb`。
@@ -236,10 +236,9 @@ class: code-locked
 
 # 和 NumPy 幾乎一樣
 
-<table class="tight vlines" style="font-size:15.5px">
+<table class="tight vlines" style="font-size:16.5px">
 <thead><tr><th style="width:16%">要做的事</th><th>NumPy</th><th>PyTorch</th><th style="width:22%">實跑結果（兩邊一樣）</th></tr></thead>
 <tbody>
-<tr><td>建立</td><td><code>np.array([[1.,2.],[3.,4.]])</code></td><td><code>torch.tensor([[1.,2.],[3.,4.]])</code></td><td>—</td></tr>
 <tr><td>形狀</td><td><code>a.shape</code></td><td><code>t.shape</code></td><td><code>(2, 2)</code></td></tr>
 <tr><td>取一欄</td><td><code>a[:, 0]</code></td><td><code>t[:, 0]</code></td><td><code>[1, 3]</code></td></tr>
 <tr><td>矩陣乘法</td><td><code>a @ a</code></td><td><code>t @ t</code></td><td><code>[[7, 10], [15, 22]]</code></td></tr>
@@ -287,7 +286,7 @@ layer(torch.from_numpy(X_train)) # X_train 是 float64
 <table class="tight vlines" style="font-size:16.5px">
 <thead><tr><th>張量</th><th>形狀</th><th>dtype</th></tr></thead>
 <tbody>
-<tr><td><code>X_train_t</code>（特徵）</td><td>&#91;400, 2&#93;</td><td><code>float32</code>（<code>.float()</code>）</td></tr>
+<tr><td><code>X_train_t</code>（特徵）</td><td class="nw">&#91;400, 2&#93;</td><td><code>float32</code>（<code>.float()</code>）</td></tr>
 <tr><td><code>y_train_t</code>（類別）</td><td>&#91;400&#93;</td><td><code>int64</code>（<code>.long()</code>）</td></tr>
 </tbody>
 </table>
@@ -333,13 +332,13 @@ model = model.to(device)
   :options="['GPU', 'CPU', '看情況']"
   :why="['.to() 回傳新的張量，沒有接回來，x 本身沒變', '', '不是看情況：.to() 從來不會改動原本的 x']"
   explain="對：x.to(&quot;cuda&quot;) 回傳一個新的張量；沒有寫 x = …，x 還在 CPU。">
-<code>x = torch.ones(3)</code> 之後執行 <code>x.to("cuda")</code>（沒有接回來），x 在哪？
+在有 GPU 的 Colab 上：<code>x = torch.ones(3)</code> 之後執行 <code>x.to("cuda")</code>（沒有接回來），x 在哪？
 </Mcq>
 
 </div>
 </div>
 
-<CellRef id="A5" kind="run">用 dtype 示範「沒接回來」，再把四個資料張量搬到 device</CellRef>
+<CellRef id="A5" kind="run">用 dtype 示範「沒接回來」，再把四個資料張量搬到 device。看到 <code>.to(…)</code>，先看左邊有沒有接回來</CellRef>
 
 <div class="expect">實跑（A5.txt）：<code>沒接回來： torch.float32</code>　<code>接回來： torch.float64</code></div>
 
@@ -355,7 +354,7 @@ model = model.to(device)
 
 # Forward：邊算邊記帳
 
-<CompGraph mode="forward" :h="210" />
+<CompGraph mode="forward" :h="185" />
 
 <div class="grid grid-cols-[1.1fr_1fr] gap-4 mt-1" style="font-size:15px">
 <div>
@@ -371,6 +370,8 @@ loss = (y - t) ** 2        # t = 10 是答案
 <div>
 
 <div class="expect">實跑（B1.txt）：<code>y = tensor(7., grad_fn=&lt;AddBackward0&gt;)</code><br><code>loss = tensor(9., grad_fn=&lt;PowBackward0&gt;)</code></div>
+
+<div class="muted mt-1" style="font-size:15px"><code>grad_fn</code>＝「被誰算出來的」；這串紀錄＝計算圖。藍＝葉節點（自己建、要訓練）、橘＝資料</div>
 
 </div>
 </div>
@@ -421,22 +422,24 @@ class: code-locked
 
 # <code>backward()</code> 對答案：誰拿得到 <code>.grad</code>？
 
-<CompGraph mode="backward" :fns="false" :h="200" />
+<CompGraph mode="backward" :fns="false" :h="180" />
 
 <div class="grid grid-cols-[1fr_1.1fr] gap-4 mt-1" style="font-size:15px">
 <div>
 
 <div class="expect">實跑（B2.txt）：<code>w.grad = tensor(-18.) | b.grad = tensor(-6.)</code><br><code>x.grad = None</code>　<code>y.grad = None</code></div>
 
+<div class="muted mt-1" style="font-size:15px">−18：w 加一點點，loss 減少約 18 倍 → w 該調大</div>
+
 </div>
 <div>
 
-<table class="tight vlines" style="font-size:14.5px">
-<thead><tr><th style="width:26%">張量</th><th><code>.grad</code></th><th>為什麼</th></tr></thead>
+<table class="tight vlines" style="font-size:15.5px">
+<thead><tr><th style="width:30%">張量</th><th><code>.grad</code></th><th>為什麼</th></tr></thead>
 <tbody>
 <tr><td><code>w</code>、<code>b</code></td><td>−18、−6</td><td>葉節點＋<code>requires_grad</code></td></tr>
-<tr><td><code>x</code>、<code>y</code></td><td>None</td><td>x 是資料；y 是中間結果，用完不留</td></tr>
-<tr><td>凍結的參數</td><td>None</td><td><code>requires_grad=False</code>：L15、L20 的 LoRA</td></tr>
+<tr><td><code>x</code>、<code>y</code></td><td>None</td><td>資料／中間結果</td></tr>
+<tr><td>凍結的參數</td><td>None</td><td>關掉 requires_grad（L15、L20）</td></tr>
 </tbody>
 </table>
 
@@ -448,7 +451,7 @@ class: code-locked
 <!--
 ★ 對答案（5 分）：−6、−18、−6 和手算一樣。backward() 做的事就是我們剛才做的：沿著計算圖倒著走，每一步乘上局部斜率，最後把結果「累積」進葉節點的 .grad。
 梯度 −18 的意思：w 增加一點點，loss 會減少約 18 倍那麼多，所以 w 應該往大的方向調。
-凍結：之後 L15、L20 會看到 p.requires_grad = False，意思是「這個參數不收梯度、不會被更新」。
+凍結：L15 會看到 unet.requires_grad_(False)；L20 由 peft 自動凍結，程式裡用 p.requires_grad 檢查哪些參數要訓練。意思都是「這個參數不收梯度、不會被更新」。
 學員跟做：B2 約 1 分。
 -->
 
@@ -469,7 +472,7 @@ class: code-locked
 <div class="takeaway mt-4">所以每一步訓練都要重新 forward：重新記一本新的帳，再 backward。</div>
 
 <!--
-○ 選修（2 分）：為什麼要丟掉？大模型的中間值很佔記憶體（L03 的 CNN 一批就是幾十 MB），算完梯度就用不到了。
+○ 選修（2 分）：為什麼要丟掉？大模型的中間值很佔記憶體，算完梯度就用不到了。
 錯誤訊息裡的 retain_graph=True 這門課不會用到。
 -->
 
@@ -551,7 +554,7 @@ with torch.no_grad():  # 這個區塊裡不記帳
 
 <div class="expect">寫對時（B4.txt）：<code>更新前：w = 2.0  b = 1.0  loss = 9.0</code><br><code>更新後：w = 2.18  b = 1.06  loss = 5.76</code><br><code>✅ w = 2.18、b = 1.06、.grad 已清空</code></div>
 
-<div class="muted mt-1" style="font-size:15px">lr ＝ 0.01：w ＝ 2 − 0.01 × (−18) ＝ 2.18；loss 從 9 降到 5.76</div>
+<div class="muted mt-1" style="font-size:15px">lr ＝ 0.01：w ＝ 2 − 0.01 × (−18) ＝ 2.18；loss 從 9 降到 5.76。要寫 <code>w -= …</code>（原地改）；寫 <code>w = w - …</code> 會得到不收梯度的新張量</div>
 
 </div>
 </div>
@@ -560,7 +563,7 @@ with torch.no_grad():  # 這個區塊裡不記帳
 
 <!--
 ★ no_grad（6 分）：一次完整的訓練步驟就出現了：forward → backward → 不記帳地更新 → 清梯度。loss 從 9 變成 5.76，模型變好了。
-要寫 w -= …（原地改），不要寫 w = w - …：後者會產生一個新的張量，它不是葉節點，下一輪就收不到梯度（筆記本的第二個自我檢查會抓到）。
+要寫 w -= …（原地改），不要寫 w = w - …：在 no_grad 裡，後者會產生一個 requires_grad=False 的新張量，下一輪就收不到梯度（筆記本的第二個自我檢查會抓到）。
 學員跟做：B4 寫約 4 分。
 -->
 
@@ -587,14 +590,14 @@ for step in range(200):
     W.grad, bias.grad = None, None     # 清空
 ```
 
-<div class="node mt-2" style="font-size:15.5px"><strong>CrossEntropy ＝ −log p(正確類別)</strong><small>第一台機器：機率 [0.5, 0.5]，正確類別 1 → −log 0.5 ＝ 0.6931（和函式算的一樣）</small></div>
+<div class="node mt-2" style="font-size:15.5px"><strong>CrossEntropy ＝ −log p(正確類別)</strong><small>W、bias 從 0 開始 → 兩類機率都是 0.5；第一台機器正確類別 1 → −log 0.5 ＝ 0.6931（和函式算的一樣）</small></div>
 
 </div>
 <div>
 
 <img src="/lab-B5.png" class="photo" style="width:100%" alt="手寫訓練的 loss 曲線，以及手寫版的直線分界" />
 
-<div class="expect mt-1">實跑（B5.txt）：<code>loss：0.693 → 0.228</code>　<code>手寫版測試準確率：0.895（sklearn：0.890）</code><br>直線、準確率幾乎一樣：你手寫出了 LogisticRegression 的 <code>fit()</code></div>
+<div class="expect mt-1">實跑（B5.txt）：<code>loss：0.693 → 0.228</code><br><code>手寫版測試準確率：0.895（sklearn：0.890）</code><br>直線、準確率幾乎一樣：你手寫出了 LogisticRegression 的 <code>fit()</code></div>
 
 </div>
 </div>
@@ -621,7 +624,7 @@ class: code-locked
 <table class="tight vlines mt-1" style="font-size:16.5px">
 <thead><tr><th style="width:22%"></th><th><code>with torch.no_grad():</code></th><th><code>model.eval()</code></th></tr></thead>
 <tbody>
-<tr><td>管什麼</td><td><strong>記帳</strong>：要不要建計算圖</td><td><strong>層的行為</strong>：Dropout、BatchNorm</td></tr>
+<tr><td>管什麼</td><td><strong>記帳</strong>：要不要建計算圖</td><td><strong>層的行為</strong>：Dropout（訓練時隨機關掉一些神經元）、BatchNorm</td></tr>
 <tr><td>實跑（B6.txt）</td><td>裡面算出的輸出：<code>requires_grad = False | grad_fn = None</code></td><td><code>train()</code> 跑兩次一樣嗎？<code>False</code><br><code>eval()</code> 跑兩次一樣嗎？<code>True</code></td></tr>
 <tr><td>只開這一個</td><td>省記憶體、比較快，但 Dropout 還在亂關</td><td>結果穩定，但還在記帳：<code>eval() 之後還會記帳嗎？ True</code></td></tr>
 <tr><td>什麼時候用</td><td>更新參數、推論、評估</td><td>評估、推論（訓練時切回 <code>model.train()</code>）</td></tr>
@@ -653,8 +656,8 @@ class: code-locked
 **`.item()`：取出一個 Python 數字**
 
 ```python
-total = total + loss         # ✗ 每一步的帳都接在一起
-total_float += loss.item()   # ✓ 只拿數字
+total_tensor = total_tensor + loss  # ✗
+total_float += loss.item()          # ✓
 ```
 
 <div class="expect mt-1">實跑（B7.txt）：<code>total_tensor = tensor(27., grad_fn=&lt;AddBackward0&gt;)</code><br><code>total_float = 27.0</code></div>
@@ -678,7 +681,7 @@ loss_d.backward()
 
 <div class="expect mt-1">實跑（B7.txt）：<code>d_param.grad = tensor(20.2500) | g_param.grad = None</code></div>
 
-<div class="muted mt-1" style="font-size:15px">帳在 <code>fake</code> 剪斷：梯度只到 D，G 這一步不會被改。</div>
+<div class="muted mt-1" style="font-size:15px">帳在 <code>fake</code> 剪斷：梯度只到 D。沒有 detach，backward 會一路算進 G。</div>
 
 </div>
 </div>
@@ -872,7 +875,7 @@ for step in range(1000):
 - **模型**：`nn.Linear` → `TinyNet`（2 → 16 → 2，中間有 ReLU）
 - **optimizer**：SGD → Adam（步數 1000）
 
-五行一個字都沒改。
+③④⑤ 一字不改；① 只換成新模型。
 
 <CellRef id="C3" kind="run">訓練 TinyNet 1000 步</CellRef>
 
@@ -971,7 +974,7 @@ for epoch in range(1, EPOCHS + 1):
 <!--
 ★ 讀程式（5 分）：這是第 5 個目標的驗收。程式是 L05 訓練格的原文（只略去註解），學員還沒學過 AE 也沒關係：每一行都是今天學過的。
 唯一的新東西：loss_fn(x_hat, xb) 的答案是輸入自己（AE 要把輸入重建回來），還有 train_loader（L03 教，一批一批給資料）。
-答案在第 28 頁（hostOnly）。
+答案在第 28 頁（自學單元，學員看得到）。
 -->
 
 ---
@@ -1026,12 +1029,12 @@ G 那一步（第 4 行）可以用 <code>fake.detach()</code> 嗎？
 -->
 
 ---
-hostOnly: true
+class: answer-page
 ---
 
 <div class="eyebrow">06 · 讀程式 · 練習解答</div>
 
-# 練習解答：讀程式
+# 練習解答：讀程式（先做完上兩頁再看）
 
 <table class="tight vlines" style="font-size:16px">
 <thead><tr><th style="width:28%">L05 這一行</th><th style="width:24%">答案</th><th>為什麼（第幾頁）</th></tr></thead>
@@ -1049,7 +1052,7 @@ hostOnly: true
 <div class="takeaway mt-3">L09：D 那一步用 <code>fake.detach()</code>（梯度不進 G）；G 那一步用原本的 <code>fake</code>（梯度要回到 G）。答案 1 C、2 B。</div>
 
 <!--
-★ 解答（2 分）：只有講師版看得到。學員自學時，PickIn 沒有對錯提示；兩題 Mcq 有即時回饋。
+★ 解答（2 分）：自學單元，所以這頁學員看得到（PickIn 沒有對錯提示，學員要能對答案）。兩題 Mcq 有即時回饋。
 -->
 
 ---
@@ -1058,17 +1061,17 @@ hostOnly: true
 
 # 速查表：之後每一堂都會看到的寫法
 
-<table class="tight vlines" style="font-size:15px">
+<table class="tight vlines" style="font-size:16px">
 <thead><tr><th style="width:34%">寫法</th><th>對計算圖做了什麼</th><th style="width:26%">之後出現在</th></tr></thead>
 <tbody>
 <tr><td><code>requires_grad=True</code>、<code>model.parameters()</code></td><td>葉節點：會收梯度、會被訓練</td><td>每一堂</td></tr>
 <tr><td><code>model(x)</code>、<code>loss_fn(…)</code></td><td>記帳：建計算圖</td><td>每一堂</td></tr>
-<tr><td><code>zero_grad()</code> → <code>backward()</code> → <code>step()</code></td><td>清空 <code>.grad</code> → 倒著走、填 <code>.grad</code> → 不記帳地更新</td><td>L03～L13、L15、L16、L18</td></tr>
-<tr><td><code>with torch.no_grad():</code></td><td>暫停記帳（推論、評估）</td><td>L02、L04～L22</td></tr>
+<tr><td><code>zero_grad()</code> → <code>backward()</code> → <code>step()</code></td><td>清空 <code>.grad</code> → 倒著走、填 <code>.grad</code> → 不記帳地更新</td><td>L03～L13、L15、L16、L18（L20 在 SFTTrainer 裡）</td></tr>
+<tr><td><code>with torch.no_grad():</code></td><td>暫停記帳（推論、評估）</td><td>L02～L22</td></tr>
 <tr><td><code>model.eval()</code>、<code>model.train()</code></td><td>不管帳，切換 Dropout、BatchNorm</td><td>L03～L22</td></tr>
-<tr><td><code>.item()</code></td><td>取出 Python 數字，不留帳</td><td>L02、L04～L18</td></tr>
+<tr><td><code>.item()</code></td><td>取出 Python 數字，不留帳</td><td>L02～L13、L15～L18</td></tr>
 <tr><td><code>.detach()</code></td><td>同樣的數字，剪斷帳</td><td>L08、L09、L10、L17</td></tr>
-<tr><td><code>requires_grad = False</code></td><td>凍結：不收梯度、不被更新</td><td>L15、L20（LoRA）</td></tr>
+<tr><td><code>requires_grad_(False)</code></td><td>凍結：不收梯度、不被更新</td><td>L15（L20 由 peft 自動做）</td></tr>
 </tbody>
 </table>
 
@@ -1095,7 +1098,7 @@ hostOnly: true
   <span class="chip">nn.Module</span>
 </div>
 
-<div class="takeaway mt-8">之後每一個生成模型，都是同一個五行迴圈：只換 ① 模型和 ② 損失。</div>
+<div class="takeaway mt-8">幾乎每一個生成模型都是同一個五行迴圈，只換 ① 模型和 ② 損失；GAN 是兩組五行輪流。</div>
 
 <!--
 ★ 概念鏈（2 分）：L03 一開始會用兩分鐘回顧這條鏈，然後把同一個迴圈用在影像上。
@@ -1108,10 +1111,10 @@ hostOnly: true
 # 隨堂檢核 1／2（iPAS 題型）：點選答案
 
 <Mcq id="quiz1.q1" :n="1" :answer="2"
-  :options="['−18', '0', '−54', '報錯：只能 backward 一次']"
+  :options="['−6', '0', '−12', '報錯：只能 backward 一次']"
   :why="['.grad 是用加的，不會覆蓋', 'PyTorch 不會自動清梯度', '', '每次都重新 forward，有新的帳，所以不會報錯']"
-  explain="C 對：每次加 −18，三次是 −54。這就是為什麼每一步都要 zero_grad()。">
-連續做 3 次 forward＋<code>backward()</code>、都沒清梯度，每次 ∂loss/∂w 都是 −18，<code>w.grad</code> 是多少？
+  explain="C 對：每次加 −6，兩次是 −12。這就是為什麼每一步都要 zero_grad()。">
+連續做 2 次 forward＋<code>backward()</code>、都沒清梯度，每次 ∂loss/∂b 都是 −6，<code>b.grad</code> 是多少？
 </Mcq>
 
 <Mcq id="quiz1.q2" :n="2" :answer="3"
@@ -1124,7 +1127,7 @@ hostOnly: true
 <FillClear group="quiz1" corner />
 
 <!--
-★ 檢核 1／2（2 分）：學員自己點；點錯會出現「再想想」和那個選項錯在哪。答案：1 C、2 D。
+★ 檢核 1／2（2 分）：學員自己點；點錯會出現「再想想」和那個選項錯在哪。答案：1 C（−12）、2 D。
 -->
 
 ---

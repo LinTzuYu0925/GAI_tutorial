@@ -7,7 +7,7 @@
 | 檔案 | 用途 |
 |---|---|
 | `outline.md` | 大綱（講師核准後才製作投影片） |
-| `slides.md` | 投影片（34 頁，其中 2 頁 hostOnly：28、34）；`components/CompGraph.vue` 是本單元的計算圖（forward／blank／backward 三種模式） |
+| `slides.md` | 投影片（34 頁，其中 1 頁 hostOnly：34；第 28 頁解答因為是自學單元而開放）；`components/CompGraph.vue` 是本單元的計算圖（forward／blank／backward 三種模式） |
 | `components/` | 練習頁輸入欄位 `FillIn`、`FillClear`、`answerStore`；提示詞複製 `PromptBox`、`PromptBlank`（從 `templates/deck/` 複製） |
 | `teaching-plan.md` | 時間表 |
 | `materials/` | Lab 筆記本（學員版、解答版）、輸出 |
@@ -43,7 +43,7 @@
 | Gradient accumulation | 梯度累加 | 16 |
 | Freeze | 凍結 | 14 |
 | logits | （不翻，各類別的分數） | 18 |
-| CrossEntropy | 交叉熵（投影片寫英文） | 18 |
+| CrossEntropy | 交叉熵（投影片寫英文） | 10 |
 | optimizer | （不翻） | 21 |
 
 ## 5. 翻譯略過與待講師注意

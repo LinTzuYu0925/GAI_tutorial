@@ -127,7 +127,7 @@ const cardHtml = c => {
       <div class="num">單元 ${c.num}</div>
       <h3>${escapeHtml(c.title)}</h3>
       <div class="actions">
-        <a class="btn primary" href="${c.deck}/">看投影片</a>
+        <a class="btn primary" href="${c.deck}/" target="_blank" rel="noopener">看投影片</a>
         ${colab}
         ${c.zipName ? `<a class="btn" href="${c.deck}/${c.zipName}">下載 Lab (.zip)</a>` : ''}
         ${c.zipName ? `<a class="btn" href="${treeUrl(mat)}" target="_blank" rel="noopener">GitHub 資料夾</a>` : ''}

@@ -57,9 +57,9 @@
 | 11 | device：資料和模型要在同一個地方 | 02 · Open · Tensor · ③ 裝置 |  | ★ | 是 |
 | 12 | loss 是一片地形，訓練就是下山 | 03 · Open · 計算圖 · 先看地形 |  | ★ | 是 |
 | 13 | Forward：邊算邊記帳 | 03 · Open · 計算圖 · ② 梯度追蹤 |  | ★ | 是 |
-| 14 | 練習：手算 backward | 03 · Open · 計算圖 · 練習 |  | ★ | 是 |
-| 15 | <code>backward()</code> 對答案：誰拿得到 <code>.grad</code>？ | 03 · Open · 計算圖 |  | ★ | 是 |
-| 16 | backward ＝ 把日誌倒著讀：−6 × 3 ＝ −18 | 03 · Open · 計算圖 · 用地形讀日誌 |  | ★ | 是 |
+| 14 | backward ＝ 把日誌倒著讀：先看大局，再看細節 | 03 · Open · 計算圖 · 用地形讀日誌 |  | ★ | 是 |
+| 15 | 練習：手算 backward | 03 · Open · 計算圖 · 練習 |  | ★ | 是 |
+| 16 | <code>backward()</code> 對答案：誰拿得到 <code>.grad</code>？ | 03 · Open · 計算圖 |  | ★ | 是 |
 | 17 | 這本帳只能用一次 | 03 · Open · 計算圖 | 所以每一步訓練都要重新 forward：重新記一本新的帳，再 backward。 | ○ | 是 |
 | 18 | <code>.grad</code> 會累加，不會覆蓋 | 03 · Open · 梯度 |  | ★ | 是 |
 | 19 | 更新參數不能記帳 → <code>torch.no_grad()</code> | 03 · Open · 梯度 |  | ★ | 是 |
@@ -120,7 +120,7 @@
 ## 5. 常見誤解
 
 - 「`x.to("cuda")` 會把 x 搬過去」：要寫 `x = x.to(device)`（第 11 頁）。
-- 「每個張量都有 `.grad`」：只有 requires_grad 的葉節點有（第 15 頁）。
+- 「每個張量都有 `.grad`」：只有 requires_grad 的葉節點有（第 16 頁）。
 - 「PyTorch 每一步會自動清梯度」：會累加（第 18 頁）。
 - 「`no_grad` 和 `eval()` 是同一件事」（第 21 頁）。
 - 「`total += loss` 和 `total += loss.item()` 一樣」（第 22 頁）。

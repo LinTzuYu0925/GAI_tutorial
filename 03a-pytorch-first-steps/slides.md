@@ -417,6 +417,31 @@ B1 執行後會用 print_graph 把這本帳印成一棵樹，和圖上的四個�
 
 ---
 
+<div class="eyebrow">03 · Open · 計算圖 · 用地形讀日誌</div>
+
+# backward ＝ 把日誌倒著讀：先看大局，再看細節
+
+<MountainSketch :h="232" />
+
+<div class="grid grid-cols-3 gap-3 mt-1" style="font-size:15.5px">
+  <div class="node"><strong>forward ＝ 寫日誌</strong><small>邊走邊記：踩上石頭（w·x）、走一段坡（＋b、−t）、掉進碗（平方）。每一筆就是 <code>grad_fn</code></small></div>
+  <div class="node node--secondary"><strong>backward ＝ 倒著讀</strong><small>從 loss 讀回來：先看大局（碗壁多陡），再看細節（石頭放大幾倍），坡度相乘</small></div>
+  <div class="node node--warm"><strong><code>.grad</code> ＝ 筆記本</strong><small>讀完，把每個參數腳下的坡度記下來。下山要往<strong>反方向</strong>走</small></div>
+</div>
+
+<div class="muted mt-2" style="font-size:15px">下一頁：自己手算這三段坡度，再跑 B2 對答案。這張地圖在第 17～19 頁還會用到</div>
+
+<!--
+★ 用地形讀日誌（4 分）：先講 backward 在做什麼，下一頁再自己算。
+- forward 時，PyTorch 一邊算一邊記下「走過什麼地形」：這就是上一頁的計算圖，每個 grad_fn 是一筆紀錄，而且它記得當時的數字（例如 y − t）。
+- backward 從終點 loss 開始倒著讀：最外層的 (y − t)² 告訴我們大局（我們站在一面多陡的碗壁上）；往裡讀到 w·x，才看到細節（w 腳下有一塊會把變化放大 x 倍的石頭）。兩段坡度相乘，就是 w 腳下真正的坡度。這就是連鎖律。
+- b 只經過「＋」這段平坡（坡度 1），所以 b 的坡度就是碗壁的坡度。
+- 這張是示意圖；真正用數字畫的三段坡度在 B2 的最後一張圖（第 16 頁對答案時看）。
+- 比喻的限制：我們永遠只知道腳下的坡度，不知道整張地圖；可能走進一個小窪地而不是最低點。
+-->
+
+---
+
 <div class="eyebrow">03 · Open · 計算圖 · 練習</div>
 
 # 練習：手算 backward
@@ -428,9 +453,9 @@ B1 執行後會用 print_graph 把這本帳印成一棵樹，和圖上的四個�
 <table class="fill tight vlines mt-1">
 <thead><tr><th style="width:24%">要算的梯度</th><th>我的答案</th><th style="width:40%">怎麼來的</th></tr></thead>
 <tbody>
-<tr><td>∂loss/∂y</td><td class="blank"><FillIn id="bw.y" hint="例：2·(y − t) = ?" /></td><td>平方的斜率 × 減 t 的斜率 1</td></tr>
-<tr><td>∂loss/∂w</td><td class="blank"><FillIn id="bw.w" /></td><td>∂loss/∂y × x</td></tr>
-<tr><td>∂loss/∂b</td><td class="blank"><FillIn id="bw.b" /></td><td>∂loss/∂y × 1</td></tr>
+<tr><td>∂loss/∂y</td><td class="blank"><FillIn id="bw.y" hint="例：2·(y − t) = ?" /></td><td>① 碗壁：平方的斜率 × 減 t 的斜率 1</td></tr>
+<tr><td>∂loss/∂w</td><td class="blank"><FillIn id="bw.w" /></td><td>③ ＝ ① × ② 石頭倍率 x</td></tr>
+<tr><td>∂loss/∂b</td><td class="blank"><FillIn id="bw.b" /></td><td>① × 平坡 1</td></tr>
 </tbody>
 </table>
 
@@ -460,6 +485,8 @@ class: code-locked
 
 <div class="muted mt-1" style="font-size:15px">−18：w 加一點點，loss 減少約 18 倍 → w 該調大</div>
 
+<div class="muted mt-1" style="font-size:15px">地形說法：碗壁坡度 −6 × 石頭倍率 3 ＝ −18（B2 最後一張圖）</div>
+
 </div>
 <div>
 
@@ -481,34 +508,8 @@ class: code-locked
 ★ 對答案（5 分）：−6、−18、−6 和手算一樣。backward() 做的事就是我們剛才做的：沿著計算圖倒著走，每一步乘上局部斜率，最後把結果「累積」進葉節點的 .grad。
 梯度 −18 的意思：w 增加一點點，loss 會減少約 18 倍那麼多，所以 w 應該往大的方向調。
 凍結：L15 會看到 unet.requires_grad_(False)；L20 由 peft 自動凍結，程式裡用 p.requires_grad 檢查哪些參數要訓練。意思都是「這個參數不收梯度、不會被更新」。
+地形：上上頁的 ①②③ 換成數字就是 −6、3、−18；B2 最後會畫出這三段坡度的圖（三張圖都用同一組數字畫，第三張的切線斜率就是 PyTorch 算出的 w.grad）。
 學員跟做：B2 約 1 分。
--->
-
----
-
-<div class="eyebrow">03 · Open · 計算圖 · 用地形讀日誌</div>
-
-# backward ＝ 把日誌倒著讀：−6 × 3 ＝ −18
-
-<img src="/lab-B2.png" class="photo" style="max-height:190px;width:auto;margin:0 auto" alt="三張圖：loss 對 y 的碗形曲線與坡度 −6；y 對 w 的直線斜率 3；loss 對 w 的曲線與坡度 −18" />
-
-<div class="grid grid-cols-3 gap-3 mt-2" style="font-size:15.5px">
-  <div class="node"><strong>forward ＝ 寫日誌</strong><small>邊走邊記：爬上一塊石頭（×）、一段坡（＋）、掉進碗（²）。每一筆就是 <code>grad_fn</code></small></div>
-  <div class="node node--secondary"><strong>backward ＝ 倒著讀</strong><small>先看大局：碗壁坡度 −6；再看細節：石頭把 w 放大 3 倍。坡度相乘</small></div>
-  <div class="node node--warm"><strong><code>.grad</code> ＝ 筆記本</strong><small>每個參數腳下的坡度：w −18、b −6。下山要往<strong>反方向</strong>走</small></div>
-</div>
-
-<div class="muted mt-2" style="font-size:15px">接下來也用這張地圖：日誌讀過就丟（第 17 頁）、筆記不擦會累加（第 18 頁）、走路時不寫日誌＝<code>no_grad</code>（第 19 頁）、走一步再看一次腳下（第 20 頁）</div>
-
-<CellRef id="B2" kind="read">B2 最後一張圖：三段坡度，最後一段就是 <code>w.grad</code></CellRef>
-
-<!--
-★ 用地形讀日誌（4 分）：把上一頁的手算放回地形裡看。
-- forward 時，PyTorch 一邊算一邊記下「走過什麼地形」：這就是計算圖，每個 grad_fn 是一筆紀錄，而且它記得當時的數字（例如 y − t ＝ −3）。
-- backward 從終點 loss 開始倒著讀：最外層的 (y − t)² 告訴我們大局（我們在一面陡的碗壁上，坡度 −6）；往裡讀到 w·x，才看到細節（w 站在一塊會把變化放大 3 倍的石頭上）。兩段坡度相乘，就是 w 腳下真正的坡度 −18。這就是連鎖律。
-- b 只經過「＋」這段平坡（坡度 1），所以 b 的坡度就是 −6。
-- 三張圖都是 B2 用同一組數字畫的：第三張的切線斜率，就是 PyTorch 算出的 w.grad。
-- 比喻的限制：我們永遠只知道腳下的坡度，不知道整張地圖；可能走進一個小窪地而不是最低點。
 -->
 
 ---
@@ -1103,7 +1104,7 @@ class: answer-page
 <tr><td><code>xb.to(device)</code></td><td>搬到同一個裝置</td><td>有接回來（第 11 頁）</td></tr>
 <tr><td><code>x_hat = model(xb)</code></td><td>記帳：建計算圖</td><td>forward（第 13 頁）</td></tr>
 <tr><td><code>optimizer.zero_grad()</code></td><td>清空 .grad</td><td>梯度會累加（第 18 頁）</td></tr>
-<tr><td><code>loss.backward()</code></td><td>倒著走、填 .grad</td><td>第 15 頁</td></tr>
+<tr><td><code>loss.backward()</code></td><td>倒著走、填 .grad</td><td>第 14、16 頁</td></tr>
 <tr><td><code>optimizer.step()</code></td><td>不記帳地更新</td><td>第 19、24 頁</td></tr>
 <tr><td><code>loss.item()</code></td><td>取出 Python 數字</td><td>不讓帳一直留著（第 22 頁）</td></tr>
 </tbody>

@@ -74,7 +74,7 @@ class: cover
 
 <!--
 ★ 目標（1 分）。不教：CNN、影像、DataLoader、存檔（L03 教）；PyTorch Lightning。
-第 5 個目標是整份自學的驗收：第 26、27 頁會拿真的程式來考。
+第 5 個目標是整份自學的驗收：第 28、29 頁會拿真的程式來考。
 -->
 
 ---
@@ -212,7 +212,7 @@ sk_acc = sk.score(X_test, y_test)
 
 <div class="flex flex-col gap-3 mt-3" style="font-size:18px">
   <div class="node node--primary"><strong>① 資料（和 NumPy 一樣）</strong><small>shape、dtype、數值、索引、<code>@</code> 矩陣乘法……你在 NumPy 會的，這裡幾乎都一樣 → 第 9、10 頁</small></div>
-  <div class="node node--secondary"><strong>② 梯度追蹤（NumPy 沒有）</strong><small><code>requires_grad=True</code> 的張量，會記住「自己是怎麼被算出來的」（<code>grad_fn</code>），算完 <code>backward()</code> 後把梯度放在 <code>.grad</code> → 第 12～20 頁</small></div>
+  <div class="node node--secondary"><strong>② 梯度追蹤（NumPy 沒有）</strong><small><code>requires_grad=True</code> 的張量，會記住「自己是怎麼被算出來的」（<code>grad_fn</code>），算完 <code>backward()</code> 後把梯度放在 <code>.grad</code> → 第 12～22 頁</small></div>
   <div class="node node--warm"><strong>③ 裝置（NumPy 沒有）</strong><small>放在 CPU 還是 GPU（<code>"cpu"</code>／<code>"cuda"</code>）→ 第 11 頁</small></div>
 </div>
 
@@ -255,7 +255,7 @@ class: code-locked
 
 <!--
 ★ 和 NumPy 一樣（5 分）：只有標黃的名字不同：axis → dim、astype → to。
-最後一列先記住樣子就好：會記梯度的張量要 detach 才能轉回 NumPy（為什麼，第 20 頁講）。之後畫圖時常看到 .detach().cpu().numpy() 這一串：detach 剪斷記帳、cpu 搬回 CPU、numpy 轉成陣列。
+最後一列先記住樣子就好：會記梯度的張量要 detach 才能轉回 NumPy（為什麼，第 22 頁講）。之後畫圖時常看到 .detach().cpu().numpy() 這一串：detach 剪斷記帳、cpu 搬回 CPU、numpy 轉成陣列。
 學員跟做：A3 約 2 分。
 -->
 
@@ -350,6 +350,35 @@ model = model.to(device)
 
 ---
 
+<div class="eyebrow">03 · Open · 計算圖 · 先看地形</div>
+
+# loss 是一片地形，訓練就是下山
+
+<img src="/lab-A6.png" class="photo" style="max-height:212px;width:auto;margin:0 auto" alt="左：loss 對 w、b 的 3D 曲面，標出目前位置與谷底；右：同一片地形的等高線圖，箭頭指向下坡方向" />
+
+<div class="grid grid-cols-4 gap-2 mt-2" style="font-size:15.5px">
+  <div class="node"><strong>位置</strong><small>參數 (w, b)；現在在 (2, 1)</small></div>
+  <div class="node"><strong>高度</strong><small>loss；現在是 9</small></div>
+  <div class="node node--secondary"><strong>目標</strong><small>走到谷底（綠線，loss ＝ 0）</small></div>
+  <div class="node node--warm"><strong>坡度 ＝ gradient</strong><small>只看得到腳下：往哪邊、多陡</small></div>
+</div>
+
+<CellRef id="A6" kind="run">畫出地形；用「往四周各試走一小步」找下坡方向</CellRef>
+
+<div class="expect">實跑（A6.txt）：<code>你站在 (w=2.0, b=1.0)，高度（loss）= 9.0</code>　<code>下坡方向：w 往 大 、b 往 大</code></div>
+
+<!--
+★ 地形（4 分）：先給一個畫面，再進計算圖。
+- 位置是參數、高度是 loss。訓練就是在這片地形上一步一步往下走。
+- 谷底是一整條線（3w + b = 10），因為兩個旋鈕只有一個條件要滿足；真正的模型有幾百萬個方向，畫不出來，但道理一樣。
+- 我們看不到整張地圖，只看得到「腳下的坡度」。A6 用最笨的方法：每個方向各試走一小步、比較高低。兩個參數要算 4 次 loss；幾百萬個參數就要算幾百萬次。
+- 下一頁開始的 backward，就是「一次就把每個方向的坡度精確算出來」的方法。
+- 注意：gradient 指向「上坡最陡」，所以下山要往反方向走（第 19 頁的 w -= lr * w.grad）。
+學員跟做：A6 約 1 分。
+-->
+
+---
+
 <div class="eyebrow">03 · Open · 計算圖 · ② 梯度追蹤</div>
 
 # Forward：邊算邊記帳
@@ -409,7 +438,7 @@ B1 執行後會用 print_graph 把這本帳印成一棵樹，和圖上的四個�
 
 <!--
 ★ 手算（6 分）：不用 AI、先不執行 B2。這是學員唯一一次自己做 backward；之後都交給 PyTorch。
-連鎖律在 DL 課看過概念（DL pp.23–30）。這裡只要會「一路乘回去」。完整推導不需要；想看的人有第 33 頁附錄。
+連鎖律在 DL 課看過概念（DL pp.23–30）。這裡只要會「一路乘回去」。完整推導不需要；想看的人有第 35 頁附錄。
 答案在下一頁（B2 實跑）。
 -->
 
@@ -457,6 +486,33 @@ class: code-locked
 
 ---
 
+<div class="eyebrow">03 · Open · 計算圖 · 用地形讀日誌</div>
+
+# backward ＝ 把日誌倒著讀：−6 × 3 ＝ −18
+
+<img src="/lab-B2.png" class="photo" style="max-height:190px;width:auto;margin:0 auto" alt="三張圖：loss 對 y 的碗形曲線與坡度 −6；y 對 w 的直線斜率 3；loss 對 w 的曲線與坡度 −18" />
+
+<div class="grid grid-cols-3 gap-3 mt-2" style="font-size:15.5px">
+  <div class="node"><strong>forward ＝ 寫日誌</strong><small>邊走邊記：爬上一塊石頭（×）、一段坡（＋）、掉進碗（²）。每一筆就是 <code>grad_fn</code></small></div>
+  <div class="node node--secondary"><strong>backward ＝ 倒著讀</strong><small>先看大局：碗壁坡度 −6；再看細節：石頭把 w 放大 3 倍。坡度相乘</small></div>
+  <div class="node node--warm"><strong><code>.grad</code> ＝ 筆記本</strong><small>每個參數腳下的坡度：w −18、b −6。下山要往<strong>反方向</strong>走</small></div>
+</div>
+
+<div class="muted mt-2" style="font-size:15px">接下來也用這張地圖：日誌讀過就丟（第 17 頁）、筆記不擦會累加（第 18 頁）、走路時不寫日誌＝<code>no_grad</code>（第 19 頁）、走一步再看一次腳下（第 20 頁）</div>
+
+<CellRef id="B2" kind="read">B2 最後一張圖：三段坡度，最後一段就是 <code>w.grad</code></CellRef>
+
+<!--
+★ 用地形讀日誌（4 分）：把上一頁的手算放回地形裡看。
+- forward 時，PyTorch 一邊算一邊記下「走過什麼地形」：這就是計算圖，每個 grad_fn 是一筆紀錄，而且它記得當時的數字（例如 y − t ＝ −3）。
+- backward 從終點 loss 開始倒著讀：最外層的 (y − t)² 告訴我們大局（我們在一面陡的碗壁上，坡度 −6）；往裡讀到 w·x，才看到細節（w 站在一塊會把變化放大 3 倍的石頭上）。兩段坡度相乘，就是 w 腳下真正的坡度 −18。這就是連鎖律。
+- b 只經過「＋」這段平坡（坡度 1），所以 b 的坡度就是 −6。
+- 三張圖都是 B2 用同一組數字畫的：第三張的切線斜率，就是 PyTorch 算出的 w.grad。
+- 比喻的限制：我們永遠只知道腳下的坡度，不知道整張地圖；可能走進一個小窪地而不是最低點。
+-->
+
+---
+
 <div class="eyebrow">03 · Open · 計算圖</div>
 
 # 這本帳只能用一次
@@ -499,6 +555,8 @@ for i in range(2):
 <div class="expect mt-1">實跑（B3.txt）：<code>第 1 次 backward 後：w.grad = -18.0</code><br><code>第 2 次 backward 後：w.grad = -36.0</code></div>
 
 <CellRef id="B3" kind="run">連續兩次 forward＋backward，不清梯度</CellRef>
+
+<div class="muted mt-2" style="font-size:15px">地形說法：筆記本上的坡度沒擦掉又抄一次，以為坡度是兩倍陡，一步就跨太遠。</div>
 
 </div>
 <div style="font-size:16.5px">
@@ -555,6 +613,8 @@ with torch.no_grad():  # 這個區塊裡不記帳
 <div class="expect">寫對時（B4.txt）：<code>更新前：w = 2.0  b = 1.0  loss = 9.0</code><br><code>更新後：w = 2.18  b = 1.06  loss = 5.76</code><br><code>✅ w = 2.18、b = 1.06、.grad 已清空</code></div>
 
 <div class="muted mt-1" style="font-size:15px">lr ＝ 0.01：w ＝ 2 − 0.01 × (−18) ＝ 2.18；loss 從 9 降到 5.76。要寫 <code>w -= …</code>（原地改）；寫 <code>w = w - …</code> 會得到不收梯度的新張量</div>
+
+<div class="muted mt-1" style="font-size:15px">地形說法：「走一步」不是地形的一部分，所以走路時不寫進日誌。</div>
 
 </div>
 </div>
@@ -758,7 +818,7 @@ for step in range(200):
 <div class="grid grid-cols-[1fr_auto_1fr] gap-4 items-center mt-4" style="font-size:16.5px">
 <div>
 
-**手寫（第 18 頁）**
+**手寫（第 20 頁）**
 
 ```python
 loss.backward()
@@ -921,7 +981,7 @@ def accuracy(m, X, y):
 
 <!--
 ★ 驗收（4 分）：需求單 KPI 的前半達成：0.985 對 0.890。圖上看得到原因：右邊的分界彎進去了。
-accuracy 函式裡同時有 eval() 和 no_grad()（第 19 頁），最後用 .item() 取出數字（第 20 頁）：一個函式用到三個今天學的觀念。
+accuracy 函式裡同時有 eval() 和 no_grad()（第 21 頁），最後用 .item() 取出數字（第 22 頁）：一個函式用到三個今天學的觀念。
 注意：這份資料是合成的、而且很乾淨；真實資料不會差這麼多。重點是方法。
 學員跟做：C4 約 1 分。
 -->
@@ -974,7 +1034,7 @@ for epoch in range(1, EPOCHS + 1):
 <!--
 ★ 讀程式（5 分）：這是第 5 個目標的驗收。程式是 L05 訓練格的原文（只略去註解），學員還沒學過 AE 也沒關係：每一行都是今天學過的。
 唯一的新東西：loss_fn(x_hat, xb) 的答案是輸入自己（AE 要把輸入重建回來），還有 train_loader（L03 教，一批一批給資料）。
-答案在第 28 頁（自學單元，學員看得到）。
+答案在第 30 頁（自學單元，學員看得到）。
 -->
 
 ---
@@ -1025,7 +1085,7 @@ G 那一步（第 4 行）可以用 <code>fake.detach()</code> 嗎？
 
 <!--
 ★ 讀程式 2（5 分）：這一段在 L09 會再看一次。現在只要看懂 detach：同一個 fake，D 那一步剪斷（只更新 D），G 那一步不剪（梯度要回到 G）。
-兩個 optimizer 各自 zero_grad、step：opt_d 只管 d 的參數，opt_g 只管 g 的參數（第 22 頁：optimizer 只更新交給它的參數）。
+兩個 optimizer 各自 zero_grad、step：opt_d 只管 d 的參數，opt_g 只管 g 的參數（第 24 頁：optimizer 只更新交給它的參數）。
 -->
 
 ---
@@ -1039,13 +1099,13 @@ class: answer-page
 <table class="tight vlines" style="font-size:16px">
 <thead><tr><th style="width:28%">L05 這一行</th><th style="width:24%">答案</th><th>為什麼（第幾頁）</th></tr></thead>
 <tbody>
-<tr><td><code>model.train()</code></td><td>切換層的行為</td><td>打開 Dropout 等訓練時的行為；不是「開始訓練」（第 19 頁）</td></tr>
+<tr><td><code>model.train()</code></td><td>切換層的行為</td><td>打開 Dropout 等訓練時的行為；不是「開始訓練」（第 21 頁）</td></tr>
 <tr><td><code>xb.to(device)</code></td><td>搬到同一個裝置</td><td>有接回來（第 11 頁）</td></tr>
-<tr><td><code>x_hat = model(xb)</code></td><td>記帳：建計算圖</td><td>forward（第 12 頁）</td></tr>
-<tr><td><code>optimizer.zero_grad()</code></td><td>清空 .grad</td><td>梯度會累加（第 16 頁）</td></tr>
-<tr><td><code>loss.backward()</code></td><td>倒著走、填 .grad</td><td>第 14 頁</td></tr>
-<tr><td><code>optimizer.step()</code></td><td>不記帳地更新</td><td>第 17、22 頁</td></tr>
-<tr><td><code>loss.item()</code></td><td>取出 Python 數字</td><td>不讓帳一直留著（第 20 頁）</td></tr>
+<tr><td><code>x_hat = model(xb)</code></td><td>記帳：建計算圖</td><td>forward（第 13 頁）</td></tr>
+<tr><td><code>optimizer.zero_grad()</code></td><td>清空 .grad</td><td>梯度會累加（第 18 頁）</td></tr>
+<tr><td><code>loss.backward()</code></td><td>倒著走、填 .grad</td><td>第 15 頁</td></tr>
+<tr><td><code>optimizer.step()</code></td><td>不記帳地更新</td><td>第 19、24 頁</td></tr>
+<tr><td><code>loss.item()</code></td><td>取出 Python 數字</td><td>不讓帳一直留著（第 22 頁）</td></tr>
 </tbody>
 </table>
 

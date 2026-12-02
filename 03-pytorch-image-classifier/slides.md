@@ -178,7 +178,7 @@ for step in range(1000):
 
 <div class="takeaway mt-3">今天只多兩件事：資料變成<strong>影像</strong>，而且太多了，要<strong>一批一批</strong>給。五個動作和順序都不變，只換變數名。</div>
 
-<div class="src">回顧：L03a 第 21、24 頁（五行）、第 19 頁（兩個開關）、第 29 頁（速查表）</div>
+<div class="src">回顧：L03a 第 23、26 頁（五行）、第 21 頁（兩個開關）、第 31 頁（速查表）</div>
 
 <!--
 ★ 回顧（4 分）：用 L03a 的速查表把五行唸一次。可以現場問：「忘了 ③ 會怎樣？」（梯度累加）、「評估時要開哪兩個開關？」
@@ -297,11 +297,11 @@ class Net(nn.Module):
 
 <div class="takeaway mt-2">PyTorch 的卷積要自己寫「輸入通道數」：上一層輸出幾個通道，下一層就寫幾個。</div>
 
-<div class="src">回顧：L03a 第 23 頁（nn.Module）；DL pp.38–55（CNN 概念）</div>
+<div class="src">回顧：L03a 第 25 頁（nn.Module）；DL pp.38–55（CNN 概念）</div>
 
 <!--
 ★ CNN（4 分）：CNN 的概念 DL 課教過（卷積、池化、Dropout），這裡只講 PyTorch 怎麼寫。64*6*6 從哪來？等一下的練習自己推。
-常見誤解：以為呼叫 model.forward(x)——應該寫 model(x)（L03a 第 23 頁）。
+常見誤解：以為呼叫 model.forward(x)——應該寫 model(x)（L03a 第 25 頁）。
 -->
 
 ---
@@ -444,7 +444,7 @@ def train_one_epoch(model, loader):
 
 - <code>for x, y in loader</code>：一個 epoch ＝ 整個訓練集走一遍
 - <code>.to(device)</code>：每批都搬（L03a 第 11 頁）
-- <code>loss.item()</code>：只拿數字（L03a 第 20 頁）
+- <code>loss.item()</code>：只拿數字（L03a 第 22 頁）
 
 </div>
 </div>
@@ -454,7 +454,7 @@ def train_one_epoch(model, loader):
 <div class="expect">寫對時：<code>✅ 五行寫好了：參數有更新、loss 下降</code>（同一批資料訓練幾步的小測試）</div>
 
 <!--
-★ 五行（6 分）：中間五行的動作和順序和 L03a 第 21 頁一樣，只換了變數名。生成模型的訓練只會改 ①②（模型和損失不同），③④⑤永遠一樣。L05 的 AE 會直接重用這個迴圈。
+★ 五行（6 分）：中間五行的動作和順序和 L03a 第 23 頁一樣，只換了變數名。生成模型的訓練只會改 ①②（模型和損失不同），③④⑤永遠一樣。L05 的 AE 會直接重用這個迴圈。
 B1 最後的小測試會訓練幾步，然後把模型重新建立，所以不影響後面的訓練。
 學員跟做：B1 寫約 4 分。
 -->
@@ -500,7 +500,7 @@ def evaluate(model, loader):
 <div class="expect">待 T4 實跑確認。該看到：<code>train() … 一樣嗎？ False</code>、<code>eval() … 一樣嗎？ True</code>；還沒訓練的準確率約 0.1</div>
 
 <!--
-★ 評估（4 分）：L03a 第 19 頁在小模型上看過這兩個開關；今天的 CNN 真的有 Dropout，所以 eval() 的差別會直接反映在準確率上。
+★ 評估（4 分）：L03a 第 21 頁在小模型上看過這兩個開關；今天的 CNN 真的有 Dropout，所以 eval() 的差別會直接反映在準確率上。
 訓練時記得切回 model.train()（train_one_epoch 第一行已經寫了）。
 學員跟做：B2 約 1 分。
 -->
@@ -638,7 +638,7 @@ for step in range(100):
 <div class="expect">本機 CPU 煙霧測試（research/lab-runs.md 2026-12-02）：<code>梯度下降找到 μ = 5.003；資料平均 = 5.003</code>；T4 數字待實跑確認</div>
 
 <!--
-○ 最大概似的直覺（4 分）：不推導。mu 就是一個葉節點（L03a 第 14 頁），整個迴圈就是五行的縮小版。
+○ 最大概似的直覺（4 分）：不推導。mu 就是一個葉節點（L03a 第 15 頁），整個迴圈就是五行的縮小版。
 學員跟做：C3 約 1 分（選做）。
 -->
 

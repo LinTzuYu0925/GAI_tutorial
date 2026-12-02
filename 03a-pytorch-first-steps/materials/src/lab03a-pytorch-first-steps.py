@@ -14,7 +14,7 @@
 # | 代號 | 做什麼 | 你要做的事 |
 # |---|---|---|
 # | S1 | 環境與小工具 | 跑 |
-# | A1–A5 | Part A：資料、sklearn 基準、Tensor、dtype、device | A4 寫 |
+# | A1–A6 | Part A：資料、sklearn 基準、Tensor、dtype、device、loss 地形 | A4 寫 |
 # | B1–B7 | Part B：計算圖、backward、梯度累加、no_grad、手寫訓練、eval、item／detach | B1、B4 寫 |
 # | C1–C4 | Part C：optimizer 與五行、nn.Module、隱藏層、驗收 | C1、C2 寫 |
 #
@@ -153,7 +153,7 @@ print("from_numpy 的 dtype：", t2.dtype)     # 注意：float64
 back = t.numpy()
 print("回到 NumPy：", type(back).__name__)
 
-# 會記梯度的張量不能直接 .numpy()（第 20 頁會解釋）
+# 會記梯度的張量不能直接 .numpy()（第 22 頁會解釋）
 w_demo = torch.tensor([1., 2.], requires_grad=True)
 show_error(lambda: w_demo.numpy())
 print("要先 detach：", w_demo.detach().cpu().numpy())
@@ -200,6 +200,51 @@ X_test_t, y_test_t = X_test_t.to(device), y_test_t.to(device)
 print("資料都在：", X_train_t.device, y_train_t.device, X_test_t.device, y_test_t.device)
 
 # %% [markdown]
+# ### A6 loss 是一片地形，訓練是下山
+# 小例子 `loss = (w·x + b − t)²`（x=3、t=10）有兩個旋鈕 w、b。把每一組 (w, b) 的 loss 畫成高度，就是一片地形。
+# 你站在 (w=2, b=1)。往哪邊走會變低？這一格用最笨的方法：往四周各試走一小步，看哪邊比較低。
+
+# %% A6
+def elevation(w_, b_, x_=3.0, t_=10.0):
+    return (w_ * x_ + b_ - t_) ** 2                 # loss 就是「高度」
+
+w0, b0, eps = 2.0, 1.0, 1e-3
+print(f"你站在 (w={w0}, b={b0})，高度（loss）= {elevation(w0, b0)}")
+# 往四周各試走一小步：哪個方向變低？（下一節的 backward 會一次精確算出來）
+dw = (elevation(w0 + eps, b0) - elevation(w0 - eps, b0)) / (2 * eps)
+db = (elevation(w0, b0 + eps) - elevation(w0, b0 - eps)) / (2 * eps)
+down = -np.array([dw, db]); down = down / np.linalg.norm(down)
+print("下坡方向：w 往", "大" if down[0] > 0 else "小", "、b 往", "大" if down[1] > 0 else "小")
+
+ws, bs = np.linspace(-1, 5, 121), np.linspace(-3, 6, 121)
+WW, BB = np.meshgrid(ws, bs)
+LL = elevation(WW, BB)
+valley_w = np.linspace(13 / 3 - 3, 13 / 3, 50)          # 谷底：3w + b = 10（b 在 -3～6 之間）
+valley_w = valley_w[(10 - 3 * valley_w >= -3) & (10 - 3 * valley_w <= 6)]
+
+fig = plt.figure(figsize=(11, 4.4))
+ax3 = fig.add_subplot(1, 2, 1, projection="3d", computed_zorder=False)
+ax3.plot_surface(WW, BB, LL, cmap="YlGnBu_r", alpha=0.85, linewidth=0, rstride=3, cstride=3)
+ax3.plot(valley_w, 10 - 3 * valley_w, 0 * valley_w, c="#16847a", lw=3, label="谷底")
+ax3.scatter([w0], [b0], [elevation(w0, b0)], c="#b85c20", s=70, depthshade=False, zorder=5)
+ax3.plot([w0, w0], [b0, b0], [elevation(w0, b0), 160], c="#b85c20", lw=2, zorder=5)   # 插一根旗竿，標出位置
+ax3.text(w0, b0, 170, "你在這裡", color="#b85c20", fontsize=11, zorder=6)
+ax3.set_xlabel("w"); ax3.set_ylabel("b"); ax3.set_zlabel("loss（高度）")
+ax3.set_title("loss 地形（3D）"); ax3.view_init(elev=28, azim=-60)
+
+ax2 = fig.add_subplot(1, 2, 2)
+cs = ax2.contourf(WW, BB, LL, levels=20, cmap="YlGnBu_r")
+ax2.contour(WW, BB, LL, levels=20, colors="white", linewidths=0.4)
+ax2.plot(valley_w, 10 - 3 * valley_w, c="#16847a", lw=3, label="谷底（loss = 0）")
+ax2.scatter([w0], [b0], c="#b85c20", s=60, zorder=3, label="你在這裡")
+ax2.annotate("", xy=(w0 + 1.1 * down[0], b0 + 1.1 * down[1]), xytext=(w0, b0),
+             arrowprops=dict(arrowstyle="-|>", color="#b85c20", lw=2.5))
+ax2.text(w0 + 0.15, b0 - 0.7, "下坡方向", color="#b85c20")
+ax2.set_xlabel("w"); ax2.set_ylabel("b"); ax2.set_title("等高線（登山地圖）")
+ax2.legend(loc="lower left", fontsize=8); fig.colorbar(cs, ax=ax2, label="loss")
+plt.tight_layout(); plt.show()
+
+# %% [markdown]
 # ## Part B：張量怎麼記住梯度
 # ### B1 Forward：邊算邊記帳
 # 一個可以手算的小例子：`y = w·x + b`，`loss = (y − t)²`，其中 `w=2`、`b=1` 是要訓練的參數，`x=3` 是資料，`t=10` 是答案。
@@ -240,6 +285,30 @@ check("w.grad = -18、b.grad = -6", lambda: float(w.grad) == -18.0 and float(b.g
 
 print("\n同一個 loss 再 backward 一次：")
 show_error(lambda: loss.backward())
+
+# 用地形看 backward：從大局（碗壁）讀到細節（大石頭），坡度相乘
+xv, tv, wv, bv = x.item(), t.item(), w.item(), b.item()
+y0 = wv * xv + bv
+slope_y = 2 * (y0 - tv)                           # ① 碗壁：loss 對 y 的坡度
+slope_w = w.grad.item()                           # ③ 合起來：PyTorch 算出的 ∂loss/∂w
+print(f"\n① 碗壁坡度 {slope_y:g} × ② 石頭倍率 x = {xv:g} → ③ {slope_y * xv:g}（w.grad = {slope_w:g}）")
+
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.4))
+ys = np.linspace(2, 14, 100)
+axes[0].plot(ys, (ys - tv) ** 2, c="#2457c5")
+axes[0].plot([y0 - 1.5, y0 + 1.5], [(y0 - tv) ** 2 - 1.5 * slope_y, (y0 - tv) ** 2 + 1.5 * slope_y], c="#b85c20", lw=2.5)
+axes[0].scatter([y0], [(y0 - tv) ** 2], c="#b85c20", zorder=3)
+axes[0].set_title(f"① 大局：碗壁，坡度 {slope_y:g}"); axes[0].set_xlabel("y"); axes[0].set_ylabel("loss")
+wl = np.linspace(0, 4, 100)
+axes[1].plot(wl, wl * xv + bv, c="#2457c5")
+axes[1].scatter([wv], [y0], c="#b85c20", zorder=3)
+axes[1].annotate("", xy=(wv + 1, y0 + xv), xytext=(wv, y0), arrowprops=dict(arrowstyle="-|>", color="#b85c20", lw=2))
+axes[1].set_title(f"② 細節：大石頭，w 動 1、y 動 {xv:g}"); axes[1].set_xlabel("w"); axes[1].set_ylabel("y = w·x + b")
+axes[2].plot(wl, (wl * xv + bv - tv) ** 2, c="#2457c5")
+axes[2].plot([wv - 0.4, wv + 0.4], [(y0 - tv) ** 2 - 0.4 * slope_w, (y0 - tv) ** 2 + 0.4 * slope_w], c="#b85c20", lw=2.5)
+axes[2].scatter([wv], [(y0 - tv) ** 2], c="#b85c20", zorder=3)
+axes[2].set_title(f"③ 相乘：{slope_y:g} × {xv:g} = {slope_w:g}"); axes[2].set_xlabel("w"); axes[2].set_ylabel("loss")
+plt.tight_layout(); plt.show()
 
 # %% [markdown]
 # ### B3 `.grad` 會累加，不會覆蓋
@@ -308,7 +377,7 @@ for step in range(200):
         W -= lr * W.grad
         bias -= lr * bias.grad
     W.grad, bias.grad = None, None                    # 清空，下一步重新算
-    hand_hist.append(loss.item())                     # .item()：第 20 頁講
+    hand_hist.append(loss.item())                     # .item()：第 22 頁講
 
 with torch.no_grad():
     hand_acc = ((X_test_t @ W + bias).argmax(dim=1) == y_test_t).float().mean().item()
@@ -327,7 +396,7 @@ plt.tight_layout(); plt.show()
 
 # %% [markdown]
 # ### B6 兩個開關：`torch.no_grad()` 和 `model.eval()` 不一樣
-# 用一個有 Dropout 的小模型（怎麼組模型，第 23 頁講）。
+# 用一個有 Dropout 的小模型（怎麼組模型，第 25 頁講）。
 
 # %% B6
 torch.manual_seed(0)

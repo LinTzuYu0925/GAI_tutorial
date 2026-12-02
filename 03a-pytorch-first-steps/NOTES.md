@@ -7,7 +7,7 @@
 | 檔案 | 用途 |
 |---|---|
 | `outline.md` | 大綱（講師核准後才製作投影片） |
-| `slides.md` | 投影片（34 頁，其中 1 頁 hostOnly：34；第 28 頁解答因為是自學單元而開放）；`components/CompGraph.vue` 是本單元的計算圖（forward／blank／backward 三種模式） |
+| `slides.md` | 投影片（36 頁，其中 1 頁 hostOnly：36；第 30 頁解答因為是自學單元而開放）；`components/CompGraph.vue` 是本單元的計算圖（forward／blank／backward 三種模式） |
 | `components/` | 練習頁輸入欄位 `FillIn`、`FillClear`、`answerStore`；提示詞複製 `PromptBox`、`PromptBlank`（從 `templates/deck/` 複製） |
 | `teaching-plan.md` | 時間表 |
 | `materials/` | Lab 筆記本（學員版、解答版）、輸出 |
@@ -29,6 +29,7 @@
 |---|---|
 | 2026-12-01 | 學員不會 Keras：新增本單元（課前自學），用 NumPy／sklearn 當起點，以計算圖解釋所有之後會用到的寫法 |
 | 2026-12-02 | 寫的格 5 格（A4、B1、B4、C1、C2），超過 followalong-lab 建議的 4 格：講師選擇「小步驟、學員自己打字」 |
+| 2026-12-02 | 新增第 12 頁「loss 地形」（A6：3D 曲面＋等高線）與第 16 頁「用地形讀日誌」（B2 的三張圖：碗壁 −6 × 石頭 3 ＝ −18）。比喻：位置＝參數、高度＝loss、gradient＝腳下坡度、forward＝寫日誌、backward＝倒著讀、.grad＝筆記本、no_grad＝走路不寫日誌 |
 | 2026-12-02 | 資料雜訊 0.15：sklearn 0.890 對 TinyNet 0.985（雜訊 0.25 時差距只有 5.5 個百分點） |
 
 ## 4. 本單元詞彙（中文統一）
@@ -36,14 +37,15 @@
 | 英文 | 中文 | 首次出現頁 |
 |---|---|---|
 | Tensor | 張量 | 8 |
-| Computation graph | 計算圖（「記帳」） | 12 |
-| Leaf（leaf tensor） | 葉節點 | 12 |
-| grad_fn | （不翻，「誰算出它的」） | 12 |
-| autograd | 自動微分 | 14（講者備註） |
-| Gradient accumulation | 梯度累加 | 16 |
-| Freeze | 凍結 | 14 |
-| logits | （不翻，各類別的分數） | 18 |
+| loss landscape | loss 地形 | 12 |
+| Computation graph | 計算圖（「記帳」／「日誌」） | 13 |
+| Leaf（leaf tensor） | 葉節點 | 13 |
+| grad_fn | （不翻，「誰算出它的」） | 13 |
+| autograd | 自動微分 | 15（講者備註） |
+| Gradient accumulation | 梯度累加 | 18 |
+| Freeze | 凍結 | 15 |
+| logits | （不翻，各類別的分數） | 20 |
 | CrossEntropy | 交叉熵（投影片寫英文） | 10 |
-| optimizer | （不翻） | 21 |
+| optimizer | （不翻） | 23 |
 
 ## 5. 翻譯略過與待講師注意

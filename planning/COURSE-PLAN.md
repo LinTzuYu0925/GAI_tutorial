@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|---|
 | D1 | D1-1 | `01-genai-value-map` | CEO: where is the value? | #1, #2 | L1-1 canvas | **Built** (23 slides; outputs pending T4 run) |
 | D1 | D1-2 | `02-genai-tour` | Marketing: copy + product image tonight | #1, #2 | L1-2 | **Built** (26; notebook not yet run) |
-| D1 (pre-class) | D1-3a | `03a-pytorch-first-steps` | QA: sensor OK/NG, sklearn vs PyTorch | bridge | L1-3a (self-study) | **Built** (34 slides; full CPU run recorded 2026-12-02; Colab run pending) |
+| D1 (pre-class) | D1-3a | `03a-pytorch-first-steps` | QA: sensor OK/NG, sklearn vs PyTorch | bridge | L1-3a (self-study) | **Built** (36 slides incl. loss-landscape pair; full CPU run recorded 2026-12-02; Colab run pending) |
 | D1 | D1-3 | `03-pytorch-image-classifier` (was `03-keras-to-pytorch`) | Factory IT: first PyTorch image classifier | bridge | L1-3 | **Rebuilt without Keras** (24 slides; CPU smoke test on FakeData 2026-12-02; T4 run pending) |
 | D1 | D1-4 | `04-colab-hub-gradio` | IT: disconnects + clickable demo | K10, #2 | L1-4 | **Built** (30; CPU smoke test passed) |
 | D2 | D2-1 | `05-ae-anomaly-detection` | QA Line A: unseen defects | #3, #8, #2 | L2-1 | **Built + reviewed** (32; real VisA PCB1 CPU smoke test; T4 run pending) |

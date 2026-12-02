@@ -134,13 +134,29 @@ for i, ax in enumerate(axes):
 plt.show()
 
 # %% [markdown]
-# ### A2 DataLoader：一批一批、打亂地給
+# ### A2 Dataset 與 DataLoader：拿一筆、拿一批
+# **Dataset** 只回答兩件事：共有幾筆（`__len__`）、第 idx 筆是什麼（`__getitem__(idx)`，回傳那一筆的 (圖, 標籤)）。
+# 寫 `train_ds[7]` 就是在呼叫 `train_ds.__getitem__(7)`。
+#
+# **DataLoader** 挑一批索引（訓練集先打亂），對每個索引呼叫一次 `train_ds[i]`，再疊成一批。
 # L03a 一次餵 400 筆；這裡有 50,000 張圖，要分批。
 
 # %% A2
 from torch.utils.data import DataLoader
 
-# >>> TODO: 建立 train_loader（batch_size=BATCH、shuffle=True）和 test_loader（batch_size=256、shuffle=False），兩個都加 num_workers=NUM_WORKERS
+print("len(train_ds) =", len(train_ds), "（就是 train_ds.__len__()）")
+
+# >>> TODO: ① 用索引拿出訓練集第 7 筆（索引從 0 開始，是 A1 畫的第 8 張圖），存成 img7、label7
+# 提示：img7, label7 = train_ds[7]
+img7, label7 = train_ds[7]
+# <<< TODO
+
+check("拿到第 7 筆", lambda: torch.equal(img7, train_ds.__getitem__(7)[0]) and label7 == train_ds.__getitem__(7)[1],
+      "img7, label7 = train_ds[7]   # 中括號會呼叫 __getitem__(7)，回傳 (圖, 標籤)")
+if "label7" in globals():
+    print("第 7 筆：圖", tuple(img7.shape), "| 標籤", label7, "=", CLASSES[label7], "← 對照 A1 的第 8 張圖")
+
+# >>> TODO: ② 建立 train_loader（batch_size=BATCH、shuffle=True）和 test_loader（batch_size=256、shuffle=False），兩個都加 num_workers=NUM_WORKERS
 # 提示：train_loader = DataLoader(train_ds, batch_size=BATCH, shuffle=True, num_workers=NUM_WORKERS)
 # 提示：test_loader 同理，但 batch_size=256、shuffle=False（測試不用打亂）
 train_loader = DataLoader(train_ds, batch_size=BATCH, shuffle=True, num_workers=NUM_WORKERS)

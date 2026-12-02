@@ -43,7 +43,7 @@
 | 5 | 跟著投影片，一格一格做 | 01 · Try（先用現成的）· Lab L1-3 · 跟著做 |  | ★ | 是 |
 | 6 | 先回顧 L03a：五行和計算圖 | 01 · Try · 回顧 L03a | 今天只多兩件事：資料變成影像，而且太多了，要一批一批給。五個動作和順序都不變，只換變數名。 | ★ | 是 |
 | 7 | 影像也是 Tensor：通道放前面 | 02 · Open（打開黑盒子）· 影像張量 |  | ★ | 是 |
-| 8 | Dataset 與 DataLoader：一批一批、打亂地給 | 02 · Open · 資料 |  | ★ | 是 |
+| 8 | Dataset 與 DataLoader：拿一筆、拿一批 | 02 · Open · 資料 |  | ★ | 是 |
 | 9 | CNN 也是 nn.Module | 02 · Open · nn.Module | PyTorch 的卷積要自己寫「輸入通道數」：上一層輸出幾個通道，下一層就寫幾個。 | ★ | 是 |
 | 10 | 寫 Net：卷積區塊＋分類器 | 02 · Open · nn.Module | 寫好、讀懂，先別按執行：下一頁先預測每一層的 shape，再跑 A3 對答案。 | ★ | 是 |
 | 11 | 練習：預測每一層的輸出 shape | 02 · Open · nn.Module · 練習 |  | ★ | 是 |
@@ -70,7 +70,7 @@
 |---|---|---|---|---|---|
 | L1-3（跟著做） | `materials/lab03-pytorch-image-classifier.ipynb`（改名後；解答：`-solution.ipynb`；原始檔 `materials/src/`） | CIFAR-10（torchvision）；Net（Conv32-Conv32-Pool-Conv64-Conv64-Pool-512-10，含 Dropout） | 待實測 | B3 訓練 10 epochs 時間待實測 | CPU：EPOCHS=1；卡住：TODO 下的提示註解可交給 AI agent；斷線：解答筆記本 |
 
-**寫的格（小步驟，學員自己打字）**：A2（兩個 DataLoader，2 行）、A3（卷積區塊、分類器，分兩個小 TODO）、B1（五行）、C2（存檔＋載入，2 行）。每格後面有 ✅／❌ 自我檢查。
+**寫的格（小步驟，學員自己打字）**：A2（① 用索引拿第 7 筆 `train_ds[7]`，1 行；② 兩個 DataLoader，2 行）、A3（卷積區塊、分類器，分兩個小 TODO）、B1（五行）、C2（存檔＋載入，2 行）。每格後面有 ✅／❌ 自我檢查。
 
 <!-- cell-map:start -->
 | 格 | 投影片 | 動作 | TODO |

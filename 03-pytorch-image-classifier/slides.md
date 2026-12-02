@@ -221,42 +221,35 @@ class: code-locked
 
 <div class="eyebrow">02 · Open · 資料</div>
 
-# Dataset 與 DataLoader：一批一批、打亂地給
+# Dataset 與 DataLoader：拿一筆、拿一批
 
-<div class="grid grid-cols-[1.25fr_1fr] gap-5 mt-1">
-<div>
+<div class="grid grid-cols-3 gap-3 mt-1" style="font-size:16px">
+  <div class="node node--primary"><strong>拿一筆：<code>ds[idx]</code></strong><small>就是呼叫 <code>ds.__getitem__(idx)</code>，回傳<b>第 idx 筆</b>（圖, 標籤）；索引從 0 開始</small></div>
+  <div class="node"><strong>共幾筆：<code>len(ds)</code></strong><small>就是呼叫 <code>ds.__len__()</code>；CIFAR-10 訓練集 50,000</small></div>
+  <div class="node node--secondary"><strong>拿一批：DataLoader</strong><small>挑 64 個索引（訓練集先打亂），每個呼叫一次 <code>ds[i]</code>，疊成 <code>[64, 3, 32, 32]</code></small></div>
+</div>
 
 ```python
-train_ds = datasets.CIFAR10(DATA_DIR, train=True,
-                            download=True, transform=tf)
-# A2 的 TODO
-train_loader = DataLoader(train_ds, batch_size=BATCH,
-                          shuffle=True, num_workers=...)
-test_loader = DataLoader(test_ds, batch_size=256,
-                         shuffle=False, num_workers=...)
+img7, label7 = train_ds[7]          # TODO ①：用索引拿第 7 筆
+# TODO ②：兩個 DataLoader
+train_loader = DataLoader(train_ds, batch_size=BATCH, shuffle=True,  num_workers=...)
+test_loader  = DataLoader(test_ds,  batch_size=256,   shuffle=False, num_workers=...)
 ```
 
-<div class="muted" style="font-size:15px"><code>num_workers</code>：背景讀資料的行程數（S1 已設好 <code>NUM_WORKERS</code>）</div>
+<CellRef id="A2" kind="todo">① 用索引拿出第 7 筆，存成 <code>img7, label7</code>；② 建立 <code>train_loader</code>（<code>BATCH</code>、打亂）和 <code>test_loader</code>（256、不打亂），都加 <code>num_workers=NUM_WORKERS</code></CellRef>
 
-</div>
-<div style="font-size:18px">
-
-- **Dataset**：第 i 筆是什麼（圖＋標籤）
-- **DataLoader**：一次拿一批、打亂；<code>shuffle</code> 只給訓練集
-- 50,000 張一起算，中間結果放不下；分批也讓每個 epoch 更新很多次
-
-</div>
-</div>
-
-<CellRef id="A2" kind="todo">建立 <code>train_loader</code>（<code>batch_size=BATCH</code>、<code>shuffle=True</code>）和 <code>test_loader</code>（<code>batch_size=256</code>、<code>shuffle=False</code>），兩個都加 <code>num_workers=NUM_WORKERS</code></CellRef>
-
-<div class="expect">寫對時：<code>✅ train_loader 一批 64 張、有打亂</code>　<code>✅ test_loader …</code>　<code>一個 batch：x (64, 3, 32, 32) torch.float32 | y (64,) torch.int64</code>（shape 由程式決定）</div>
+<div class="expect">寫對時：<code>✅ 拿到第 7 筆</code>（類別對照 A1 的第 8 張圖）　<code>✅ train_loader 一批 64 張、有打亂</code>　<code>✅ test_loader …</code>　<code>一個 batch：x (64, 3, 32, 32) | y (64,)</code>（shape 由程式決定）</div>
 
 <!--
-★ DataLoader（5 分）：這裡用 torchvision 現成的 Dataset。之後 D2 會自己寫一個讀 PCB 影像的 Dataset。
+★ Dataset 與 DataLoader（5 分）：先講 Dataset，再講 DataLoader。
+- Dataset 只要回答兩個問題：「共有幾筆？」（__len__）和「第 idx 筆是什麼？」（__getitem__）。中括號 ds[7] 是 Python 的語法糖，背後就是呼叫 ds.__getitem__(7)。
+- 索引從 0 開始：第 7 筆是 A1 畫出來的第 8 張圖，學員可以對照類別。
+- DataLoader 本身不碰圖片：它只決定「這一批要哪幾個索引」（shuffle 就是把索引打亂），再對每個索引呼叫 ds[i]、把 64 筆疊起來。所以之後換成自己的資料，只要寫好 __getitem__ 和 __len__，DataLoader 照用。
+- 為什麼分批：50,000 張一起算，中間結果放不下；分批也讓每個 epoch 更新很多次。
+這裡用 torchvision 現成的 Dataset。之後 D2 會自己寫一個讀 PCB 影像的 Dataset（就是寫這兩個方法）。
 num_workers：同時用幾個背景行程讀資料；Colab 用 2，Windows 本機用 0（S1 已經設好 NUM_WORKERS）。
 y 是 int64：和 L03a 第 10 頁一樣，CrossEntropy 的類別標籤要 long。
-學員跟做：A2 寫約 3 分。
+學員跟做：A2 寫約 4 分（① 一行、② 兩行）。
 -->
 
 ---

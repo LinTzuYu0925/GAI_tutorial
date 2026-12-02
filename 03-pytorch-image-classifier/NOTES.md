@@ -26,6 +26,7 @@
 | 2026-11-23 | 架構用經典 Keras CIFAR-10 CNN，待核對 LabDay3-2 |
 | 2026-11-23 | 優化器兩邊都用 Adam 1e-3、batch 64、10 epochs |
 | 2026-12-01 | 學員不會 Keras：刪掉 Keras 回顧、對照表、Keras 參考格；改成接續 L03a。Net 架構不變（和 L04 一致） |
+| 2026-12-02 | 第 8 頁先講 Dataset：`ds[idx]` 就是 `__getitem__(idx)`、`len(ds)` 就是 `__len__()`，DataLoader 只挑索引再呼叫 `ds[i]`；A2 加一個小 TODO：`img7, label7 = train_ds[7]`（對照 A1 第 8 張圖） |
 | 2026-12-02 | 寫的格改成學員自己打字的小 TODO（A2、A3、B1、C2），每格後有 ✅／❌ 自我檢查；驗收改成 KPI（TARGET_ACC，待 T4 實跑後訂）＋最常搞混的一對 |
 
 ## 4. 本單元詞彙（中文統一）

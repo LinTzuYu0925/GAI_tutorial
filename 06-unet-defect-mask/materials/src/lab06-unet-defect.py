@@ -13,7 +13,7 @@
 # |---|---|---|
 # | S1 | 環境 | 跑 |
 # | A1–A3 | Part A：資料（良品＋技術員標的 50 張遮罩）、U-Net 每一層的 shape | A3 要自己寫（`TODO`） |
-# | B1–B4 | Part B：合成瑕疵（DRAEM 想法）、批次網格、BCE ＋ Dice 訓練 | B1、B4 要自己寫（`TODO`） |
+# | B1–B4 | Part B：合成瑕疵、批次網格、BCE ＋ Dice 訓練 | B4 要自己寫（`TODO`） |
 # | C1–C4 | Part C：真實遮罩上的 IoU／Dice、疊圖、面積 mm²、Gradio 維修站工具 | C1 要自己寫（`TODO`） |
 #
 # 寫 `TODO` 的格：把投影片上的提示框交給 AI agent（或照提示自己寫），寫完逐行讀懂。卡住就打開 `-solution.ipynb`。
@@ -140,7 +140,7 @@ with torch.no_grad():
 print("參數量", sum(p.numel() for p in model.parameters()))
 
 # %% [markdown]
-# ## Part B：合成瑕疵（DRAEM 的想法）
+# ## Part B：合成瑕疵
 # 沒有瑕疵遮罩，就自己做：
 # 1. **遮罩**：低解析度隨機雜訊 → 放大變平滑 → 取最亮的一小塊，變成不規則的斑塊
 # 2. **紋理**：從**另一片良品**剪一塊（隨機旋轉、平移、調亮暗）：看起來像「零件長錯地方」，也不用來路不明的紋理資料集
@@ -150,7 +150,7 @@ print("參數量", sum(p.numel() for p in model.parameters()))
 # 這樣每一張合成瑕疵都**自帶正確答案**（遮罩）。
 
 # %% B1
-# 寫：synth_defect 的混合（TODO）；跑：五格條帶圖
+# 跑：合成瑕疵（已寫好，想看細節再讀 synth_defect）；印出五格條帶圖
 import torch.nn.functional as F
 
 def blob_mask(size, max_frac=0.04):
@@ -182,11 +182,10 @@ def synth_defect(x):
     m = blob_mask(x.shape[1]) * board_mask(x)       # 只留板子上的斑塊
     if m.sum() < 4:                                   # 斑塊剛好全落在桌面上：這張就當成沒有瑕疵
         return x, torch.zeros(1, *x.shape[1:])
-    # >>> TODO: t = texture(H)；beta 在 0–0.5 之間；斑塊內換成 beta*x + (1-beta)*t，斑塊外不動
+    # 斑塊內換成「原圖 beta 份＋紋理 1−beta 份」，斑塊外不動
     t = texture(x.shape[1])
     beta = random.uniform(0.0, 0.5)
     x_aug = x * (1 - m) + (beta * x + (1 - beta) * t) * m
-    # <<< TODO
     return x_aug.clamp(0, 1), m.unsqueeze(0)
 
 import matplotlib.pyplot as plt

@@ -111,6 +111,46 @@ class: cover
 
 ---
 
+<div class="eyebrow">01 · Try · Lab L3-1 · 跟著做</div>
+
+# 跟著投影片，一格一格做
+
+<div class="grid grid-cols-2 gap-6" style="font-size:18px">
+<div>
+
+**開始前**
+1. Open in Colab：`lab09-dcgan-esrgan.ipynb`
+2. 執行階段類型 → **T4 GPU**
+3. 找格子左上角的 `# ▶ 代號`
+
+**今天要回答**：放大一張要幾秒？細節是真的嗎？自己的 GAN 有沒有崩塌？
+
+</div>
+<div>
+
+**Specify**
+- 【目標】放大舊照片並計時；訓練 DCGAN，判斷有沒有崩塌
+- 【限制】真圖正規化到 −1～1；Adam lr 2e-4、betas (0.5, 0.999)
+- 【驗收】A2：4 倍、有 bicubic 對照；B3：網格看得出衣物；C1：用網格＋距離下結論
+
+</div>
+</div>
+
+<div class="muted mt-1" style="font-size:16px">「寫」的格只有 A2、B2：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
+
+<CellRef id="S1" kind="run">環境：確認印出 <code>GPU: Tesla T4</code></CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/S1）：<code>GPU: Tesla T4 | 可用 VRAM 15.5 / 15.6 GB</code>，torch 2.14.1+cu130</div>
+
+<!--
+★ 開始（4 分）：先確認每位學員都看到 T4，再講兩個「寫」的格（A2、B2）。跟著做的規則：一頁一格，做完再翻頁。
+限制的理由：真圖和 G 的輸出範圍不一致，D 只要看範圍就分得出真假；betas 0.5 是 DCGAN 論文的建議（S4，待確認），比較不會震盪。驗收沒有寫「loss 下降」：GAN 的 loss 不會單調下降（第 17 頁）。
+備案：沒有 GPU → S1 的 EPOCHS 改成 2（本機 CPU 可跑完全部步驟，每個 epoch 約 80 秒，見 lab-runs）。照片下載失敗（全班同時下載，Wikimedia 回 HTTP 429）→ 上傳 materials/headphones.jpg（和投影片同一張，CC0）。權重下載失敗 → 共用雲端硬碟。
+學員跟做：S1 約 2 分（pip install spandrel，待實測）。
+-->
+
+---
+
 <div class="eyebrow">01 · Try（先用現成的）</div>
 
 # Real-ESRGAN：幾秒鐘放大 4 倍
@@ -118,15 +158,48 @@ class: cover
 <div class="grid grid-cols-3 gap-4 mt-2">
 <div><img class="photo" src="/headphones-bicubic-crop.png" alt="一般放大的左耳罩局部" style="height:200px;width:100%"><div class="shot-cap">一般放大（bicubic）</div></div>
 <div><img class="photo" src="/headphones-esrgan-crop.png" alt="Real-ESRGAN 放大的左耳罩局部：邊緣銳利、表面變平滑，還多了幾個小亮點" style="height:200px;width:100%"><div class="shot-cap">Real-ESRGAN（同一塊）</div></div>
-<div style="border:1px solid var(--border);border-radius:8px;padding:12px;height:200px;display:flex;flex-direction:column;justify-content:center;font-size:20px;line-height:1.7"><div><strong>Colab T4</strong></div><div>233×263 → 932×1052</div><div>每張 <strong>0.59 秒</strong></div><div style="font-size:16px" class="muted">第一次含暖機 2.46 秒</div><div>VRAM 峰值 <strong>0.62 GB</strong></div></div>
+<div style="border:1px solid var(--border);border-radius:8px;padding:12px;height:200px;display:flex;flex-direction:column;justify-content:center;font-size:20px;line-height:1.7"><div><strong>Colab T4</strong></div><div>233×263 → 932×1052</div><div>每張 <strong>0.61 秒</strong></div><div>VRAM 峰值 <strong>0.65 GB</strong></div></div>
 </div>
 
 <div class="takeaway mt-4">邊緣變銳利了；但耳罩的凹凸紋被抹平，還多了幾個原圖沒有的小亮點。哪一張比較「真」？</div>
 
-<div class="src">Real-ESRGAN x4plus（Wang et al., 2021；BSD-3-Clause，S2）；lab09 Part A；兩張局部圖來自講師本機 CPU 實跑，秒數與 VRAM 為 Colab T4 實跑（research/lab-runs.md）</div>
+<div class="src">Real-ESRGAN x4plus（Wang et al., 2021；BSD-3-Clause，S2）；lab09 Part A；兩張局部圖來自講師本機 CPU 實跑（和 A2 的 T4 對照圖目視一致）；秒數與 VRAM 為 T4 實跑（materials/outputs/A2）</div>
 
 <!--
-★ 示範（5 分）：用 lab09 解答筆記本 Part A 現場跑一次。請學員指出右圖的小亮點：原圖沒有，是模型「畫」的；凹凸紋反而被抹平。這就是後面「假細節」風險頁的伏筆。
+★ 示範（3 分）：講師先秀結果，下一頁學員自己跑。請學員指出右圖的小亮點：原圖沒有，是模型「畫」的；凹凸紋反而被抹平。這就是後面「假細節」風險頁的伏筆。
+-->
+
+---
+
+<div class="eyebrow">01 · Try · Lab L3-1 · 換你</div>
+
+# 換你：放大同一張舊照片
+
+<div class="grid grid-cols-[1.5fr_1fr] gap-6 mt-1 items-center">
+<div>
+
+<img class="photo" src="/lab09-A2-compare.png" alt="A2 的輸出：左邊原圖耳機 233×263，中間 bicubic 放大 4 倍的左耳罩局部，右邊 Real-ESRGAN 放大 4 倍的同一塊" style="width:100%;object-fit:contain">
+<div class="shot-cap">講師 A2 的輸出（Colab T4，materials/outputs/A2）</div>
+
+</div>
+<div style="font-size:18px">
+
+- 照片 → <code>&#91;1, 3, 263, 233&#93;</code>，值 0–1
+- <code>sr_model</code> 一次前向：高寬各 ×4
+- 裁同一塊，和 bicubic 並排比
+
+</div>
+</div>
+
+<CellRef id="A1" kind="run">下載照片和 Real-ESRGAN 權重（67 MB），用 <code>spandrel</code> 載入</CellRef>
+<CellRef id="A2" kind="todo" prompt>在 A2 格的 TODO 寫一行：y = sr_model(x).clamp(0, 1)（已經在 torch.no_grad() 裡）。只改 A2 的 TODO，用中文註解 x 和 y 的 shape 與數值範圍。</CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/A1、A2）：<code>模型： ESRGAN | 放大倍數 4</code>；<code>(1, 3, 263, 233) → (1, 3, 1052, 932)，0.61 秒</code>；<code>VRAM 峰值 0.65 GB</code></div>
+
+<!--
+★ 學員跟做（5 分）：跑完看自己的對照圖，和上一頁比。
+照片下載失敗（HTTP 429）：上傳 materials/headphones.jpg 到 data/download/。A2 沒寫就跑，會出現 NameError（y 沒有定義）：這是正常的提醒。
+學員跟做：A1 約 1 分（待實測）、A2 約 3 分。
 -->
 
 ---
@@ -242,7 +315,7 @@ $$\min_G \max_D \; \mathbb{E}_{x}\big[\log D(x)\big] + \mathbb{E}_{z}\big[\log\b
 <thead><tr><th style="width:26%">符號</th><th>讀作</th></tr></thead>
 <tbody>
 <tr><td>𝔼_x、𝔼_z</td><td>平均：對所有真圖 x、所有隨機數字 z 取平均（程式裡就是一個 batch 的平均）</td></tr>
-<tr><td>D(x)</td><td>D 認為真圖 x「是真的」的機率（第 8 頁的 logit 經過 sigmoid）</td></tr>
+<tr><td>D(x)</td><td>D 認為真圖 x「是真的」的機率（第 10 頁的 logit 經過 sigmoid）</td></tr>
 <tr><td>G(z)</td><td>G 用隨機數字 z 畫出的假圖</td></tr>
 <tr><td>log D(x) ＋ log(1 − D(G(z)))</td><td>D 判對的程度：真圖說真、假圖說假，就變大</td></tr>
 <tr><td>max_D、min_G</td><td>D 要把它推高；G 要把它壓低（讓 D 判錯）</td></tr>
@@ -332,8 +405,12 @@ loss_g = bce(d(fake), ones)      # 假圖，但標成「真」(1)
 
 <FillClear group="g" />
 
+<CellRef id="B1" kind="run">填完再跑：<code>show=True</code> 印出 G 每一層的 shape，對照你的預測</CellRef>
+
 <!--
-★ 無 AI 檢核點（5 分）：對答案：筆記本 Part B 第一格用 show=True 印出 shape。不收回。
+★ 無 AI 檢核點（6 分）：先填表、不執行；填完跑 B1，用 show=True 印出的 shape 對答案。不收回。
+B1 的 T4 輸出沒有記錄（待 T4 實跑確認）；本機 CPU 煙霧測試印出 z (16, 100) → fc 後 (16, 128, 7, 7) → 輸出 (16, 1, 28, 28)。
+學員跟做：B1 約 1 分（第一次跑會下載 Fashion-MNIST，約 30 MB）。
 -->
 
 ---
@@ -362,6 +439,9 @@ hostOnly: true
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
 
 <div class="eyebrow">02 · Open · 訓練迴圈</div>
 
@@ -377,10 +457,15 @@ loss_g = bce(d(fake), ones)
 opt_g.zero_grad(); loss_g.backward(); opt_g.step()
 ```
 
-<div class="takeaway mt-3">還是 L03 的五行迴圈，只是做兩次：一次給 D、一次給 G。</div>
+<CellRef id="B2" kind="todo" prompt>照 B2 格兩個 TODO 的註解寫 D 這一步和 G 這一步（各算 loss，再 zero_grad、backward、step）。只改 B2 的 TODO，不要改網路和學習率；用中文註解 D 那一步為什麼要 detach、G 那一步為什麼標 ones。</CellRef>
+
+<div class="takeaway mt-2">還是 L03 的五行迴圈，只是做兩次：一次給 D、一次給 G。</div>
 
 <!--
-★ 迴圈（5 分）：fake.detach() 讀作「這一步把假圖當成固定的資料」，不然 D 的 backward 會一路傳進 G，把 G 也改掉。
+★ 迴圈（10 分）：fake.detach() 讀作「這一步把假圖當成固定的資料」，不然 D 的 backward 會一路傳進 G，把 G 也改掉。
+最常見錯誤：D 那一步忘了 detach → G 的參數也被 D 的損失改到；或 G 那一步把假圖標成 0（等於幫 D 訓練）。
+B2 一跑就是約 6 分鐘：跑下去以後直接翻下一頁，等待時講 loss 和 mode collapse。
+學員跟做：B2 寫約 4 分（含讀懂 agent 寫的程式），訓練約 6 分和下一頁重疊。
 -->
 
 ---
@@ -392,7 +477,8 @@ opt_g.zero_grad(); loss_g.backward(); opt_g.step()
 <div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-2">
 <div>
 
-<img class="photo" src="/lab09-run-loss.png" alt="DCGAN 訓練 20 個 epoch 的 D 與 G 的 loss：兩條線持續上下跳動，沒有穩定下降" style="width:100%;object-fit:contain"><div class="shot-cap">Colab T4 實跑：20 epoch、約 9,360 步（Fashion-MNIST）</div>
+<img class="photo" src="/lab09-B3-loss.png" alt="DCGAN 訓練 20 個 epoch 的 D 與 G 的 loss：兩條線持續上下跳動，沒有穩定下降" style="width:100%;object-fit:contain">
+<div class="shot-cap">Colab T4 實跑（materials/outputs/B3）：20 epoch、9,360 步（Fashion-MNIST）</div>
 
 </div>
 <div style="font-size:18px">
@@ -405,10 +491,16 @@ opt_g.zero_grad(); loss_g.backward(); opt_g.step()
 </div>
 </div>
 
-<div class="takeaway mt-3">判斷 GAN 好不好：看固定 z 的網格怎麼變，不是看 loss。</div>
+<div class="expect">B2 實跑（Colab T4，materials/outputs/B2）：20 個 epoch 共 358 秒；最後一行 <code>epoch 20  loss_D 0.359  loss_G 2.810</code></div>
+
+<CellRef id="B3" kind="run">B2 跑完再跑：畫兩條 loss，和固定 z 在 epoch 1、5、10、20 的網格</CellRef>
+
+<div class="takeaway mt-2">判斷 GAN 好不好：看固定 z 的網格怎麼變，不是看 loss。</div>
 
 <!--
 ★ 不穩定（5 分）：固定 z（fixed_z）讀作「每次都用同一組隨機數字」，這樣網格上同一格就是同一張圖的演變。
+這一頁在 B2 訓練時講；講完大部分學員的 B2 已跑完。
+學員跟做：B3 約 1 分。
 -->
 
 ---
@@ -428,7 +520,7 @@ opt_g.zero_grad(); loss_g.backward(); opt_g.step()
 <tbody>
 <tr><td>隨機真圖（參考）</td><td>22.90</td></tr>
 <tr><td>只有短靴（模擬崩塌）</td><td>19.90</td></tr>
-<tr><td>講師的 G，epoch 1 → 20（T4）</td><td>20.97 → 22.08</td></tr>
+<tr><td>講師的 G，epoch 1 → 20（T4）</td><td>20.24 → 21.14</td></tr>
 </tbody>
 </table>
 
@@ -450,6 +542,87 @@ opt_g.zero_grad(); loss_g.backward(); opt_g.step()
 
 <!--
 ★ mode collapse（5 分）：mode（眾數、模式）指資料分布裡的「一群」；collapse（崩塌）指只剩下少數幾群。中文常說「模式崩塌」。
+講師這次（materials/outputs/C1）距離略低於真圖，但網格裡鞋、褲、上衣、洋裝都有，所以判斷沒有崩塌。
+-->
+
+---
+
+<div class="eyebrow">03 · Measure · 練習</div>
+
+# 練習：你的 GAN 崩塌了嗎？
+
+<div class="muted" style="font-size:17px">看自己筆記本 B3 的網格與 C1 印出的距離（epoch 1、10、20），填下表。照著做：第一列已填好。</div>
+
+<table class="fill tight vlines mt-1">
+<thead><tr><th style="width:18%">epoch</th><th>看得出是什麼衣物嗎？</th><th>有幾格長得幾乎一樣？</th><th>兩兩平均距離</th></tr></thead>
+<tbody>
+<tr><td>真實圖片</td><td>是</td><td>0</td><td>（看 C1 第一行）</td></tr>
+<tr><td>1</td><td class="blank"><FillIn id="mc.e1-what" /></td><td class="blank"><FillIn id="mc.e1-same" /></td><td class="blank"><FillIn id="mc.e1-d" /></td></tr>
+<tr><td>10</td><td class="blank"><FillIn id="mc.mid-what" /></td><td class="blank"><FillIn id="mc.mid-same" /></td><td class="blank"><FillIn id="mc.mid-d" /></td></tr>
+<tr><td>20</td><td class="blank"><FillIn id="mc.last-what" /></td><td class="blank"><FillIn id="mc.last-same" /></td><td class="blank"><FillIn id="mc.last-d" /></td></tr>
+<tr><td colspan="2">結論：有沒有崩塌？證據是什麼？</td><td class="blank" colspan="2"><FillIn id="mc.verdict" /></td></tr>
+</tbody>
+</table>
+
+<FillClear group="mc" />
+
+<CellRef id="C1" kind="run">先跑：真實 32 張和每個 epoch 生成 32 張的兩兩平均距離</CellRef>
+
+<!--
+★ 練習（5 分）：先跑 C1（約 1 分）再填表。每個人的結果不同，沒有標準答案；重點是「用網格＋數字當證據」下結論。下一頁是判斷方法。
+-->
+
+---
+hostOnly: true
+---
+
+<div class="eyebrow">03 · Measure · 練習解答</div>
+
+# 練習解答：怎麼判斷
+
+<div class="grid grid-cols-[1fr_1.1fr] gap-5 mt-2 items-center">
+<div style="font-size:18px">
+
+- **epoch 1**：多半是模糊的團塊，距離可能很小（全部都糊成類似的樣子）
+- **中間到最後**：衣物輪廓出現；距離應該往真實圖片的數字靠近
+- **崩塌的證據**：最後的距離明顯小於真實圖片，而且網格裡有好幾格幾乎一樣、某些類別完全沒出現
+
+</div>
+<div>
+
+<img class="photo" src="/lab09-B3-grids.png" alt="同一批 16 個 z 在 epoch 1、5、10、20 產生的衣物圖：從模糊團塊逐漸變成看得出鞋、上衣、褲子" style="width:100%;object-fit:contain">
+<div class="shot-cap">講師的 B3 網格（Colab T4，SEED＝0，materials/outputs/B3）</div>
+
+</div>
+</div>
+
+<div class="takeaway mt-4">只有「網格」或只有「數字」都不夠：兩個一起看，才能說「崩塌了」或「沒崩塌」。</div>
+
+<!--
+★ 解答（2 分）：Colab T4 一次實跑（SEED=0，20 epoch）的參考值：真實圖片 22.90；epoch 1／5／10／20 為 20.24／21.46／21.59／21.14（materials/outputs/C1）。距離略低於真實圖片，但高於「只有短靴」的 19.90；網格裡的衣物種類齊全，所以判斷「沒有崩塌」。每個人的數字會不同。
+-->
+
+---
+
+<div class="eyebrow">03 · Measure · 稽核</div>
+
+# 稽核：Audit → Iterate
+
+<table style="font-size:17px">
+<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
+<tbody>
+<tr><td>真圖範圍和 G 輸出一致？</td><td>B1：看 <code>Normalize</code> 與 <code>Tanh</code></td><td>都是 −1～1</td></tr>
+<tr><td>D 那一步有 detach？</td><td>B2：找 <code>fake.detach()</code></td><td>有</td></tr>
+<tr><td>G 那一步的標籤？</td><td>B2：看 <code>loss_g</code></td><td>ones（標成真）</td></tr>
+<tr><td>網格用固定 z？</td><td>B2：找 <code>fixed_z</code></td><td>整個訓練同一組</td></tr>
+<tr><td>放大有沒有亂畫？</td><td>A2：放大看耳罩紋理、邊緣（和原圖比）</td><td>耳罩多了小亮點、凹紋變淡</td></tr>
+</tbody>
+</table>
+
+<div class="takeaway mt-3">一次只改一件事：把 S1 的 <code>SEED</code> 改成你的座號、或把 <code>LR_G</code> 調大，重跑 B1–C1，和講師的網格比。</div>
+
+<!--
+★ 稽核（5 分）：第五列連到風險頁。SEED 一樣，大家的結果幾乎一樣；改座號才看得出隨機性的影響。重跑 B2 要再等約 6 分鐘，可當回家延伸。今天的照片沒有文字；真實型錄有商標、文字時，也要逐張比對原圖。
 -->
 
 ---
@@ -478,255 +651,16 @@ opt_g.zero_grad(); loss_g.backward(); opt_g.step()
 
 ---
 
-<div class="eyebrow">附錄 · 選修</div>
+<div class="eyebrow">05 · Ship（交付）</div>
 
-# 條件式 GAN 與感知損失
-
-<div class="grid grid-cols-2 gap-6 mt-5" style="font-size:18px">
-<div class="node"><strong>條件式 GAN</strong><small>G 和 D 都多吃一個標籤（例如「鞋子」）→ 想要哪一類就畫哪一類；L13 用擴散模型做同樣的事</small></div>
-<div class="node"><strong>感知損失（perceptual loss）</strong><small>不比像素，比「預訓練 CNN 看到的特徵」；Real-ESRGAN 同時用 L1、感知、對抗三種損失（S2，待確認）</small></div>
-</div>
-
-<div class="takeaway mt-4">想控制「畫哪一類」就加條件；想讓細節更像人眼看到的，就加感知損失。</div>
-
-<!--
-○ 選修（2 分）：早做完的學員可以把 lab 的 G 改成條件式（多一個 nn.Embedding(10, 100) 加到 z 上）。
--->
-
----
-
-<div class="eyebrow">附錄 · 備用</div>
-
-# WGAN 與梯度懲罰（只認名字）
-
-<div style="font-size:19px" class="mt-4">
-
-- 把 D 的「真／假機率」換成「真假之間的距離」，訓練比較穩
-- 需要限制 D 不能變化太快：梯度懲罰（gradient penalty）
-- 看到 <code>WGAN-GP</code> 知道是這個
-
-<div class="takeaway mt-4">訓練一直崩塌或發散時，換成 WGAN-GP 是常見的第一個嘗試。</div>
-
-</div>
-
-<div class="src">Arjovsky et al. 2017；Gulrajani et al. 2017（S6，待確認）</div>
-
-<!--
-△ 備用（2 分）：學員問「GAN 不穩有沒有解」時用。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-1</div>
-
-# Lab 1／7：我們要做出什麼？
-
-<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:19px">
-<div>
-
-**打開筆記本**：<code>lab09-dcgan-esrgan.ipynb</code>（在 <code>materials/</code>）→ Open in Colab<br>
-執行階段：**T4 GPU**<br><span class="muted" style="font-size:16px">照片下載失敗（HTTP 429）：上傳 <code>materials/headphones.jpg</code></span>
-
-1. Real-ESRGAN 放大一張舊照片要幾秒？細節是真的嗎？
-2. 自己的 DCGAN：幾個 epoch 開始像衣物？
-3. 有沒有 mode collapse？用什麼證據說？
-
-</div>
-<div>
-
-<img class="photo" src="/lab09-run-dcgan-grids.png" alt="同一批 16 個 z 在 epoch 1、5、10、20 產生的衣物圖：從模糊團塊逐漸變成看得出鞋、上衣、褲子" style="width:100%;object-fit:contain"><div class="shot-cap">目標之一：固定 z 的網格（Colab T4 實跑）</div>
-
-</div>
-</div>
-
-<div class="takeaway mt-3">交付給電商部：放大的對照圖＋每張秒數＋一句風險說明。</div>
-
-<!--
-★ Lab 開始（3 分）：Real-ESRGAN 權重 67 MB（講師本機下載的檔案大小）。照片下載失敗時，學員上傳 materials/headphones.jpg（和投影片同一張，CC0）。備案：沒有 GPU → EPOCHS＝2（本機 CPU 可跑完全部步驟，見 lab-runs）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-1</div>
-
-# Lab 2／7：筆記本拆成哪幾塊？
-
-<div class="mt-2" style="font-size:17px"><strong>Part A：用現成的 Real-ESRGAN</strong></div>
-<div class="flex items-center gap-2 mt-1" style="font-size:17px">
-  <div class="node"><code>low</code><small>233×263 照片</small></div><span class="arrow">→</span>
-  <div class="node node--primary"><code>sr_model</code><small>spandrel 載入</small></div><span class="arrow">→</span>
-  <div class="node"><code>big_esrgan</code><small>4 倍大</small></div><span class="arrow">↔</span>
-  <div class="node"><code>big_bicubic</code><small>對照</small></div>
-</div>
-
-<div class="mt-4" style="font-size:17px"><strong>Part B、C：自己訓練 DCGAN</strong></div>
-<div class="flex items-center gap-2 mt-1" style="font-size:17px">
-  <div class="node node--warm"><code>G</code><small class="nw">&#91;B,100&#93;→&#91;B,1,28,28&#93;</small></div><span class="arrow">→</span>
-  <div class="node node--primary"><code>D</code><small>一個分數</small></div><span class="arrow">→</span>
-  <div class="node"><code>grids</code><small>固定 z 的網格</small></div><span class="arrow">→</span>
-  <div class="node"><code>mean_pairwise</code><small>崩塌檢查</small></div>
-</div>
-
-<div class="takeaway mt-4">三個 TODO：Real-ESRGAN 推論一行、D 這一步、G 這一步。</div>
-
-<!--
-★ 拆塊（3 分）：spandrel 是一個「認得很多種放大模型權重檔」的載入器；用它就不需要原作者那套容易壞的 basicsr 套件。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-1</div>
-
-# Lab 3／7：Specify
-
-<div style="font-size:18px" class="mt-2">
-
-<strong>【目標】</strong>Real-ESRGAN 放大舊照片並計時；自己訓練 DCGAN，判斷有沒有 mode collapse<br>
-<strong>【輸入與輸出】</strong>照片 <code>&#91;1,3,263,233&#93;</code> → <code>&#91;1,3,1052,932&#93;</code>；z <code>&#91;B,100&#93;</code> → 假圖 <code>&#91;B,1,28,28&#93;</code>（−1～1）<br>
-<strong>【限制】</strong>真圖正規化到 −1～1；Adam lr 2e-4、betas (0.5, 0.999)；Colab T4<br>
-<span class="muted" style="font-size:16px">為什麼：範圍不一致，D 看範圍就能分真假；betas 0.5 是 DCGAN 論文的建議（S4，待確認），比較不會震盪</span><br>
-<strong>【驗收】</strong>① 放大後大小是 4 倍　② 有 bicubic 對照　③ 網格看得出衣物　④ 用網格＋距離回答「有沒有崩塌」
-
-</div>
-
-<!--
-★ Specify（3 分）：驗收沒有寫「loss 下降」——因為 GAN 的 loss 不會單調下降（第 15 頁）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-1</div>
-
-# Lab 4／7：Generate → Execute
-
-<PromptBox>
-這是 PyTorch 筆記本，請只填三個 # TODO：<br>
-① Part A：y ＝ sr_model(x) 再 clamp 到 0–1（已在 no_grad 裡）<br>
-② D 這一步：loss_d ＝ bce(d(real), 1) ＋ bce(d(fake.detach()), 0)，再 zero_grad、backward、step<br>
-③ G 這一步：loss_g ＝ bce(d(fake), 1)，再 zero_grad、backward、step<br>
-不要改網路和學習率。每一格說明每一行在做什麼。
-</PromptBox>
-
-<div class="steps mt-2" style="font-size:17px">
-  <div><span class="num">1</span>T4 上 20 個 epoch 約 6 分鐘（實測 349 秒）；等待時看每個 epoch 印出的兩個 loss</div>
-  <div><span class="num">2</span>沒有 Agent 額度：照「兩個優化器，輪流走一步」那一頁的程式填；卡住開 <code>-solution.ipynb</code></div>
-</div>
-
-<!--
-★ 執行（約 14 分，訓練時先看 Part A 的放大圖）：最常見錯誤：D 那一步忘了 detach → G 的參數也被 D 的損失改到；或 G 那一步把假圖標成 0（等於幫 D 訓練）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-1</div>
-
-# Lab 5／7：看網格，做練習
-
-<div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-2" style="font-size:18px">
-<div>
-
-訓練完執行 Part C，再做下一頁的「練習：你的 GAN 崩塌了嗎？」：
-
-1. 從哪個 epoch 開始看得出是衣物？
-2. 最後的網格有沒有好幾格長得一樣？
-3. 你的距離數字和真實圖片比，是大、是小、還是差不多？
-
-</div>
-<div>
-
-<div class="node node--primary"><strong>換一個種子</strong><small>把第 1 格的 <code>SEED</code> 改成你的座號再跑一次，和講師的 SEED＝0（第 20 頁 Lab 1／7 的網格）比：只換隨機性，結果差多少？</small></div>
-
-</div>
-</div>
-
-<div class="takeaway mt-4">GAN 的品質要「看」，而且要用證據說話。</div>
-
-<!--
-★ 對照（4 分）：SEED 一樣，大家的結果幾乎一樣（所以要改座號才看得出隨機性的影響）。個人作業，不必互相交卷。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-1 · 練習</div>
-
-# 練習：你的 GAN 崩塌了嗎？
-
-<div class="muted" style="font-size:17px">看自己筆記本 Part B 的網格與 Part C 印出的距離（epoch 1、10、20），填下表。照著做：第一列已填好。</div>
-
-<table class="fill tight vlines mt-1">
-<thead><tr><th style="width:18%">epoch</th><th>看得出是什麼衣物嗎？</th><th>有幾格長得幾乎一樣？</th><th>兩兩平均距離</th></tr></thead>
-<tbody>
-<tr><td>真實圖片</td><td>是</td><td>0</td><td>（看 Part C 第一行）</td></tr>
-<tr><td>1</td><td class="blank"><FillIn id="mc.e1-what" /></td><td class="blank"><FillIn id="mc.e1-same" /></td><td class="blank"><FillIn id="mc.e1-d" /></td></tr>
-<tr><td>10</td><td class="blank"><FillIn id="mc.mid-what" /></td><td class="blank"><FillIn id="mc.mid-same" /></td><td class="blank"><FillIn id="mc.mid-d" /></td></tr>
-<tr><td>20</td><td class="blank"><FillIn id="mc.last-what" /></td><td class="blank"><FillIn id="mc.last-same" /></td><td class="blank"><FillIn id="mc.last-d" /></td></tr>
-<tr><td colspan="2">結論：有沒有崩塌？證據是什麼？</td><td class="blank" colspan="2"><FillIn id="mc.verdict" /></td></tr>
-</tbody>
-</table>
-
-<FillClear group="mc" />
-
-<!--
-★ 練習（5 分）：每個人的結果不同，沒有標準答案；重點是「用網格＋數字當證據」下結論。下一頁是判斷方法。
--->
-
----
-hostOnly: true
----
-
-<div class="eyebrow">05 · Lab L3-1 · 練習解答</div>
-
-# 練習解答：怎麼判斷
-
-<div style="font-size:19px" class="mt-3">
-
-- **epoch 1**：多半是模糊的團塊，距離可能很小（全部都糊成類似的樣子）
-- **中間到最後**：衣物輪廓出現；距離應該往真實圖片的數字靠近
-- **崩塌的證據**：最後的距離明顯小於真實圖片，而且網格裡有好幾格幾乎一樣、某些類別完全沒出現
-
-</div>
-
-<div class="takeaway mt-4">只有「網格」或只有「數字」都不夠：兩個一起看，才能說「崩塌了」或「沒崩塌」。</div>
-
-<!--
-★ 解答（2 分）：Colab T4 一次實跑（SEED=0，20 epoch）的參考值：真實圖片 22.90；epoch 1／5／10／20 為 20.97／21.93／21.67／22.08。距離與真實圖片相近、網格裡的衣物種類齊全，所以判斷「沒有崩塌」。每個人的數字會不同（research/lab-runs.md）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-1</div>
-
-# Lab 6／7：Audit → Iterate
-
-<table style="font-size:17px">
-<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
-<tbody>
-<tr><td>真圖範圍和 G 輸出一致？</td><td>看 <code>Normalize</code> 與 <code>Tanh</code></td><td>都是 −1～1</td></tr>
-<tr><td>D 那一步有 detach？</td><td>找 <code>fake.detach()</code></td><td>有</td></tr>
-<tr><td>G 那一步的標籤？</td><td>看 <code>loss_g</code></td><td>ones（標成真）</td></tr>
-<tr><td>網格用固定 z？</td><td>找 <code>fixed_z</code></td><td>整個訓練同一組</td></tr>
-<tr><td>放大有沒有亂畫？</td><td>放大看耳罩紋理、邊緣（和原圖比）</td><td>耳罩多了小亮點、凹紋變淡</td></tr>
-</tbody>
-</table>
-
-<div class="takeaway mt-3">一次只改一件事：例如把第 1 格的 <code>LR_G</code> 調大，看網格會不會崩塌。</div>
-
-<!--
-★ 稽核（5 分）：第五列連到風險頁。今天的照片沒有文字；真實型錄有商標、文字時，也要逐張比對原圖。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-1 · Ship</div>
-
-# Lab 7／7：交給電商部的一頁
+# Ship：交給電商部的一頁
 
 <table class="mt-2" style="font-size:18px">
 <thead><tr><th style="width:34%">項目</th><th>內容</th></tr></thead>
 <tbody>
 <tr><td>放大前後對照</td><td>原圖、bicubic、Real-ESRGAN（同一塊局部）</td></tr>
-<tr><td>每張處理時間（T4）</td><td>0.59 秒（233×263 → 4 倍；第一次含暖機 2.46 秒）</td></tr>
-<tr><td>VRAM 峰值</td><td>0.62 GB</td></tr>
+<tr><td>每張處理時間（T4）</td><td>0.61 秒（233×263 → 4 倍，A2）</td></tr>
+<tr><td>VRAM 峰值</td><td>0.65 GB</td></tr>
 <tr><td>已知風險</td><td>會畫出原圖沒有的紋理；商標與文字要人工檢查</td></tr>
 <tr><td>授權</td><td>Real-ESRGAN 程式與權重 BSD-3-Clause（待確認權重條款）</td></tr>
 </tbody>
@@ -735,7 +669,7 @@ hostOnly: true
 <div class="takeaway mt-3">數千張乘上每張秒數，就是電商部要等的時間：這個數字比「很清楚」更有用。</div>
 
 <!--
-★ Ship（3 分）：以 T4 實測的 0.59 秒計：3000 張約 30 分鐘（0.59 × 3000 ≈ 1,770 秒）；這是 233×263 這種尺寸，目錄裡的圖更大就要重測。
+★ Ship（3 分）：以 T4 實測的 0.61 秒計：3000 張約 30 分鐘（0.61 × 3000 ≈ 1,830 秒）；這是 233×263 這種尺寸，目錄裡的圖更大就要重測。
 -->
 
 ---
@@ -792,7 +726,7 @@ hostOnly: true
 <div class="grid grid-cols-[1fr_1fr_1.3fr] gap-4 mt-3 items-center">
 <div><img class="photo" src="/headphones-bicubic-crop.png" alt="bicubic 放大的耳罩：模糊，但凹紋還在" style="height:170px;width:100%"><div class="shot-cap">bicubic：糊，但凹紋還在</div></div>
 <div><img class="photo" src="/headphones-esrgan-crop.png" alt="Real-ESRGAN 放大的耳罩：凹紋變淡，多出小亮點" style="height:170px;width:100%"><div class="shot-cap">Real-ESRGAN：凹紋變淡、多了亮點</div></div>
-<div style="font-size:18px">第 5 頁的耳罩就是例子：看起來更「清楚」，但和原物不一樣的地方，顧客分不出來。</div>
+<div style="font-size:18px">第 6、7 頁的耳罩就是例子：看起來更「清楚」，但和原物不一樣的地方，顧客分不出來。</div>
 </div>
 
 <div class="takeaway mt-4">放大是「畫」，不是「還原」：商品照要標示有經過 AI 處理，並保留原圖。</div>
@@ -876,6 +810,45 @@ GAN 中，鑑別器 D 的工作是？
 <!--
 ★ 檢核 2／2（1 分）。答案：3 D、4 A。
 全部答案與理由：1 B、2 C、3 D、4 A。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 選修</div>
+
+# 條件式 GAN 與感知損失
+
+<div class="grid grid-cols-2 gap-6 mt-5" style="font-size:18px">
+<div class="node"><strong>條件式 GAN</strong><small>G 和 D 都多吃一個標籤（例如「鞋子」）→ 想要哪一類就畫哪一類；L13 用擴散模型做同樣的事</small></div>
+<div class="node"><strong>感知損失（perceptual loss）</strong><small>不比像素，比「預訓練 CNN 看到的特徵」；Real-ESRGAN 同時用 L1、感知、對抗三種損失（S2，待確認）</small></div>
+</div>
+
+<div class="takeaway mt-4">想控制「畫哪一類」就加條件；想讓細節更像人眼看到的，就加感知損失。</div>
+
+<!--
+○ 選修（2 分）：早做完的學員可以把 lab 的 G 改成條件式（多一個 nn.Embedding(10, 100) 加到 z 上）。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 備用</div>
+
+# WGAN 與梯度懲罰（只認名字）
+
+<div style="font-size:19px" class="mt-4">
+
+- 把 D 的「真／假機率」換成「真假之間的距離」，訓練比較穩
+- 需要限制 D 不能變化太快：梯度懲罰（gradient penalty）
+- 看到 <code>WGAN-GP</code> 知道是這個
+
+<div class="takeaway mt-4">訓練一直崩塌或發散時，換成 WGAN-GP 是常見的第一個嘗試。</div>
+
+</div>
+
+<div class="src">Arjovsky et al. 2017；Gulrajani et al. 2017（S6，待確認）</div>
+
+<!--
+△ 備用（2 分）：學員問「GAN 不穩有沒有解」時用。
 -->
 
 ---

@@ -1,4 +1,5 @@
 # Source of lab08-vqvae(.ipynb / -solution.ipynb). Build: python -X utf8 scripts/py2nb.py <this file>
+# 跟著投影片做：每一格都有 id（S1、A1…C1），投影片上的「▶ 筆記本 XX」指的就是這一格。
 
 # %% [markdown]
 # # Lab L2-4：把聲音和影像變成「編號」（D2-4）
@@ -6,16 +7,21 @@
 # **需求單 #D2-4**（虛構公司：曜嶼電子，資訊部／客服中心）：通話錄音與產線影像佔滿儲存空間，要用低位元率儲存與串流。
 # 真實客戶錄音是個資，**不能用**；今天用維基百科的公開朗讀錄音（台灣口音國語，CC BY-SA 4.0）代替。
 #
-# | 步驟 | 做什麼 | 輸出 |
-# |---|---|---|
-# | A | EnCodec：同一段錄音壓成 1.5／3／6／12／24 kbps | 音檔、位元率與品質表 |
-# | B | 自己做一個小 VQ-VAE（Fashion-MNIST），編碼簿大小 16／128／512 | 每張圖幾個 bits、重建誤差 |
-# | C | 編碼簿用了多少？死碼（dead code） | 使用次數直方圖 |
+# 跟著投影片做。每一格左上角有一行 `# ▶ 代號`，投影片會說「跑 A4」或「寫 A3」，你就找這個代號。
 #
-# > 狀態：本筆記本尚未在 Colab T4 實跑（見 `research/lab-runs.md`）。
+# | 代號 | 做什麼 | 你要做的事 |
+# |---|---|---|
+# | S1 | 環境 | 跑 |
+# | A1–A4 | Part A：EnCodec 把同一段錄音壓成 1.5／3／6／12／24 kbps；位元率與品質表、播放器、頻譜圖 | A3 要自己寫（`TODO`） |
+# | B1–B5 | Part B：自己做一個小 VQ-VAE（Fashion-MNIST），編碼簿大小 K ＝ 16／128／512；bits vs 誤差、使用率 | B2 要自己寫（`TODO`，兩段） |
+# | C1 | Part C：看編號本身：鞋子和褲子的 7 × 7 編號 | 跑 |
+#
+# 寫 `TODO` 的格：把投影片上的提示框交給 AI agent（或照提示自己寫），寫完逐行讀懂。卡住就打開 `-solution.ipynb`。
+#
+# > T4 實跑（2026-11-24）：見 `research/lab-runs.md`；投影片引用的輸出在 `materials/outputs/`。
 
-# %%
-# 第 1 格：環境
+# %% S1
+# 環境
 %pip install -q -U transformers soundfile
 import torch, time, platform, random, io, urllib.request
 import numpy as np
@@ -33,7 +39,7 @@ EPOCHS = 5          # 沒有 GPU：改成 1
 # ## A. EnCodec：同一段錄音，五種位元率
 # 錄音：維基百科「畢業（演藝界）」條目的朗讀（Wikimedia Commons，CC BY-SA 4.0）。檔案約 54 MB，只取其中 10 秒。
 
-# %%
+# %% A1
 import soundfile as sf
 import torchaudio.functional as AF
 
@@ -56,7 +62,7 @@ wave = AF.resample(wave, sr, SR)                                        # EnCode
 print(f"原始取樣率 {sr} Hz → {SR} Hz；長度 {len(wave)/SR:.1f} 秒；{len(wave):,} 個數字")
 print(f"未壓縮（16 位元 PCM）：{SR * 16 / 1000:.0f} kbps")
 
-# %%
+# %% A2
 from transformers import EncodecModel, AutoProcessor
 codec = EncodecModel.from_pretrained("facebook/encodec_24khz").to(device).eval()
 proc = AutoProcessor.from_pretrained("facebook/encodec_24khz")
@@ -73,6 +79,7 @@ def spec_db_error(a, b):
     db = lambda M: 20 * torch.log10(M.clamp(min=1e-3))          # 低於 −60 dB 的安靜部分不計
     return (db(A) - db(B)).abs().mean().item()
 
+# %% A3
 rows, outs = [], {}
 for bw in [1.5, 3.0, 6.0, 12.0, 24.0]:
     with torch.no_grad():
@@ -93,7 +100,7 @@ for bw in [1.5, 3.0, 6.0, 12.0, 24.0]:
     rows.append((bw, n_q, T, kbps, lsd, sec)); outs[bw] = rec.numpy()
     print(f"{bw:5.1f} kbps 設定 | 編碼簿 {n_q:2d} 本 × {T} 步 | 實際 {kbps:5.2f} kbps | 頻譜誤差 {lsd:5.2f} dB | {sec:.2f} 秒")
 
-# %%
+# %% A4
 from IPython.display import Audio, display
 print("原始（24 kHz）"); display(Audio(x_in[0, 0].cpu().numpy(), rate=SR))
 for bw in [1.5, 6.0, 24.0]:
@@ -112,9 +119,9 @@ ax[0].set_ylabel("Hz"); plt.tight_layout(); plt.savefig("encodec_spectrograms.pn
 # - 編碼簿：K 格，每格也是 16 維
 # - 每張圖 ＝ 49 個編號，每個編號 log2(K) bits
 #
-# **先別執行**：在投影片「練習：一張圖要幾個 bits？」寫下預測。
+# **B4 開始訓練後**：在投影片「練習：一張圖要幾個 bits？」寫下預測，再看結果。
 
-# %%
+# %% B1
 import torch.nn as nn
 import torch.nn.functional as F
 from torchvision import datasets, transforms
@@ -124,7 +131,9 @@ train_ds = datasets.FashionMNIST("data/download", train=True, download=True, tra
 test_ds = datasets.FashionMNIST("data/download", train=False, download=True, transform=transforms.ToTensor())
 train_loader = DataLoader(train_ds, batch_size=128, shuffle=True)
 X_test = torch.stack([test_ds[i][0] for i in range(2000)])
+print("訓練", len(train_ds), "張｜測試取前", len(X_test), "張｜一張", tuple(X_test[0].shape))
 
+# %% B2
 class VQVAE(nn.Module):
     def __init__(self, K=128, D=16, beta=0.25):
         super().__init__()
@@ -155,6 +164,7 @@ class VQVAE(nn.Module):
         x_hat = self.dec(z_st)
         return x_hat, idx, codebook_loss + self.beta * commit_loss
 
+# %% B3
 def train_vq(K):
     torch.manual_seed(SEED)
     m = VQVAE(K).to(device); opt = torch.optim.Adam(m.parameters(), lr=2e-3)
@@ -175,10 +185,11 @@ def train_vq(K):
     print(f"K={K:4d} | 每張 {idx[0].numel()} 個編號 × {np.log2(K):.0f} bits ＝ {bits:.0f} bits | 測試 MSE {mse:.4f} | 用到 {used}/{K} 格 | {time.time()-t0:.0f}s")
     return m, idx.cpu(), mse, bits, used
 
+# %% B4
 results = {K: train_vq(K) for K in [16, 128, 512]}
 print("原始一張圖：28 × 28 × 8 bits ＝", 28 * 28 * 8, "bits")
 
-# %%
+# %% B5
 fig, ax = plt.subplots(1, 2, figsize=(12, 3.8))
 Ks = list(results)
 ax[0].plot([results[K][3] for K in Ks], [results[K][2] for K in Ks], "o-")
@@ -195,8 +206,7 @@ plt.tight_layout(); plt.savefig("vq_bits_usage.png", dpi=120); plt.show()
 # 上一張圖右邊是使用次數直方圖（死碼數寫在標題）。下面把每張圖的 7 × 7 編號畫出來：顏色固定對應 0～511，
 # 但相近的顏色可能是不同編號，**要比的是印出來的數字**。
 
-# %%
-
+# %% C1
 with torch.no_grad():
     x_hat = m512(X_test[:8].to(device))[0].cpu()
 fig, ax = plt.subplots(3, 8, figsize=(12, 4.6))

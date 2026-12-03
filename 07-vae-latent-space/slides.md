@@ -172,7 +172,7 @@ class: cover
 
 # VAE（變分自編碼器）：瓶頸變成一團雲
 
-<div class="flex items-center justify-center gap-2 mt-4" style="font-size:18px">
+<div class="flex items-center justify-center gap-2 mt-2" style="font-size:18px">
   <div class="node" style="width:15%">輸入 x<small class="nw">&#91;B,1,28,28&#93;</small></div><span class="arrow">→</span>
   <div class="node node--primary" style="width:16%"><strong>Encoder</strong></div><span class="arrow">→</span>
   <div class="node node--warm" style="width:24%"><strong>μ 和 σ</strong><small>各 &#91;B,2&#93;：一團雲</small></div><span class="arrow">→</span>
@@ -180,18 +180,29 @@ class: cover
   <div class="node node--secondary" style="width:16%"><strong>Decoder</strong></div>
 </div>
 
-<div class="grid grid-cols-2 gap-6 mt-6" style="font-size:18px">
-<div class="node"><strong>AE（L05）</strong><small>同一張圖 → 永遠同一個點；點和點之間沒人管</small></div>
-<div class="node node--primary"><strong>VAE</strong><small>同一張圖 → 一團雲裡的任一點都要能還原；雲會互相重疊，把洞填起來</small></div>
+<div class="grid grid-cols-[1fr_1.7fr] gap-5 mt-2 items-center" style="font-size:18px">
+<div class="flex flex-col gap-3">
+<div class="node"><strong>AE（L05，上一頁）</strong><small>同一張圖 → 永遠同一個點；點和點之間沒人管</small></div>
+<div class="node node--primary"><strong>VAE（右圖）</strong><small>同一張圖 → 一團雲裡的任一點都要能還原；雲會互相重疊，把洞填起來</small></div>
+</div>
+<div>
+
+<img class="photo" src="/lab07-vae-clouds.png" alt="VAE 的 2 維潛在空間：左邊是 10,000 張測試圖各畫成一個小橢圓（μ ± 1σ），依類別上色，擠在 ±3 內；右邊放大中間一小塊，相鄰的橢圓互相重疊，黑點是中心 μ" style="width:100%;max-height:200px;object-fit:contain">
+
+<div class="shot-cap">每張圖一團雲（μ ± 1σ），右：放大（B1，本機 CPU 試跑，非 T4）</div>
+
+</div>
 </div>
 
-<div class="takeaway mt-4">每次從雲裡抽不同的點，解碼器被迫學會「這一帶都是鞋子」，而不是「這一個點是鞋子」。</div>
+<div class="takeaway mt-3">每次從雲裡抽不同的點，解碼器被迫學會「這一帶都是鞋子」，而不是「這一個點是鞋子」。</div>
 
 <div class="src">回顧：DL p.79（VAE 概念）；Kingma &amp; Welling, Auto-Encoding Variational Bayes, 2013（S3）</div>
 
 <!--
 ★ 主角圖（6 分）：VAE（Variational Autoencoder，變分自編碼器）。DL 課看過概念（DL p.79），今天看程式。
 程式裡 σ 存成 logvar（log σ²），因為 σ 一定要是正數，存 log 再取 exp 就不會出現負的寬度。
+右圖和上一頁 AE 的散佈圖對照：AE 的點散得很遠、群和群之間是空的；VAE 擠在 ±3 內。每團雲其實很小，要看右邊的放大才看得到相鄰的雲疊在一起：洞是靠「很多小雲重疊」填起來的。第 16 頁學員會自己跑出這張圖。
+圖的來源：本機 CPU、EPOCHS 3 的煙霧測試（2026-12-04），不是 T4 實跑；T4 重跑 B1 後換成 materials/outputs/ 裡的圖（public/lab07-vae-clouds.png）。
 -->
 
 ---
@@ -476,12 +487,14 @@ hostOnly: true
 
 <div class="node node--primary"><strong>看圖的訣竅</strong><small>網格的每一格就是散佈圖上的一個座標（−3～3）：把兩張圖疊在腦中對照</small></div>
 
+<div class="node mt-2"><strong>4. 雲的圖（B1 第二張）</strong><small>每一張圖是一團雲。看右邊的放大：相鄰的雲有沒有疊在一起？</small></div>
+
 </div>
 </div>
 
-<CellRef id="B1" kind="run">測試集 10,000 張編碼成 2 維的點，依類別上色；印出座標範圍</CellRef>
+<CellRef id="B1" kind="run">10,000 張編碼成 2 維的點，依類別上色；再把 VAE 的每一點畫成 μ ± 1σ 的雲（右邊放大）</CellRef>
 
-<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/B1）：<code>AE  z1 -10.9 ～ 6.2｜z2 -6.4 ～ 6.1</code>；<code>VAE z1 -2.5 ～ 2.2｜z2 -3.0 ～ 3.7</code></div>
+<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/B1）：<code>AE  z1 -10.9 ～ 6.2｜z2 -6.4 ～ 6.1</code>；<code>VAE z1 -2.5 ～ 2.2｜z2 -3.0 ～ 3.7</code>。雲的圖與 σ：待 T4 實跑確認</div>
 
 <CellRef id="B2" kind="run">在 [−3, 3] × [−3, 3] 取 12 × 12 個點解碼：左 AE、右 VAE</CellRef>
 
@@ -489,6 +502,7 @@ hostOnly: true
 
 <!--
 ★ 對照（5 分）：AE 的網格只涵蓋 ±3；AE 的點散到 −10.9，網格上很多格是「沒學過的地方」。VAE 的點幾乎都在 ±3 內。
+雲的圖（B1 第二張）：每一個雲其實很小（本機 CPU 3 epochs 的煙霧測試，σ 中位數約 0.05，不是 T4 數字，不放投影片），整張圖看起來和散佈圖差不多。要看右邊的放大：1 萬團小雲擠在 ±3 裡，相鄰的雲互相重疊。訓練時從雲裡抽點，解碼器就要讓「這一帶」都解得出來，所以中間沒有洞。洞不是靠「每團雲很大」補起來，是靠「KL 把中心拉近，雲和雲疊在一起」。AE 沒有雲（不抽樣），所以不畫。
 學員跟做：B1、B2 約 2 分。
 -->
 

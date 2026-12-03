@@ -1,20 +1,26 @@
 # Source of lab09-dcgan-esrgan(.ipynb / -solution.ipynb). Build: python -X utf8 scripts/py2nb.py <this file>
+# 跟著投影片做：每一格都有 id（S1、A1…C1），投影片上的「▶ 筆記本 XX」指的就是這一格。
 
 # %% [markdown]
 # # Lab L3-1：偽造者與鑑定師——DCGAN 與 Real-ESRGAN（D3-1）
 #
 # **需求單 #D3-1**（虛構公司：曜嶼電子，電商部）：數千張舊型錄照片解析度太低，網站改版用不了。
 #
-# | 步驟 | 做什麼 | 輸出 |
-# |---|---|---|
-# | A | Real-ESRGAN：把一張 233×263 的舊照片放大 4 倍，和一般放大（bicubic）比較 | 對照圖、每張秒數 |
-# | B | 自己訓練 DCGAN（Fashion-MNIST）：G 偽造、D 鑑定 | 兩條 loss、每個 epoch 的網格 |
-# | C | 看網格：哪裡開始像？有沒有一直重複的圖（mode collapse）？ | 你的判斷 |
+# 跟著投影片做。每一格左上角有一行 `# ▶ 代號`，投影片會說「跑 A1」或「寫 A2」，你就找這個代號。
 #
-# > 狀態：講師已在 Colab T4 跑過（Real-ESRGAN 一張約 0.6 秒、VRAM 約 0.6 GB；DCGAN 20 個 epoch 約 6 分鐘），見 `research/lab-runs.md`。
+# | 代號 | 做什麼 | 你要做的事 |
+# |---|---|---|
+# | S1 | 環境、種子、EPOCHS | 跑 |
+# | A1–A2 | Part A：Real-ESRGAN 把 233×263 的舊照片放大 4 倍，和一般放大（bicubic）比較、計時 | A2 要自己寫（`TODO`） |
+# | B1–B3 | Part B：自己訓練 DCGAN（Fashion-MNIST）：G 偽造、D 鑑定；兩條 loss、每個 epoch 的網格 | B2 要自己寫（`TODO`，兩段） |
+# | C1 | Part C：有沒有 mode collapse（一直畫同樣的東西）？ | 跑 |
+#
+# 寫 `TODO` 的格：把投影片上的提示框交給 AI agent（或照提示自己寫），寫完逐行讀懂。卡住就打開 `-solution.ipynb`。
+#
+# > T4 實跑：見 `research/lab-runs.md`；投影片引用的輸出在 `materials/outputs/`。
 
-# %%
-# 第 1 格：環境（spandrel 用來載入 Real-ESRGAN 的權重，不需要 basicsr）
+# %% S1
+# 環境（spandrel 用來載入 Real-ESRGAN 的權重，不需要 basicsr）
 %pip install -q -U spandrel
 import torch, time, platform, random, io, os, urllib.request
 import numpy as np
@@ -34,7 +40,8 @@ LR_G = 2e-4         # Lab 6／7 的實驗：一次只改一件事，例如把 G 
 # 照片：耳機（Sprinno，CC0，Wikimedia Commons），原圖只有 233 × 263。
 # 模型：Real-ESRGAN x4plus（BSD-3-Clause），用 `spandrel` 載入。
 
-# %%
+# %% A1
+# 下載照片與權重，用 spandrel 載入 Real-ESRGAN
 from PIL import Image
 from torchvision.transforms.functional import to_tensor, to_pil_image
 
@@ -62,7 +69,8 @@ from spandrel import ModelLoader
 sr_model = ModelLoader().load_from_file(WEIGHTS).to(device).eval()
 print("模型：", sr_model.architecture.name, "| 放大倍數", sr_model.scale)
 
-# %%
+# %% A2
+# 寫：放大一張、計時、和 bicubic 對照
 x = to_tensor(low).unsqueeze(0).to(device)                 # [1, 3, 263, 233]，0–1
 if device == "cuda":
     torch.cuda.synchronize(); torch.cuda.reset_peak_memory_stats()
@@ -96,7 +104,8 @@ plt.tight_layout(); plt.savefig("esrgan_compare.png", dpi=120); plt.show()
 #
 # **先別執行**：在投影片「練習：G 每一層的 shape」寫下預測。
 
-# %%
+# %% B1
+# G 與 D；先在投影片寫下 shape 預測再跑
 import torch.nn as nn
 import torch.nn.functional as F
 from torchvision import datasets, transforms
@@ -141,7 +150,8 @@ print("D 的輸出", tuple(d(torch.randn(16, 1, 28, 28, device=device)).shape))
 # 1. **D 這一步**：真圖標 1、假圖標 0，D 學著分辨（假圖要 `detach()`，這一步不更新 G）
 # 2. **G 這一步**：把假圖交給 D，但標成 **1**——G 想讓 D 以為是真的（non-saturating 寫法）
 
-# %%
+# %% B2
+# 寫：訓練迴圈的 D 這一步、G 這一步
 bce = nn.BCEWithLogitsLoss()
 opt_g = torch.optim.Adam(g.parameters(), lr=LR_G, betas=(0.5, 0.999))
 opt_d = torch.optim.Adam(d.parameters(), lr=2e-4, betas=(0.5, 0.999))
@@ -169,7 +179,8 @@ for epoch in range(1, EPOCHS + 1):
     print(f"epoch {epoch:2d}  loss_D {loss_d.item():.3f}  loss_G {loss_g.item():.3f}  ({time.time()-t0:.0f}s)")
 torch.save(g.state_dict(), "dcgan_g.pt")
 
-# %%
+# %% B3
+# 兩條 loss 與固定 z 的網格
 h = np.array(hist)
 plt.figure(figsize=(10, 3)); plt.plot(h[:, 0], label="D", alpha=0.7); plt.plot(h[:, 1], label="G", alpha=0.7)
 plt.xlabel("step"); plt.ylabel("loss"); plt.legend(); plt.title("GAN losses go up and down: they do not tell you quality"); plt.show()
@@ -185,7 +196,8 @@ plt.tight_layout(); plt.savefig("dcgan_grids.png", dpi=120); plt.show()
 # 同一批 32 個 z 產生的圖，彼此有多像？算兩兩之間的平均像素距離：**越小，代表越常畫出同樣的東西**。
 # 拿真實圖片的同一個數字當參考。
 
-# %%
+# %% C1
+# 兩兩平均距離：有沒有崩塌
 def mean_pairwise(x):
     f = x.view(len(x), -1)
     dmat = torch.cdist(f, f)

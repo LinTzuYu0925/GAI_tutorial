@@ -13,7 +13,8 @@
 | `materials/lab09-dcgan-esrgan.ipynb`、`-solution.ipynb` | Lab L3-1 |
 | `public/headphones-lowres.jpg` | 耳機照片原圖 233 × 263（Sprinno，CC0） |
 | `materials/headphones.jpg` | 照片下載失敗時讓學員上傳（同一張 CC0 照片） |
-| `public/lab09-run-*.png` | 講師 T4 實跑截圖（loss、網格、對照圖） |
+| `public/lab09-A2-compare.png`、`lab09-B3-loss.png`、`lab09-B3-grids.png` | T4 實跑輸出（從 `materials/outputs/` 的 A2、B3、B3-1 複製；投影片第 7、17、20 頁） |
+| `public/lab09-run-*.png` | 2026-11-24 那次 T4 的 Colab 截圖（舊紀錄，投影片已不用） |
 | `public/headphones-bicubic-crop.png`、`headphones-esrgan-crop.png` | 4 倍放大後左耳罩同一塊：bicubic（PIL）與 Real-ESRGAN（本機實跑） |
 | `research/sources.md`、`research/lab-runs.md` | 查證紀錄；實跑紀錄 |
 

@@ -37,3 +37,4 @@
 
 - [ ] Colab T4 從頭重跑解答筆記本（上次在 A5 中斷）：記錄 A5 的 loss 與訓練時間、S1 的 pip 時間、C1 的 SD VAE 下載時間；commit `-solution.ipynb`，再 `nb_outputs.py extract`
 - [ ] 把第 13 頁的「待 T4 實跑確認」換成 `materials/outputs/A5.txt` 的數字
+- [ ] B1 加了「雲」的圖（2026-12-04，μ ± 1σ 與放大）：重跑後把第 16 頁「雲的圖與 σ：待 T4 實跑確認」換成 `materials/outputs/B1.txt` 的 σ 中位數，並看放大圖裡相鄰的雲是否重疊；再用 T4 的 B1 雲圖換掉第 7 頁的 `public/lab07-vae-clouds.png`（目前是本機 CPU 試跑），圖說改成「T4 實跑」

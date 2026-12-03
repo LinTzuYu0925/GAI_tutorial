@@ -1,4 +1,5 @@
 # Source of lab11-ddpm(.ipynb / -solution.ipynb). Build: python -X utf8 scripts/py2nb.py <this file>
+# 跟著投影片做：每一格都有 id（S1、A1…D3），投影片上的「▶ 筆記本 XX」指的就是這一格。
 
 # %% [markdown]
 # # Lab L3-3：從零寫一個小擴散模型（DDPM）（D3-3）
@@ -6,20 +7,22 @@
 # **需求單 #D3-3**（虛構公司：曜嶼電子，行銷部）：GAN 生成器畫的型錄縮圖變化不夠，要不要改用擴散模型？
 # 我們用 Fashion-MNIST 當「商品縮圖」，自己寫一個小 DDPM，和 D3-1 的 DCGAN 比**多樣性**與**速度**。
 #
-# | 步驟 | 做什麼 | 輸出 |
-# |---|---|---|
-# | A | 先看結果：現成的 DDPM（CIFAR-10，32 × 32）畫 16 張圖並計時 | `try_pretrained.png`、秒數 |
-# | B | 往前加噪：一張衣服，從 t＝0 到 t＝999 | `forward_strip.png`、`schedule.png` |
-# | C | 去噪網路：D2-2 的 U-Net ＋ 時間嵌入 | 每一塊的 shape |
-# | D | 訓練：預測雜訊（MSE） | `loss.png`、檢查點 |
-# | E | 取樣：從純雜訊走 1000 步回來；和 DCGAN 比多樣性 | `samples.png`、`reverse_strip.png`、兩兩距離 |
-# | F | 少走幾步：DDIM 的步數 vs 時間 | `ddim_steps.png` |
-# | G | 風險：生成的圖是不是「背下來」的訓練圖？ | `nearest.png` |
+# 跟著投影片做。每一格左上角有一行 `# ▶ 代號`，投影片會說「跑 A2」或「寫 C1」，你就找這個代號。
 #
-# > 執行階段請選 **T4 GPU**。所有圖和數字最後會存進 `lab11_outputs.zip`。
+# | 代號 | 做什麼 | 你要做的事 |
+# |---|---|---|
+# | S1 | 環境 | 跑 |
+# | A1–A4 | Part A：現成 DDPM 畫 16 張並計時；往前加噪（一行跳到第 t 步）、雜訊排程；練習改 t | 跑；A4 改 `t` |
+# | B1–B2 | Part B：去噪網路＝D2-2 的 U-Net ＋ 時間嵌入；每一塊的 shape | 跑、讀 |
+# | C1–C4 | Part C：訓練（預測雜訊，MSE）；1000 步取樣；和 DCGAN 比多樣性 | C1、C2 要自己寫（`TODO`） |
+# | D1–D3 | Part D：DDIM 少走幾步；最近鄰檢查（是不是背下來的）；存檔 | 跑 |
+#
+# 寫 `TODO` 的格：把投影片上的提示框交給 AI agent（或照提示自己寫），寫完逐行讀懂。卡住就打開 `-solution.ipynb`。
+#
+# > 執行階段請選 **T4 GPU**。所有圖和數字最後會存進 `lab11_outputs.zip`。T4 實跑見 `research/lab-runs.md`；投影片引用的輸出在 `materials/outputs/`。
 
-# %%
-# 第 1 格：環境
+# %% S1
+# 環境
 %pip install -q diffusers
 import torch, os, math, time, json, random, platform
 import numpy as np
@@ -34,16 +37,16 @@ SEED = 0
 random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
 EPOCHS = 20         # 沒有 GPU：改成 1（並把 TRAIN_SUBSET 改成 5000）
 TRAIN_SUBSET = None # None＝全部 60,000 張
-TRY_STEPS = 1000    # A 部分的步數；沒有 GPU：改成 50
+TRY_STEPS = 1000    # A1 的步數；沒有 GPU：改成 50
 USE_CKPT = False    # True：跳過訓練，下載講師在 T4 訓練好的檢查點（斷線時用）
 RESULTS = {}        # 所有數字都記在這裡，最後存成 results.json
 
 # %% [markdown]
-# ## A. 先看結果：現成的 DDPM
+# ## A. 先看結果：現成的 DDPM（A1）
 # `google/ddpm-cifar10-32`：DDPM 論文作者在 CIFAR-10（32 × 32 的小照片：飛機、汽車、鳥、貓……）上訓練的模型。
-# 一次畫 16 張，**走 1000 步**。先猜：16 張會長得一樣嗎？要幾秒？
+# 一次畫 16 張，**走 1000 步**（`TRY_STEPS`）。先猜：16 張會長得一樣嗎？要幾秒？
 
-# %%
+# %% A1
 from diffusers import DDPMPipeline
 pipe = DDPMPipeline.from_pretrained("google/ddpm-cifar10-32").to(device)
 gen = torch.Generator(device=device).manual_seed(SEED)
@@ -62,7 +65,7 @@ plt.tight_layout(); plt.savefig("try_pretrained.png", dpi=120); plt.show()
 del pipe
 
 # %% [markdown]
-# ## B. 往前加噪：把一張衣服一步一步弄髒
+# ## A. 往前加噪：把一張衣服一步一步弄髒（A2–A4）
 # - 一共 **T＝1000** 步。第 t 步加多少雜訊由 **β_t**（beta，雜訊排程）決定：從 0.0001 慢慢變大到 0.02。
 # - **ᾱ_t**（alpha bar）：到第 t 步為止，原圖還「留下」多少。不用真的一步一步加，可以**一行直接跳到第 t 步**：
 #
@@ -70,7 +73,7 @@ del pipe
 #
 # 讀作：「第 t 步的圖 ＝ 原圖乘上 √ᾱ_t，加上雜訊乘上 √(1−ᾱ_t)」。ε（epsilon）是標準常態的隨機雜訊。
 
-# %%
+# %% A2
 import torch.nn as nn
 import torch.nn.functional as F
 from torchvision import datasets, transforms
@@ -103,7 +106,7 @@ for t in STRIP_T:
     print(f"t={t:4d}  √ᾱ_t（原圖佔）{sqrt_ab[t]:.3f}   √(1−ᾱ_t)（雜訊佔）{sqrt_1mab[t]:.3f}")
 RESULTS["strip"] = {t: [round(sqrt_ab[t].item(), 3), round(sqrt_1mab[t].item(), 3)] for t in STRIP_T}
 
-# %%
+# %% A3
 plt.figure(figsize=(6, 3))
 plt.plot(sqrt_ab, label="√ᾱ_t  (image)"); plt.plot(sqrt_1mab, label="√(1−ᾱ_t)  (noise)")
 plt.plot(betas / betas.max(), "--", label="β_t (scaled to max 1)")
@@ -113,20 +116,20 @@ print(f"從 t＝{half} 開始，雜訊的比例就大於原圖")
 RESULTS["noise_wins_at"] = half
 
 # %% [markdown]
-# **練習（投影片「練習：第幾步就認不出來了？」）**：改下面的 `t`，找出「已經看不出是哪一種衣服」的最小 t，記下它的 √ᾱ_t。
+# **練習（A4，投影片「練習：第幾步就認不出來了？」）**：改下面的 `t`，找出「已經看不出是哪一種衣服」的最小 t，記下它的 √ᾱ_t。
 
-# %%
+# %% A4
 t = 300   # 改這裡：0～999
 plt.figure(figsize=(2, 2)); plt.imshow(q_sample(x0, torch.tensor([t]), eps)[0, 0], cmap="gray", vmin=-1, vmax=1)
 plt.axis("off"); plt.title(f"t={t}  √ᾱ={sqrt_ab[t]:.2f}"); plt.show()
 
 # %% [markdown]
-# ## C. 去噪網路：D2-2 的 U-Net ＋ 時間
+# ## B. 去噪網路：D2-2 的 U-Net ＋ 時間（B1–B2）
 # - 輸入：髒的圖 x_t `[B,1,32,32]` **和** 步數 t `[B]`；輸出：**預測的雜訊** ε̂ `[B,1,32,32]`（和輸入同樣大小）
 # - 網路要知道「現在有多髒」：把 t 變成一條 sin／cos 向量（**時間嵌入**），加到每一個區塊裡
 # - 編碼、解碼、跳接（`torch.cat`）都和 D2-2 一樣
 
-# %%
+# %% B1
 def time_embedding(t, dim=64):
     """t [B] → [B, dim]：不同頻率的 sin、cos。相近的 t 得到相近的向量。"""
     half = dim // 2
@@ -181,18 +184,18 @@ with torch.no_grad():
 RESULTS["params"] = sum(p.numel() for p in model.parameters())
 print("參數", f"{RESULTS['params']:,}")
 
-# %%
+# %% B2
 te = time_embedding(torch.arange(T)).numpy()
 plt.figure(figsize=(7, 2.6)); plt.imshow(te.T, aspect="auto", cmap="RdBu", interpolation="nearest")
 plt.xlabel("t"); plt.ylabel("dimension"); plt.title("time embedding: each column is one t"); plt.colorbar()
 plt.tight_layout(); plt.savefig("time_embedding.png", dpi=120); plt.show()
 
 # %% [markdown]
-# ## D. 訓練：預測雜訊
+# ## C. 訓練：預測雜訊（C1）
 # 每一批：隨機挑一個 t、隨機產生雜訊 ε、一行做出 x_t，叫網路猜 ε。損失＝**猜的雜訊和真的雜訊的 MSE**。
 # 沒有鑑別器、沒有兩個優化器：迴圈和 D1-3 一樣，只是「題目」是程式自己出的。
 
-# %%
+# %% C1
 CKPT = "ddpm_fmnist.pt"
 CKPT_URLS = [f"https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/{b}/11-ddpm-from-scratch/materials/ddpm_fmnist.pt"
              for b in ("main", "build-d3")]
@@ -240,12 +243,12 @@ else:
     plt.legend(); plt.title("diffusion loss: one network, one plain MSE"); plt.tight_layout(); plt.savefig("loss.png", dpi=120); plt.show()
 
 # %% [markdown]
-# ## E. 取樣：從純雜訊走 1000 步回來
+# ## C. 取樣：從純雜訊走 1000 步回來（C2）
 # 每一步：網路猜出雜訊 ε̂，從 x_t **扣掉一點點**，得到 x_{t−1}；除了最後一步，再加回一點新的隨機雜訊。
 #
 # $$x_{t-1} = \frac{1}{\sqrt{\alpha_t}}\Big(x_t - \frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\,\hat\varepsilon\Big) + \sqrt{\beta_t}\,z$$
 
-# %%
+# %% C2
 @torch.no_grad()
 def sample(n, seed=SEED, keep=()):
     model.eval()
@@ -281,9 +284,9 @@ for c, t in enumerate([999, 750, 500, 250, 100, 0]):
 plt.tight_layout(); plt.savefig("reverse_strip.png", dpi=120); plt.show()
 
 # %% [markdown]
-# **多樣性：和 D3-1 的 DCGAN 比**。用 D3-1 同一個量法：32 張圖兩兩之間的平均像素距離（28 × 28、−1～1）。越小 → 越常畫同樣的東西。
+# **多樣性：和 D3-1 的 DCGAN 比（C3）**。用 D3-1 同一個量法：32 張圖兩兩之間的平均像素距離（28 × 28、−1～1）。越小 → 越常畫同樣的東西。
 
-# %%
+# %% C3
 def mean_pairwise(x):
     f = x.reshape(len(x), -1)
     return (torch.cdist(f, f).sum() / (len(x) * (len(x) - 1))).item()
@@ -300,10 +303,10 @@ RESULTS["fg_ddpm"] = round((crop(samples[:32]) > -0.5).float().mean().item(), 3)
 print(f"衣物佔畫面的比例（像素 > −0.5）：真實 {RESULTS['fg_real']:.1%}｜DDPM {RESULTS['fg_ddpm']:.1%}")
 
 # %% [markdown]
-# **兩兩距離只是一個數字**：圖比較瘦、比較暗，距離也會變小。換一個量法：訓練一個小分類器（D1-3 的 CNN，1 個 epoch），
+# **兩兩距離只是一個數字（C4）**：圖比較瘦、比較暗，距離也會變小。換一個量法：訓練一個小分類器（D1-3 的 CNN，1 個 epoch），
 # 數一數 64 張生成圖各被判成哪一類。10 類都有 → 多樣；擠在少數幾類 → 崩塌。
 
-# %%
+# %% C4
 CLASSES = ["T-shirt", "Trouser", "Pullover", "Dress", "Coat", "Sandal", "Shirt", "Sneaker", "Bag", "Ankle boot"]
 clf = nn.Sequential(nn.Conv2d(1, 32, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
                     nn.Conv2d(32, 64, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
@@ -328,11 +331,11 @@ plt.xticks(xs, CLASSES, rotation=20); plt.ylabel("count"); plt.legend(); plt.tit
 plt.tight_layout(); plt.savefig("class_counts.png", dpi=120); plt.show()
 
 # %% [markdown]
-# ## F. 少走幾步：DDIM
+# ## D. 少走幾步：DDIM（D1）
 # 同一個網路、不用重新訓練，換一個**排程器**（scheduler）：`diffusers` 的 `DDIMScheduler` 可以只走 50、20、10 步。
 # 先猜：步數少 10 倍，時間會少幾倍？圖會變差多少？
 
-# %%
+# %% D1
 from diffusers import DDIMScheduler
 
 @torch.no_grad()
@@ -368,11 +371,11 @@ for a, s in zip(ax, STEPS):
 plt.tight_layout(); plt.savefig("ddim_steps.png", dpi=120); plt.show()
 
 # %% [markdown]
-# ## G. 風險：是不是「背下來」的？
+# ## D. 風險：是不是「背下來」的？（D2）
 # 對每一張生成圖，在 60,000 張訓練圖裡找**最像的一張**（像素距離最小）。
 # 參考值：拿 16 張**沒參加訓練**的測試圖做同樣的事。生成圖的距離如果明顯比參考值小很多 → 可能是背下來的。
 
-# %%
+# %% D2
 @torch.no_grad()
 def nearest(q):
     best_d, best_i = torch.full((len(q),), float("inf")), torch.zeros(len(q), dtype=torch.long)
@@ -403,10 +406,10 @@ for r, name in enumerate(["generated", "nearest train"]):
 plt.tight_layout(); plt.savefig("nearest.png", dpi=120); plt.show()
 
 # %% [markdown]
-# ## 存檔
+# ## 存檔（D3）
 # 所有數字存成 `results.json`，連同圖片和檢查點打包成 `lab11_outputs.zip`（在 Colab 會自動下載）。
 
-# %%
+# %% D3
 import zipfile
 if device == "cuda": RESULTS["gpu"] = torch.cuda.get_device_name(0)
 RESULTS.update(torch=torch.__version__, diffusers=diffusers.__version__, python=platform.python_version(), seed=SEED)

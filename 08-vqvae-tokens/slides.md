@@ -106,37 +106,150 @@ class: cover
 <div class="takeaway mt-3">儲存成本和位元率成正比；今天的問題是「最低能壓到多少 kbps，品質還能接受？」</div>
 
 <!--
-★ Frame（4 分）：表格只是算術，不是實驗結果。哪一個位元率「可接受」要聽過才知道（下一頁）。
+★ Frame（3 分）：表格只是算術，不是實驗結果。哪一個位元率「可接受」要聽過才知道（下一頁）。
 未壓縮：24,000 個取樣／秒 × 16 位元 ＝ 384,000 位元／秒。
 -->
 
 ---
 
-<div class="eyebrow">01 · Try（先用現成的）</div>
+<div class="eyebrow">01 · Try（先用現成的）· Lab L2-4 · 跟著做</div>
 
-# EnCodec：同一段錄音，不同位元率
+# 跟著投影片，一格一格做
 
-<div class="grid grid-cols-[1.25fr_1fr] gap-6 mt-2">
+<div class="grid grid-cols-2 gap-6" style="font-size:18px">
 <div>
 
-<img class="photo" src="/lab08-spec-original.png" alt="原始錄音的頻譜圖：橫軸 10 秒，縱軸 0 到 12000 赫茲，越亮能量越大" style="height:220px;width:100%;object-fit:contain"><div class="shot-cap">輸入：10 秒國語朗讀的頻譜圖（橫軸秒、縱軸 Hz）</div>
+**開始前**
+1. Open in Colab：`lab08-vqvae.ipynb`
+2. 執行階段類型 → **T4 GPU**
+3. 找格子左上角的 `# ▶ 代號`
+
+**今天要回答**：1.5 kbps 還聽得懂嗎？編碼簿越大越好嗎？
 
 </div>
 <div>
 
-<img class="photo" src="/lab08-spec-1p5kbps.png" alt="1.5 kbps 還原的頻譜圖" style="height:105px;width:100%;object-fit:contain"><div class="shot-cap">1.5 kbps 的頻譜（音檔在筆記本播放）</div>
-<img class="photo mt-2" src="/lab08-spec-24kbps.png" alt="24 kbps 還原的頻譜圖" style="height:105px;width:100%;object-fit:contain"><div class="shot-cap">24 kbps 的頻譜</div>
+**Specify**
+- 【目標】EnCodec 位元率 vs 品質；VQ-VAE 比較 K ＝ 16／128／512
+- 【限制】公開授權錄音；三個 K 同樣 epochs
+- 【驗收】A3 kbps ＝ 設定；B4 K 越大誤差越小；B5 死碼數
 
 </div>
 </div>
 
-<div class="takeaway mt-3">先聽再猜：1.5 kbps 還聽得懂嗎？哪些聲音最先壞掉？（筆記本會跑 1.5、3、6、12、24 五種）</div>
+<div class="muted mt-1" style="font-size:16px">「寫」的格只有 A3、B2（B2 有兩段 TODO）：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
+
+<CellRef id="S1" kind="run">環境：確認印出 <code>GPU: Tesla T4</code></CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/S1）：<code>GPU: Tesla T4</code>，torch 2.14.1+cu130</div>
+
+<!--
+★ 開始（4 分）：先確認每位學員都看到 T4，再講兩個「寫」的格（A3、B2）。跟著做的規則：一頁一格，做完再翻頁。
+限制的理由：真實通話是個資；三個 K 只差一個變因，比較才有意義。
+錄音檔約 54 MB：2026-11-24 下載時 Wikimedia 回傳 429 限流，課前講師把錄音放在共用雲端硬碟，學員改 A1 的 LOCAL 路徑；拿不到錄音也可以先做 Part B、C。沒有 GPU → S1 的 EPOCHS＝1（Part A 在 CPU 也跑得動）。
+學員跟做：S1 約 2 分。
+-->
+
+---
+
+<div class="eyebrow">01 · Try · Lab L2-4 · 錄音</div>
+
+# 先準備：10 秒錄音、24 kHz、一個現成的 EnCodec
+
+<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:18px">
+<div>
+
+- 錄音：維基百科條目的國語朗讀（公開授權，代替客服通話）
+- 只取 10 秒，轉成單聲道
+- 重新取樣成 **24 kHz**：EnCodec 24 kHz 版本只吃這個取樣率
+- 10 秒 × 24,000 ＝ **240,000 個數字**
+
+</div>
+<div>
+
+<div class="node node--primary"><strong>EnCodec（現成模型）</strong><small>Meta 的神經網路音訊編碼器：聲音 → 一串編號 → 聲音。今天只用，不訓練。</small></div>
+
+<div class="node mt-3"><strong>頻譜誤差（dB）</strong><small>兩段聲音的頻譜平均差多少，越低越像。不逐點相減：神經網路編碼器不保證波形的相位一樣</small></div>
+
+</div>
+</div>
+
+<CellRef id="A1" kind="run">下載錄音，切 10 秒、轉成 24 kHz</CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/A1）：<code>原始取樣率 44100 Hz → 24000 Hz；長度 10.0 秒；240,000 個數字</code>；<code>未壓縮（16 位元 PCM）：384 kbps</code></div>
+
+<CellRef id="A2" kind="run">載入 <code>facebook/encodec_24khz</code>，定義頻譜誤差 <code>spec_db_error</code></CellRef>
 
 <div class="src">錄音：維基百科「畢業（演藝界）」朗讀，Wikimedia Commons，CC BY-SA 4.0（S1）；模型 facebook/encodec_24khz（S2）</div>
 
 <!--
-★ 示範（5 分）：用 lab08 解答筆記本 Part A 的三個播放器（原始、1.5、24 kbps）。頻譜圖（spectrogram）：把聲音拆成「每個時間點、每個頻率有多少能量」，越亮越大聲。
-不能用真實客服錄音（個資），所以用公開授權的朗讀。2026-11-24 下載錄音時 Wikimedia 回傳 429 限流，課前要先下載好。
+★ 錄音（3 分）：384 kbps 就是第 4 頁表格的第一列，A1 印出來對得上。
+頻譜誤差不用 SNR（逐點相減）：講師本機試跑時 24 kbps 的 SNR 幾乎是 0 dB，聽起來卻幾乎一樣。
+A2 可能印出 HF_TOKEN 警告：沒有設定 Hugging Face 金鑰，下載公開模型照樣可以，忽略即可。
+學員跟做：A1 約 1 分（下載時間視網路），A2 約 1 分。
+-->
+
+---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">01 · Try · Lab L2-4 · 五種位元率</div>
+
+# EnCodec：聲音 → 編號 → 聲音，五種位元率
+
+```python
+enc = codec.encode(x_in, mask, bandwidth=bw)    # 聲音 → 編號
+y = codec.decode(enc.audio_codes, enc.audio_scales, mask)[0]
+n_q, T = codes.shape[-2], codes.shape[-1]       # 幾本編碼簿、幾步
+bits = n_q * T * np.log2(1024)                  # 每個編號 10 bits
+kbps = bits / DUR / 1000                        # DUR ＝ 10 秒
+```
+
+<div class="muted mt-1" style="font-size:17px"><strong>照著算</strong> 1.5 kbps：2 本 × 750 步 × 10 bits ＝ 15,000 bits；÷ 10 秒 ÷ 1000 ＝ 1.5 kbps</div>
+
+<CellRef id="A3" kind="todo" prompt>在 A3 格迴圈的兩個 TODO 寫：① y = codec.decode(enc.audio_codes, enc.audio_scales, mask)[0]；② bits = n_q * T * np.log2(1024)，kbps = bits / DUR / 1000。只改 A3 的 TODO，用中文註解 enc.audio_codes 每一維代表什麼。</CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/A3）：<code>1.5 kbps 設定 | 編碼簿 2 本 × 750 步 | 實際 1.50 kbps | 頻譜誤差 7.80 dB</code> …… <code>24.0 kbps 設定 | 編碼簿 32 本 × 750 步 | 實際 24.00 kbps | 頻譜誤差 6.33 dB</code>；每次約 0.1 秒（第一次 0.7 秒）</div>
+
+<!--
+★ 五種位元率（8 分，含學員寫 A3）：bandwidth 只決定「用幾本編碼簿」：1.5 kbps ＝ 2 本、24 kbps ＝ 32 本；每秒 75 步，10 秒 750 步。為什麼要用好幾本，第 19 頁（殘差量化）再講。
+bits 的公式「個數 × log2(格數)」第 13 頁會再用在影像上。
+A3 的輸出開頭可能有 HF_TOKEN 警告（實跑紀錄裡就有），忽略即可。
+學員跟做：A3 寫約 4 分（含讀懂 agent 寫的程式），跑約 10 秒。
+-->
+
+---
+
+<div class="eyebrow">01 · Try · Lab L2-4 · 聽聽看</div>
+
+# EnCodec：同一段錄音，不同位元率
+
+<div class="grid grid-cols-3 gap-4 mt-3">
+<div>
+<img class="photo" src="/lab08-spec-original.png" alt="原始錄音的頻譜圖：橫軸 10 秒，縱軸 0 到 12000 赫茲，越亮能量越大" style="height:210px;width:100%;object-fit:contain">
+<div class="shot-cap">原始：10 秒國語朗讀（橫軸秒、縱軸 Hz）</div>
+</div>
+<div>
+<img class="photo" src="/lab08-spec-1p5kbps.png" alt="1.5 kbps 還原的頻譜圖" style="height:210px;width:100%;object-fit:contain">
+<div class="shot-cap">1.5 kbps 還原</div>
+</div>
+<div>
+<img class="photo" src="/lab08-spec-24kbps.png" alt="24 kbps 還原的頻譜圖" style="height:210px;width:100%;object-fit:contain">
+<div class="shot-cap">24 kbps 還原</div>
+</div>
+</div>
+
+<CellRef id="A4" kind="run">四個播放器（原始、1.5、6、24 kbps）＋三張頻譜圖：戴耳機聽</CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/A4）＝上面三張頻譜圖；播放器只在筆記本裡聽得到</div>
+
+<div class="takeaway mt-2">先聽再判斷：1.5 kbps 還聽得懂嗎？頻譜圖上哪一段先變糊？</div>
+
+<!--
+★ 聽聽看（5 分）：頻譜圖（spectrogram）：把聲音拆成「每個時間點、每個頻率有多少能量」，越亮越大聲。請學員比較 1.5 和 24 kbps 的高頻（圖的上半部）。
+不能用真實客服錄音（個資），所以用公開授權的朗讀。
+學員跟做：A4 跑約 10 秒，聽約 3 分。
 -->
 
 ---
@@ -189,6 +302,9 @@ class: cover
 -->
 
 ---
+codeCopy: false
+class: code-locked
+---
 
 <div class="eyebrow">02 · Open · 查表</div>
 
@@ -214,30 +330,38 @@ class: cover
 <div>
 
 ```python
-d = torch.cdist(flat, codebook.weight)  # 每個 z 到每一格的距離
-idx = d.argmin(dim=1)                   # 最近的那一格的編號
-z_q = codebook(idx)                     # 查回那一格的向量
+d = torch.cdist(flat, self.codebook.weight)  # 每個 z 到每一格的距離
+idx = d.argmin(dim=1)                        # 最近的那一格的編號
+z_q = self.codebook(idx)                     # 查回那一格的向量
 ```
 
-<div class="muted mt-2" style="font-size:16px"><code>flat</code>：把 z 攤平成「一列一個 16 維向量」<span class="nw">&#91;B·49, 16&#93;</span> → <code>d</code> <span class="nw">&#91;B·49, K&#93;</span> → <code>idx</code> <span class="nw">&#91;B·49&#93;</span></div>
-<div class="muted mt-1" style="font-size:17px">讀作：算距離 → 挑最小的 → 換成那一格。圖上的 z 最近的是第 4 格，所以這個位置記成「4」。</div>
+<div class="muted mt-1" style="font-size:16px"><code>flat</code>：把 z 攤平成「一列一個 16 維向量」<span class="nw">&#91;B·49, 16&#93;</span> → <code>d</code> <span class="nw">&#91;B·49, K&#93;</span> → <code>idx</code> <span class="nw">&#91;B·49&#93;</span>。讀作：算距離 → 挑最小的 → 換成那一格；圖上的 z 最近第 4 格，記成「4」。</div>
 
 </div>
 </div>
 
-<div class="takeaway mt-3">「換成最近的一格」會丟掉一點資訊：z 和 z_q 之間的差距就是壓縮的代價。</div>
+<CellRef id="B1" kind="run">Fashion-MNIST（代替產線縮圖），28 × 28 灰階</CellRef>
+<CellRef id="B2" kind="todo" prompt>在 B2 格 VQVAE.quantize 的 TODO 寫：idx = torch.cdist(flat, self.codebook.weight).argmin(dim=1)；z_q = self.codebook(idx).view(B, H, W, D).permute(0, 3, 1, 2)。只改這個 TODO，逐行用中文註解 flat、距離表、idx、z_q 的 shape（B=128、H=W=7、D=16）。</CellRef>
+
+<div class="takeaway mt-2">「換成最近的一格」會丟掉一點資訊：z 和 z_q 之間的差距就是壓縮的代價。</div>
 
 <!--
-★ 查表（5 分）：cdist 讀作「兩兩之間的距離表」；argmin 讀作「最小值在第幾個」。這三行就是 lab Part B 的第一個 TODO。
+★ 查表（7 分，含學員寫 B2 第一段）：cdist 讀作「兩兩之間的距離表」；argmin 讀作「最小值在第幾個」。
+B2 的這個 TODO 最容易錯在 permute：z 是 [B, D, H, W]，查回來的向量是 [B·H·W, D]，要先 view 成 [B, H, W, D] 再把 D 移回第 2 維。
+B2 還有第二段 TODO（直通估計器，下一頁），兩段都寫完再跑 B2。
+學員跟做：B1 跑約 1 分（下載）；B2 第一段寫約 4 分。
 -->
 
+---
+codeCopy: false
+class: code-locked
 ---
 
 <div class="eyebrow">02 · Open · 直通估計器</div>
 
 # 「挑最近的」不能微分：直通估計器
 
-<div class="grid grid-cols-2 gap-6 mt-3" style="font-size:18px">
+<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:18px">
 <div class="node node--warm"><strong>問題</strong><small>argmin 是「挑一個」：輸入稍微動一點，輸出不是不變就是跳到另一格，梯度不是 0 就是不存在 → 編碼器學不到東西</small></div>
 <div class="node node--primary"><strong>解法：假裝查表是「直接通過」</strong><small>前向時用 z_q；反向時把 z_q 的梯度原封不動交給 z</small></div>
 </div>
@@ -246,15 +370,20 @@ z_q = codebook(idx)                     # 查回那一格的向量
 z_st = z + (z_q - z).detach()   # 數值上 ＝ z_q；梯度上 ＝ z
 ```
 
-<div class="muted mt-2" style="font-size:17px">讀作：<code>.detach()</code> 讓括號裡那段「不算梯度」。所以往前算時 z ＋ (z_q − z) ＝ z_q；往回傳時括號消失，只剩 z。</div>
+<div class="muted mt-1" style="font-size:17px">讀作：<code>.detach()</code> 讓括號裡那段「不算梯度」。所以往前算時 z ＋ (z_q − z) ＝ z_q；往回傳時括號消失，只剩 z。</div>
 
-<div class="takeaway mt-3">一行程式騙過反向傳播，在「不能微分的地方」開一條路。常見誤解：「detach 放哪裡都一樣」——放錯位置，梯度方向就錯了。</div>
+<CellRef id="B2" kind="todo" prompt>在 B2 格 VQVAE.forward 的 TODO 寫一行直通估計器：z_st = z + (z_q - z).detach()。只改這個 TODO，用中文註解往前算時 z_st 的數值等於誰、往回傳時梯度流到哪個變數。</CellRef>
+
+<div class="muted mt-1" style="font-size:16px">兩段 TODO 都寫好、讀懂後跑 B2（只定義類別，不會印東西）。</div>
+
+<div class="takeaway mt-2">一行程式騙過反向傳播，在「不能微分的地方」開一條路。常見誤解：「detach 放哪裡都一樣」——放錯位置，梯度方向就錯了。</div>
 
 <div class="src">直通估計器（straight-through estimator）：Bengio et al. 2013（S9）；VQ-VAE 論文（S3）</div>
 
 <!--
-★ 直通估計器（6 分）：straight-through estimator（直通估計器）。對照 L07 第 8 頁：重參數化把「抽樣」變成可微分；直通估計器把「查表」變成可微分。兩種都是工程技巧，不是數學推導。
-常見誤解：detach 放哪裡都一樣。Lab 6／7 會看到放錯的後果。
+★ 直通估計器（7 分，含學員寫 B2 第二段）：straight-through estimator（直通估計器）。對照 L07 的重參數化：重參數化把「抽樣」變成可微分；直通估計器把「查表」變成可微分。兩種都是工程技巧，不是數學推導。
+常見誤解：detach 放哪裡都一樣。第 21 頁（稽核）會講放錯的後果。
+學員跟做：B2 第二段寫約 2 分；跑 B2 不到 1 秒。
 -->
 
 ---
@@ -274,10 +403,15 @@ loss = mse(x_hat, x) + codebook_loss + 0.25 * commit_loss
 <div class="node"><strong>commitment loss（承諾損失）</strong><small>只更新編碼器：讓 z 乖乖待在某一格附近，不要到處跑；0.25 是論文用的權重（β）</small></div>
 </div>
 
-<div class="takeaway mt-3">重建損失管「還原得像」，另外兩項管「格子和 z 互相靠近」。</div>
+<CellRef id="B3" kind="read"><code>train_vq(K)</code>：D1-3 的五行迴圈，<code>loss ＝ 重建 ＋ vq_loss</code>；訓練完印出 bits、測試 MSE、用到幾格</CellRef>
+<CellRef id="B4" kind="run">訓練三次：K ＝ 16、128、512（各 5 epochs）；等待時翻下兩頁寫預測</CellRef>
+
+<div class="takeaway mt-2">重建損失管「還原得像」，另外兩項管「格子和 z 互相靠近」。</div>
 
 <!--
-★ 損失（5 分）：注意兩項的 detach 位置剛好相反：誰被 detach，誰就不動。
+★ 損失（5 分）：注意兩項的 detach 位置剛好相反：誰被 detach，誰就不動。B2 裡 vq_loss ＝ codebook_loss ＋ 0.25 × commit_loss，就是這頁的式子。
+B2 的 TODO 沒寫完就跑 B4，會出現 NameError（idx、z_st 沒有定義）：這是正常的提醒。
+學員跟做：B3 讀 1 分；B4 跑約 2.5 分（實跑：每個 K 51 秒，見 materials/outputs/B4），和第 13、14 頁重疊。
 -->
 
 ---
@@ -308,10 +442,10 @@ loss = mse(x_hat, x) + codebook_loss + 0.25 * commit_loss
 
 <div class="takeaway mt-3">位元數只看「幾個編號」和「編碼簿多大」，跟編號是什麼無關。</div>
 
-<div class="src">EnCodec 24 kHz：75 步／秒、每本 1024 格（Défossez et al. 2022，S4）；筆記本 Part A 會印出 n_q 與步數</div>
+<div class="src">EnCodec 24 kHz：75 步／秒、每本 1024 格（Défossez et al. 2022，S4）；A3 會印出 n_q 與步數</div>
 
 <!--
-★ 位元數（5 分）：這是今天唯一的公式。log2(K) 讀作「K 是 2 的幾次方」。
+★ 位元數（5 分）：這是今天唯一的公式，第 7 頁 A3 算 EnCodec 的 kbps 已經用過一次。log2(K) 讀作「K 是 2 的幾次方」。B4 這時應該在訓練。
 -->
 
 ---
@@ -336,7 +470,7 @@ loss = mse(x_hat, x) + codebook_loss + 0.25 * commit_loss
 <FillClear group="bits" />
 
 <!--
-★ 練習（6 分）：個人作業，不收回。最後一題的答案要等 lab Part B 跑完：K 越小越省，但重建誤差通常越大。
+★ 練習（6 分）：個人作業，不收回。最後一題的答案要等 B4 跑完（第 16 頁對照）：K 越小越省，但重建誤差通常越大。
 -->
 
 ---
@@ -356,10 +490,46 @@ hostOnly: true
 </tbody>
 </table>
 
-<div class="takeaway mt-4">最省的是 K ＝ 16，但只有 16 種「積木」可用，重建通常最差；對答案看 lab Part B 的 bits vs MSE 圖。</div>
+<div class="takeaway mt-4">最省的是 K ＝ 16，但只有 16 種「積木」可用，重建通常最差；對答案看 B4 印出的 MSE 和 B5 的 bits vs MSE 圖。</div>
 
 <!--
 ★ 解答（2 分）：6272 ÷ 196 ＝ 32；6272 ÷ 343 ≈ 18.3；6272 ÷ 1764 ≈ 3.6。
+-->
+
+---
+
+<div class="eyebrow">03 · Measure · Lab L2-4 · 對照預測</div>
+
+# 跑完三個 K：對照你的預測
+
+<div class="grid grid-cols-[1fr_1.15fr] gap-6 mt-1">
+<div style="font-size:18px">
+
+回到練習那一頁：
+
+1. B4 印出的 bits 和你算的一樣嗎？
+2. K ＝ 16 的重建真的最差嗎？差多少？
+3. K 從 128 加到 512，誤差降了多少？值得多付的 bits 嗎？
+
+</div>
+<div>
+
+<img class="photo" src="/lab08-bits-vs-error.png" alt="自己的 VQ-VAE：K 等於 16、128、512 時每張圖的位元數與測試誤差；K 越大誤差越小，但 128 到 512 只降一點" style="height:200px;width:100%;object-fit:contain">
+<div class="shot-cap">bits vs 測試 MSE（lab08 B5，T4 實跑）</div>
+
+</div>
+</div>
+
+<div class="expect">實跑（Colab T4，materials/outputs/B4）：<code>K=  16 | 196 bits | 測試 MSE 0.0090 | 用到 16/16 格</code>；<code>K= 128 | 343 bits | MSE 0.0063 | 110/128 格</code>；<code>K= 512 | 441 bits | MSE 0.0060 | 119/512 格</code>；每個 K 51 秒</div>
+
+<CellRef id="B5" kind="run">左：bits vs 測試 MSE；右：K ＝ 512 每一格被選了幾次（下一頁）</CellRef>
+
+<div class="takeaway mt-2">位元數是算出來的，品質是量出來的：兩個都要報。</div>
+
+<!--
+★ 對照（5 分）：bits 是算術，一定和練習的答案一樣；MSE 是實驗。實跑：16 → 128 誤差從 0.0090 降到 0.0063，128 → 512 只降到 0.0060，多付 2 bits／編號，幾乎沒有好處。
+學員的數字會和實跑略有不同（GPU 的浮點運算順序不同），趨勢應該一樣。
+學員跟做：B5 跑約 5 秒。
 -->
 
 ---
@@ -371,7 +541,7 @@ hostOnly: true
 <div class="grid grid-cols-[1.15fr_1fr] gap-6 mt-2">
 <div>
 
-<img class="photo" src="/lab08-dead-codes.png" alt="K 等於 512 的編碼簿使用次數，由多到少排序：用到 119 格，393 格從沒被選過" style="height:240px;width:100%;object-fit:contain"><div class="shot-cap">K ＝ 512：用到 119 格、393 格是死碼（lab08，T4 實跑）</div>
+<img class="photo" src="/lab08-dead-codes.png" alt="K 等於 512 的編碼簿使用次數，由多到少排序：用到 119 格，393 格從沒被選過" style="height:240px;width:100%;object-fit:contain"><div class="shot-cap">K ＝ 512：用到 119 格、393 格是死碼（lab08 B5，T4 實跑）</div>
 
 </div>
 <div style="font-size:18px">
@@ -387,11 +557,63 @@ hostOnly: true
 
 <!--
 ★ 死碼（5 分）：常見原因：編碼簿初始化離資料太遠，一開始沒被選到，就永遠不會被更新（codebook loss 只更新被選到的格子）。解法：EMA 更新、把死碼重新放到資料附近（附錄 △）。
+實跑對照：K ＝ 128 用到 110 格、K ＝ 512 只用到 119 格：編碼簿變 4 倍，用到的格子幾乎沒變。119 格只要 log2(119) 無條件進位 ＝ 7 bits。
 -->
 
 ---
 
-<div class="eyebrow">03 · Adapt（調整）· EnCodec 的做法</div>
+<div class="eyebrow">03 · Measure · Lab L2-4 · 看編號</div>
+
+# 看編號本身：短靴和褲子各是 49 個整數
+
+<div class="grid grid-cols-2 gap-6 mt-1" style="font-size:15px">
+<div>
+
+**第 0 張（短靴）**
+
+```text
+[[273 385 385 385 385 385 385]
+ [273 273 273 385  25 511 365]
+ [273 273 385 119 235  43 444]
+ [385  35 365 366  27   6 419]
+ [190 366 227  27 235 235 320]
+ [328 179 438 179 312 408 452]
+ [365 242   3   3 365   3   3]]
+```
+
+</div>
+<div>
+
+**第 2 張（褲子）**
+
+```text
+[[273 511 315 460 460 387 385]
+ [273 511 363 506 159 387 385]
+ [273 511  48 117 174   3 385]
+ [273 511  48 328 460   3 385]
+ [273 511 363 274 460   3 385]
+ [273 511 315 508 460   3 385]
+ [365 365 246 163 159   3 365]]
+```
+
+</div>
+</div>
+
+<CellRef id="C1" kind="run">K ＝ 512：8 張圖的「原圖／7 × 7 編號／還原」，再印出短靴和褲子的編號</CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/C1）：上面兩個陣列；<code>兩張都用到的編號： [3, 273, 328, 365, 385, 511]</code></div>
+
+<div class="takeaway mt-2">找一找：兩張都有的編號多半在哪個位置？這一張圖，存檔時就只剩這 49 個整數。</div>
+
+<!--
+★ 看編號（4 分）：實跑裡共同的編號（273、385、365、3）多半在邊緣，也就是黑色背景；中間（衣物本身）的編號兩張幾乎不同。這是講師對這一次實跑的觀察，學員重跑時編號數字會不一樣，但「背景共用幾個編號」的現象應該還在。
+筆記本的彩色編號圖只是輔助：相近的顏色可能是不同編號，要比的是印出來的數字。
+學員跟做：C1 跑約 5 秒，找共同編號約 2 分。
+-->
+
+---
+
+<div class="eyebrow">04 · Adapt（調整）· EnCodec 的做法</div>
 
 # 殘差向量量化：一本不夠，就疊好幾本
 
@@ -415,12 +637,12 @@ hostOnly: true
 <div class="src">Zeghidour et al., SoundStream (2021)；Défossez et al., EnCodec (2022)（S4、S5）</div>
 
 <!--
-★ 殘差量化（5 分）：RVQ（residual vector quantization，殘差向量量化）。lab Part A 每個位元率印出的「編碼簿 n_q 本」就是這個數字，請學員對照。
+★ 殘差量化（5 分）：RVQ（residual vector quantization，殘差向量量化）。A3 每個位元率印出的「編碼簿 n_q 本」就是這個數字，請學員對照；頻譜誤差 7.80 → 6.33 dB 也是一本一本加上去的結果。
 -->
 
 ---
 
-<div class="eyebrow">04 · Open · 預告</div>
+<div class="eyebrow">04 · Adapt · 預告</div>
 
 # 編號就是 token：語言模型也能「寫」圖和聲音
 
@@ -443,228 +665,54 @@ hostOnly: true
 
 ---
 
-<div class="eyebrow">附錄 · 選修</div>
+<div class="eyebrow">05 · Audit（稽核）</div>
 
-# VQGAN：編碼簿＋對抗損失，畫得更清楚
-
-<div class="grid grid-cols-2 gap-6 mt-5" style="font-size:18px">
-<div class="node"><strong>VQ-VAE 的問題</strong><small>只用 MSE 重建，細節偏糊（和 L07 的 VAE 一樣）</small></div>
-<div class="node node--primary"><strong>VQGAN 的做法</strong><small>解碼器多一個「鑑定師」（L09 的 GAN）和感知損失，讓還原的圖更銳利；許多影像 token 化工具都從這裡出發</small></div>
-</div>
-
-<div class="muted mt-3" style="font-size:16px">感知損失（perceptual loss）：不比逐像素的差，改比「預訓練影像模型看到的特徵」差多少，比較接近人眼的感覺。</div>
-
-<div class="takeaway mt-3">想讓 VQ 的還原更清楚：加上鑑定師（對抗損失）和感知損失；鑑定師 L09 會學。</div>
-
-<div class="src">Esser et al., Taming Transformers (VQGAN), 2021（S6）</div>
-
-<!--
-○ 選修（2 分）：L09 學 GAN 時會回來提：「對抗損失讓解碼器畫出細節」。
--->
-
----
-
-<div class="eyebrow">附錄 · 備用</div>
-
-# 不用 codebook loss：EMA 更新
-
-<div style="font-size:19px" class="mt-4">
-
-- 每一格 ＝ 最近被分到這一格的那些 z 的**移動平均**（EMA）
-- 不用梯度更新編碼簿 → 訓練更穩
-- 搭配「死碼重新放到資料附近」，使用率會好很多
-
-</div>
-
-<div class="takeaway mt-4">死碼太多時：換成 EMA 更新，再把沒用到的格子重新放到資料附近。</div>
-
-<!--
-△ 備用（2 分）：學員發現死碼很多時再講。EMA（exponential moving average，指數移動平均）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-4</div>
-
-# Lab 1／7：我們要做出什麼？
-
-<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:19px">
-<div>
-
-**打開筆記本**：<code>lab08-vqvae.ipynb</code>（在 <code>materials/</code>）→ Open in Colab<br>
-執行階段：**T4 GPU**
-
-1. EnCodec 壓到 1.5 kbps 還聽得懂嗎？
-2. 自己的 VQ-VAE：K ＝ 16／128／512，bits 和誤差怎麼變？
-3. 編碼簿用到幾格？
-
-</div>
-<div>
-
-<table class="compact" style="font-size:14px;line-height:1.25;margin:0 0 4px">
-<tr><th>EnCodec 設定</th><th>編碼簿</th><th>頻譜誤差</th><th>秒</th></tr>
-<tr><td>1.5 kbps</td><td>2 本</td><td>7.80 dB</td><td>0.70</td></tr>
-<tr><td>3 kbps</td><td>4 本</td><td>7.18 dB</td><td>0.12</td></tr>
-<tr><td>6 kbps</td><td>8 本</td><td>6.78 dB</td><td>0.11</td></tr>
-<tr><td>12 kbps</td><td>16 本</td><td>6.49 dB</td><td>0.11</td></tr>
-<tr><td>24 kbps</td><td>32 本</td><td>6.33 dB</td><td>0.11</td></tr>
-</table>
-<img class="photo" src="/lab08-bits-vs-error.png" alt="自己的 VQ-VAE：K 等於 16、128、512 時每張圖的位元數與測試誤差；K 越大誤差越小，但 128 到 512 只降一點" style="height:125px;width:100%;object-fit:contain">
-<div class="shot-cap">目標：位元率表（Part A）＋ bits vs 誤差（Part B）。10 秒錄音，未壓縮 384 kbps；lab08 T4 實跑</div>
-
-</div>
-</div>
-
-<div class="takeaway mt-3">交付給資訊部的是一張「位元率 vs 品質」對照表，不是一句「壓得很小」。</div>
-
-<!--
-★ Lab 開始（3 分）：錄音檔約 54 MB、EnCodec 模型約數十 MB；下載時間、VRAM 峰值與總時間待 T4 實測（teaching-plan 課前清單）。錄音備案：講師課前把錄音放在共用雲端硬碟，學員改 LOCAL 路徑；拿不到錄音也可以先做 Part B、C。沒有 GPU → EPOCHS＝1（Part A 在 CPU 也跑得動）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-4</div>
-
-# Lab 2／7：筆記本拆成哪幾塊？
-
-<div class="mt-2" style="font-size:17px"><strong>Part A：EnCodec（現成模型）</strong></div>
-<div class="flex items-center gap-2 mt-1" style="font-size:17px">
-  <div class="node"><code>wave</code><small>10 秒、24 kHz</small></div><span class="arrow">→</span>
-  <div class="node node--primary"><code>codec.encode</code><small>bandwidth＝1.5…24</small></div><span class="arrow">→</span>
-  <div class="node node--warm"><code>audio_codes</code><small>n_q 本 × T 步</small></div><span class="arrow">→</span>
-  <div class="node node--secondary"><code>codec.decode</code><small>還原音訊</small></div>
-</div>
-
-<div class="mt-4" style="font-size:17px"><strong>Part B：自己的 VQ-VAE；Part C：編碼簿用了幾格</strong></div>
-<div class="flex items-center gap-2 mt-1" style="font-size:17px">
-  <div class="node"><code>enc</code><small class="nw">&#91;B,16,7,7&#93;</small></div><span class="arrow">→</span>
-  <div class="node node--warm"><code>quantize</code><small>編號 idx</small></div><span class="arrow">→</span>
-  <div class="node"><code>z_st</code><small>直通估計器</small></div><span class="arrow">→</span>
-  <div class="node node--secondary"><code>dec</code><small>還原</small></div>
-</div>
-
-<div class="takeaway mt-4">四個 TODO：<code>codec.decode</code>、kbps 的算法、<code>quantize</code> 的查表、直通估計器。</div>
-
-<!--
-★ 拆塊（3 分）：Part A 是「用現成的」（Try），Part B 是「自己做一個小的」（Open）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-4</div>
-
-# Lab 3／7：Specify
-
-<div style="font-size:18px" class="mt-2">
-
-<strong>【目標】</strong>量出 EnCodec 的位元率與品質；自己訓練 VQ-VAE，比較 K ＝ 16／128／512<br>
-<strong>【輸入與輸出】</strong>10 秒錄音（24 kHz）→ 編號 → 還原音訊；Fashion-MNIST <code>&#91;B,1,28,28&#93;</code> → 49 個編號 → 還原<br>
-<strong>【限制】</strong>只用公開授權的錄音；三個 K 用同樣的 epochs；Colab T4<br>
-<span class="muted" style="font-size:16px">為什麼：真實通話是個資；只差一個變因（K），比較才有意義</span><br>
-<strong>【驗收】</strong>① 位元率表的 kbps 和設定一致　② 頻譜誤差隨位元率下降　③ bits vs 誤差圖：K 越大誤差越小　④ 回報 K ＝ 512 的死碼數
-
-</div>
-
-<!--
-★ Specify（3 分）：頻譜誤差：兩段聲音的頻譜（dB）平均差多少，越低越像。不用 SNR（逐點相減）：神經網路編碼器不保證波形相位一樣，聽起來很像、逐點相減卻差很多（講師本機試跑時 24 kbps 的 SNR 幾乎是 0 dB）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-4</div>
-
-# Lab 4／7：Generate → Execute
-
-<PromptBox>
-這是 PyTorch 筆記本，請只填四個 # TODO：<br>
-① Part A：codec.decode(enc.audio_codes, enc.audio_scales, mask)&#91;0&#93; 還原音訊<br>
-② Part A：bits ＝ n_q × T × log2(1024)；kbps ＝ bits ÷ 秒數 ÷ 1000<br>
-③ Part B：quantize 用 torch.cdist 算距離、argmin 取編號、codebook(idx) 查回向量並排回 &#91;B, D, H, W&#93;<br>
-④ Part B：直通估計器 z ＋ (z_q − z).detach()<br>
-不要改模型大小與 epochs。每一格說明每一行在做什麼。
-</PromptBox>
-
-<div class="steps mt-2" style="font-size:17px">
-  <div><span class="num">1</span>三次訓練（K ＝ 16、128、512）時間待 T4 實測；等待時聽 Part A 的三個播放器</div>
-  <div><span class="num">2</span>沒有 Agent 額度：照「查表」、「直通估計器」、「一張圖幾個 bits」三頁的程式填；卡住開 <code>-solution.ipynb</code></div>
-</div>
-
-<!--
-★ 執行（約 14 分，訓練時聽 Part A 的播放器）：③ 最容易錯在 permute：z 是 [B, D, H, W]，要先把 D 移到最後再攤平成 [B·H·W, D]。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-4</div>
-
-# Lab 5／7：對照你的預測
-
-<div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-2" style="font-size:18px">
-<div>
-
-跑完 Part B 後，回到「練習：一張圖要幾個 bits？」：
-
-1. 筆記本印出的 bits 和你算的一樣嗎？
-2. K ＝ 16 的重建真的最差嗎？差多少？
-3. K ＝ 512 用到幾格？如果只用到那麼多格，其實需要幾 bits？
-
-</div>
-<div>
-
-<div class="node node--primary"><strong>看 7 × 7 編號圖</strong><small>筆記本印出鞋子和褲子的 7 × 7 編號陣列：哪些編號兩張都有？圖的顏色只是輔助，要比的是印出來的數字。</small></div>
-
-</div>
-</div>
-
-<div class="takeaway mt-4">位元數是算出來的，品質是量出來的：兩個都要報。</div>
-
-<!--
-★ 對照（4 分）：第 3 題：用到 N 格，就只需要 log2(N) 無條件進位的 bits。
--->
-
----
-
-<div class="eyebrow">05 · Lab L2-4</div>
-
-# Lab 6／7：Audit → Iterate
+# 稽核：每一題都要動手查
 
 <table style="font-size:17px">
-<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:30%">應該是</th></tr></thead>
+<thead><tr><th style="width:28%">稽核問題</th><th>具體動作</th><th style="width:36%">應該是（實跑）</th></tr></thead>
 <tbody>
-<tr><td>kbps 算對了嗎？</td><td>比較「設定」和「實際」兩欄</td><td>幾乎一樣</td></tr>
-<tr><td>錄音的授權？</td><td>看 Part A 的說明</td><td>CC BY-SA 4.0，要標示來源</td></tr>
-<tr><td>直通估計器的 detach 位置？</td><td>看 <code>z_st</code> 那一行</td><td>只 detach (z_q − z)</td></tr>
-<tr><td>K 越大誤差越小？</td><td>看 bits vs MSE 圖</td><td>講師實跑後填入</td></tr>
-<tr><td>死碼多少？</td><td>看直方圖標題</td><td>講師實跑後填入</td></tr>
+<tr><td>kbps 算對了嗎？</td><td>A3：比較「設定」和「實際」兩欄</td><td>一樣：1.50、3.00 …… 24.00</td></tr>
+<tr><td>品質隨位元率變好？</td><td>A3：頻譜誤差那一欄</td><td>7.80 → 6.33 dB，一路下降</td></tr>
+<tr><td>錄音的授權？</td><td>看 A1 上面的說明</td><td>CC BY-SA 4.0，要標示來源</td></tr>
+<tr><td>直通估計器的 detach 位置？</td><td>B2：看 <code>z_st</code> 那一行</td><td>只 detach (z_q − z)</td></tr>
+<tr><td>K 越大誤差越小？</td><td>B4 的 MSE、B5 左圖</td><td>0.0090 → 0.0063 → 0.0060</td></tr>
+<tr><td>死碼多少？</td><td>B5 右圖的標題</td><td>K ＝ 512：119 格用到、393 格死碼</td></tr>
 </tbody>
 </table>
 
 <div class="takeaway mt-3">一次只改一件事：例如把 K ＝ 512 的 epochs 加倍，看死碼會不會變少。</div>
 
 <!--
-★ 稽核（6 分）：最常見錯誤：detach 放錯位置。例如寫成 z.detach() ＋ (z_q − z)：數值一樣是 z_q，但傳回 z 的梯度變成上游梯度的相反數，編碼器被往錯的方向推，loss 不降甚至發散；編碼簿還會直接收到重建梯度。完全不寫直通估計器（直接用 z_q）才是「編碼器收不到重建梯度」。
+★ 稽核（6 分）：「應該是」那一欄是講師實跑（materials/outputs/A3、B4、B5）；學員的 MSE 和死碼數會略有不同，趨勢應該一樣。
+最常見錯誤：detach 放錯位置。例如寫成 z.detach() ＋ (z_q − z)：數值一樣是 z_q，但傳回 z 的梯度變成上游梯度的相反數，編碼器被往錯的方向推，loss 不降甚至發散；編碼簿還會直接收到重建梯度。完全不寫直通估計器（直接用 z_q）才是「編碼器收不到重建梯度」。
 -->
 
 ---
 
-<div class="eyebrow">05 · Lab L2-4 · Ship</div>
+<div class="eyebrow">05 · Ship（交付）</div>
 
-# Lab 7／7：交給資訊部的位元率表
+# Ship：交給資訊部的位元率表
 
 <table class="mt-2" style="font-size:18px">
-<thead><tr><th>位元率</th><th>編碼簿本數</th><th>10 分鐘大小</th><th>頻譜誤差（dB）</th><th>聽起來</th></tr></thead>
+<thead><tr><th>位元率</th><th>編碼簿本數</th><th>10 分鐘大小</th><th>頻譜誤差（dB）</th><th>你聽起來</th></tr></thead>
 <tbody>
-<tr><td>1.5 kbps</td><td>2</td><td>約 0.11 MB</td><td>實跑後填入</td><td>實跑後填入</td></tr>
-<tr><td>6 kbps</td><td>8</td><td>約 0.45 MB</td><td>實跑後填入</td><td>實跑後填入</td></tr>
-<tr><td>24 kbps</td><td>32</td><td>約 1.8 MB</td><td>實跑後填入</td><td>實跑後填入</td></tr>
+<tr><td>1.5 kbps</td><td>2</td><td>約 0.11 MB</td><td>7.80</td><td class="blank"><FillIn id="ship.a" /></td></tr>
+<tr><td>6 kbps</td><td>8</td><td>約 0.45 MB</td><td>6.78</td><td class="blank"><FillIn id="ship.b" /></td></tr>
+<tr><td>24 kbps</td><td>32</td><td>約 1.8 MB</td><td>6.33</td><td class="blank"><FillIn id="ship.c" /></td></tr>
 <tr><td>未壓縮</td><td>—</td><td>約 28.8 MB</td><td>—</td><td>原音</td></tr>
 </tbody>
 </table>
 
-<div class="takeaway mt-3">建議要附理由：「客服抽查用 ＿＿ kbps：大小約未壓縮的 1/＿＿，聽起來 ＿＿」——空格等實跑後再填。</div>
+<FillClear group="ship" />
+
+<div class="takeaway mt-3">建議要附理由：「客服抽查用 ＿＿ kbps：大小約未壓縮的 1/＿＿，聽起來 ＿＿」：數字從 A3 來，「聽起來」從 A4 的播放器來。</div>
+
+<div class="src">頻譜誤差：lab08 A3，Colab T4 實跑（materials/outputs/A3）；大小與本數是算術</div>
 
 <!--
-★ Ship（3 分）：大小與本數是算術（本機試跑已印出 2／8／32 本、每秒 75 步）；頻譜誤差與「聽起來」一定要等 T4 實跑。
+★ Ship（4 分）：頻譜誤差是講師實跑；「你聽起來」由學員自己聽 A4 的播放器後填（例：聽得懂但有金屬聲）。
+範例答案：6 kbps：大小約未壓縮的 1/64（384 ÷ 6），頻譜誤差 6.78 dB，比 24 kbps 只差 0.45 dB。最後選哪一個要看客服抽查要聽清楚到什麼程度，這是資訊部和客服中心的決定。
 -->
 
 ---
@@ -818,6 +866,47 @@ VQ-VAE 的直通估計器解決什麼問題？
 
 <!--
 ★ 作業（3 分）：第 3 點是 L05「拍攝方向」資料陷阱的延伸。下一次上課（L09）開場 5 分鐘回顧。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 選修</div>
+
+# VQGAN：編碼簿＋對抗損失，畫得更清楚
+
+<div class="grid grid-cols-2 gap-6 mt-5" style="font-size:18px">
+<div class="node"><strong>VQ-VAE 的問題</strong><small>只用 MSE 重建，細節偏糊（和 L07 的 VAE 一樣）</small></div>
+<div class="node node--primary"><strong>VQGAN 的做法</strong><small>解碼器多一個「鑑定師」（L09 的 GAN）和感知損失，讓還原的圖更銳利；許多影像 token 化工具都從這裡出發</small></div>
+</div>
+
+<div class="muted mt-3" style="font-size:16px">感知損失（perceptual loss）：不比逐像素的差，改比「預訓練影像模型看到的特徵」差多少，比較接近人眼的感覺。</div>
+
+<div class="takeaway mt-3">想讓 VQ 的還原更清楚：加上鑑定師（對抗損失）和感知損失；鑑定師 L09 會學。</div>
+
+<div class="src">Esser et al., Taming Transformers (VQGAN), 2021（S6）</div>
+
+<!--
+○ 選修（2 分）：L09 學 GAN 時會回來提：「對抗損失讓解碼器畫出細節」。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 備用</div>
+
+# 不用 codebook loss：EMA 更新
+
+<div style="font-size:19px" class="mt-4">
+
+- 每一格 ＝ 最近被分到這一格的那些 z 的**移動平均**（EMA）
+- 不用梯度更新編碼簿 → 訓練更穩
+- 搭配「死碼重新放到資料附近」，使用率會好很多
+
+</div>
+
+<div class="takeaway mt-4">死碼太多時：換成 EMA 更新，再把沒用到的格子重新放到資料附近。</div>
+
+<!--
+△ 備用（2 分）：學員發現死碼很多時再講。EMA（exponential moving average，指數移動平均）。
 -->
 
 ---

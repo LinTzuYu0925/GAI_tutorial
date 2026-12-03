@@ -216,14 +216,14 @@ class: cover
 </div>
 </div>
 
-<div class="muted mt-1" style="font-size:16px">「寫」的格只有 A3、B1、B4、C1：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
+<div class="muted mt-1" style="font-size:16px">「寫」的格只有 A3、B4、C1：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
 
 <CellRef id="S1" kind="run">環境：確認印出 <code>GPU: Tesla T4</code></CellRef>
 
 <div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/S1）：<code>GPU: Tesla T4 | 可用 VRAM 15.5 / 15.6 GB</code></div>
 
 <!--
-★ 開始（4 分）：先確認每位學員都看到 T4，再講四個「寫」的格（A3、B1、B4、C1）。跟著做的規則：一頁一格，做完再翻頁。
+★ 開始（4 分）：先確認每位學員都看到 T4，再講三個「寫」的格（A3、B4、C1）。跟著做的規則：一頁一格，做完再翻頁。
 限制的理由：測試的遮罩一進訓練（或拿來挑 epoch），驗收分數就不再代表「沒看過的瑕疵」。
 學員跟做：S1 約 2 分（含 pip install gradio）。
 -->
@@ -447,55 +447,26 @@ hostOnly: true
 
 <div class="eyebrow">03 · Adapt（調整）· 沒有遮罩怎麼辦</div>
 
-# 沒有瑕疵遮罩？自己做（DRAEM 的想法）
+# 沒有瑕疵遮罩？自己做一批
 
 <img class="photo mt-1" src="/synth-strip.png" alt="五格：真實良品、板子範圍、只留在板子上的隨機斑塊、另一片板子當紋理、貼上後的合成瑕疵" style="width:100%;max-height:165px;object-fit:contain;border:none">
 
-<div class="grid grid-cols-5 gap-3 shot-cap text-center" style="margin-top:0"><div>良品</div><div>① 板子範圍</div><div>② 斑塊（只留板子上）</div><div>③ 紋理：另一片板子</div><div>④ 合成瑕疵</div></div>
+<div class="grid grid-cols-5 gap-3 shot-cap text-center" style="margin-top:0"><div>良品</div><div>板子範圍</div><div>隨機斑塊（只留板子上）</div><div>另一片板子</div><div>合成瑕疵</div></div>
 
-<div class="grid grid-cols-3 gap-4 mt-1" style="font-size:16px">
-<div class="node" style="padding:6px 12px"><strong>① ② 遮罩</strong><small>平滑的隨機雜訊取最亮的一小塊 → 不規則斑塊；真實瑕疵不會在桌面上，所以只留板子上的部分</small></div>
-<div class="node" style="padding:6px 12px"><strong>③ 紋理</strong><small>從另一片良品剪一塊（轉向、平移、調亮暗）：像「零件長錯地方」，也不用來路不明的圖庫</small></div>
-<div class="node node--warm" style="padding:6px 12px"><strong>④ 混合</strong><small>斑塊內：原圖和紋理混在一起；斑塊外不動</small></div>
-</div>
+<div class="node node--warm mt-3" style="font-size:18px"><strong>想法</strong><small>在良品上隨便畫一塊斑塊，把那一塊換成別片板子的樣子：影像變成「不良品」，畫的那塊斑塊就是它的遮罩</small></div>
+
+<CellRef id="B1" kind="run">合成瑕疵：印出上面這五格（每次訓練都會當場合成新的）</CellRef>
 
 <div class="takeaway mt-2">每一張合成瑕疵都「自帶正確答案」：遮罩是我們畫的，這部分不用人工標註。</div>
 
-<div class="src">左一為 VisA PCB1 真實良品（S1）；其餘為 lab06 B1 的輸出（Colab T4 實跑，random.seed(1)、SIZE 256；資料增強，不是模型輸出）；DRAEM：Zavrtanik et al., ICCV 2021（S4）</div>
+<div class="src">左一為 VisA PCB1 真實良品（S1）；其餘為 lab06 B1 的輸出（Colab T4 實跑，materials/outputs/B1.png，random.seed(1)、SIZE 256；資料增強，不是模型輸出）</div>
 
 <!--
-★ 合成瑕疵（6 分）：DRAEM 原論文用 Perlin 雜訊做遮罩、DTD 紋理資料集當紋理；我們把紋理換成「另一片良品」，避開紋理資料集的授權問題（需求單的限制）。
-第一版用程式產生的彩色雜訊當紋理、斑塊也會落在桌面上——第 19 頁會看到它在真實瑕疵上完全失敗。
-下一頁寫混合那一行。
--->
-
----
-codeCopy: false
-class: code-locked
----
-
-<div class="eyebrow">03 · Adapt · 合成瑕疵</div>
-
-# 寫合成瑕疵的「混合」：斑塊內換掉，斑塊外不動
-
-```python
-# synth_defect 裡的 TODO
-t = texture(x.shape[1])            # 另一片良品，轉向、平移、調亮暗
-beta = random.uniform(0.0, 0.5)    # 原圖留多少
-x_aug = x * (1 - m) + (beta * x + (1 - beta) * t) * m
-```
-
-<div class="muted mt-1" style="font-size:17px"><code>m</code>：斑塊遮罩（1＝瑕疵）。<code>x * (1 - m)</code> 留住斑塊外；斑塊內是原圖 <code>beta</code> 份＋紋理 <code>1 − beta</code> 份。同一個 <code>m</code> 也是這張圖的正確答案</div>
-
-<CellRef id="B1" kind="todo" prompt>在 B1 格 synth_defect 的 TODO 寫三行：t = texture(x.shape[1])；beta = random.uniform(0.0, 0.5)；x_aug 在斑塊 m 內換成 beta*x + (1-beta)*t，斑塊外保持 x。只改 B1 的 TODO，逐行用中文註解。</CellRef>
-
-<div class="expect">實跑（Colab T4，2026-11-26，materials/outputs/B1.png）：五格條帶圖＝上一頁的圖（random.seed(1)）</div>
-
-<!--
-★ 混合（4 分）：這一行和 L04 的 alpha 混合一樣：m 是 0／1，所以 x*(1−m) 只留斑塊外，(…)*m 只留斑塊內，兩個加起來就是新圖。
-beta 最多 0.5：紋理至少佔一半，瑕疵才看得出來。
-一半的訓練圖不加瑕疵（函式開頭已經寫好）：模型也要學會回答「這片沒有」。
-學員跟做：B1 寫約 3 分、執行幾秒。
+★ 合成瑕疵（5 分）：只講想法，不講細節：沒有遮罩，就自己做「有答案的不良品」。斑塊只留在板子上，因為真實瑕疵不會出現在桌面上；斑塊內換成別片板子的樣子，看起來像「零件長錯地方」，也不必用來路不明的圖庫（需求單的限制）。
+B1 已經寫好，只要執行；想看細節的學員可以讀 synth_defect 的程式（一半的訓練圖不加瑕疵：模型也要學會回答「這片沒有」）。
+這個做法來自 DRAEM（Zavrtanik et al., ICCV 2021，S4），附錄第 35 頁；課堂上不必點名。
+第一版用程式產生的彩色雜訊當紋理、斑塊也會落在桌面上——第 18 頁會看到它在真實瑕疵上完全失敗。
+學員跟做：B1 幾秒。
 -->
 
 ---
@@ -567,7 +538,7 @@ beta 最多 0.5：紋理至少佔一半，瑕疵才看得出來。
 <!--
 ★ 失敗的實跑（4 分）：這是真的發生過的事，不是編的。講師第一次在 T4 上跑 lab06，合成瑕疵上 IoU 0.80，看起來很成功；換成真實不良品，100 張全部 0。
 問學員：「如果只看合成資料的分數，你會不會就交差了？」——這就是為什麼驗收一定要用真實、沒看過的資料。
-失敗有兩個原因（講師本機 CPU 實驗確認，research/lab-runs.md）：① 合成的彩色雜訊和真實瑕疵差太多——修好損失之後，只用這種合成資料，真實 IoU 還是接近 0；② 損失函數的陷阱：沒有瑕疵的圖也算 Dice，「什麼都不畫」就拿滿分，模型訓練到一半會突然變成什麼都不畫（第 21 頁的 Dice 會再提）。
+失敗有兩個原因（講師本機 CPU 實驗確認，research/lab-runs.md）：① 合成的彩色雜訊和真實瑕疵差太多——修好損失之後，只用這種合成資料，真實 IoU 還是接近 0；② 損失函數的陷阱：沒有瑕疵的圖也算 Dice，「什麼都不畫」就拿滿分，模型訓練到一半會突然變成什麼都不畫（第 20、21 頁的 Dice 會再提）。
 改法：合成規則更像真的（只貼在板子上、用別片板子當紋理）；花一個下午標 50 張真實遮罩（工廠裡最有效：標 50 張比標 5,000 張便宜得多）；Dice 只算有瑕疵的圖；用 10 張驗證圖挑最好的 epoch。
 -->
 
@@ -639,7 +610,63 @@ DL 課的二元分類最後一層是 sigmoid＋binary_crossentropy，今天一�
 BCE 0.135 是怎麼來的：3 個瑕疵格各罰 −log 0.03 ≈ 3.5，97 個背景格各罰 −log 0.97 ≈ 0.03，平均下來只有 0.135。
 Dice 的算法在下一頁；這裡只要知道：它只看「瑕疵那幾格有沒有對到」，所以全猜背景會得到 0。
 程式讀法：m＝真實遮罩、logits＝模型輸出（還沒變成機率）；BCEWithLogitsLoss 會自己做 sigmoid。
-下一頁寫 loss_fn 時多一個細節：Dice 只算「有瑕疵的那幾張」。沒有瑕疵的圖如果也算 Dice，「什麼都不畫」就拿到滿分——第一版就是這樣訓練到一半突然什麼都不畫（第 19 頁）。
+第 22 頁寫 loss_fn 時多一個細節：Dice 只算「有瑕疵的那幾張」。沒有瑕疵的圖如果也算 Dice，「什麼都不畫」就拿到滿分——第一版就是這樣訓練到一半突然什麼都不畫（第 18 頁）。
+-->
+
+---
+
+<div class="eyebrow">03 · Adapt · 損失函數 ③</div>
+
+# Dice：只看瑕疵那幾格有沒有對到
+
+<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 mt-0 items-start">
+<div>
+
+$$\text{Dice} = \frac{2 \times \text{重疊}}{\text{預測面積} + \text{真實面積}}$$
+
+<div style="font-size:17px">
+
+- **重疊**：預測和答案都是瑕疵的格子數
+- 完全一樣時，重疊＝預測＝真實 → Dice＝1
+- 損失用 <strong>1 − Dice</strong>：對得越準，損失越小
+
+</div>
+</div>
+<div>
+
+**照著做**：上一頁的 10×10，真實瑕疵 3 格
+
+<table style="font-size:17px">
+<thead><tr><th></th><th>重疊</th><th>預測</th><th>真實</th><th>Dice</th></tr></thead>
+<tbody>
+<tr><td>A：全猜背景</td><td>0</td><td>0</td><td>3</td><td class="key">0 ÷ 3 ＝ 0</td></tr>
+<tr><td>B：圈對瑕疵</td><td>3</td><td>3</td><td>3</td><td>6 ÷ 6 ＝ 1</td></tr>
+</tbody>
+</table>
+
+<div class="muted mt-2" style="font-size:16px">訓練時用<strong>機率</strong>代替 0／1，才能微分（一張圖的寫法；B4 格上方的 <code>dice_coef</code> 已寫好）：</div>
+
+<div class="smallcode">
+
+```python
+inter = (prob * m).sum()      # 重疊：機率 × 答案
+dice = (2 * inter + 1) / (prob.sum() + m.sum() + 1)
+```
+
+</div>
+
+</div>
+</div>
+
+<div class="takeaway mt-2">BCE 會被背景平均掉；Dice 只問瑕疵對到多少。損失＝<code>BCE ＋ (1 − Dice)</code>。</div>
+
+<div class="src">教學示意，數字由公式直接計算；<code>+ 1</code> 是平滑項（避免分母為 0），對應筆記本 <code>dice_coef</code> 的 <code>eps=1.0</code></div>
+
+<!--
+★ Dice（4 分）：Dice（Dice coefficient，重疊係數）是新詞。先只講 0／1 版：重疊 × 2 ÷ 兩個面積相加。帶學員算表格兩列：A 一格都沒對到 → 0；B 三格全對 → 1。
+對照上一頁：BCE 說 A 只有 0.135（很低），Dice 說 A 是 0（最差）。兩把尺一起用，模型才不會靠「全猜背景」拿低損失。
+機率版：模型輸出的是 0–1 的機率，不是 0／1。把「重疊」換成「機率 × 答案」加總、「預測面積」換成「機率」加總，就能微分；+1 避免兩張都空白時除以 0。這一行就是筆記本 B4 格上方已經寫好的 dice_coef，學員不用寫。
+第 24 頁量測驗收時會再看一次 Dice，同時介紹另一把尺 IoU。
 -->
 
 ---
@@ -707,7 +734,7 @@ def loss_fn(logits, m):
 <div class="takeaway mt-3">兩個都在 0（完全沒對到）到 1（完全一樣）之間；報告時寫清楚用哪一個。</div>
 
 <!--
-★ IoU／Dice（5 分）：IoU（Intersection over Union，交集比聯集）。下一頁的練習讓學員自己發現 Dice 永遠 ≥ IoU。
+★ IoU／Dice（5 分）：Dice 在第 21 頁已經算過，這頁的新東西是 IoU（Intersection over Union，交集比聯集）。下一頁的練習讓學員自己發現 Dice 永遠 ≥ IoU。
 -->
 
 ---
@@ -947,7 +974,7 @@ share=True 的公開網址一週內失效，不放投影片。
 # 風險：合成的瑕疵不等於真實的瑕疵
 
 <div class="grid grid-cols-2 gap-6 mt-3" style="font-size:18px">
-<div class="node node--warm"><strong>合成資料沒涵蓋的瑕疵，模型可能完全看不到</strong><small>第一版只用合成瑕疵：真實 IoU 0（第 19 頁）。標的 50 張也只涵蓋彎針、熔化、刮痕、缺件四類；產線上出現第五類，一樣可能漏掉</small></div>
+<div class="node node--warm"><strong>合成資料沒涵蓋的瑕疵，模型可能完全看不到</strong><small>第一版只用合成瑕疵：真實 IoU 0（第 18 頁）。標的 50 張也只涵蓋彎針、熔化、刮痕、缺件四類；產線上出現第五類，一樣可能漏掉</small></div>
 <div class="node"><strong>一定要在沒看過的真實遮罩上驗收</strong><small>合成資料上的 IoU 只代表「模型學會了我們的合成規則」；拿訓練用過的遮罩來驗收也不算</small></div>
 </div>
 

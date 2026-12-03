@@ -30,3 +30,9 @@
 
 - 用 lab09 的 `mean_pairwise`、同樣的正規化（−1～1），在 Fashion-MNIST 訓練集上計算：隨機前 32 張 22.90（與 T4 的參考值相同）；只取短靴（類別 9）前 32 張 19.90。圖：`public/collapse-reference.png`。
 - 嘗試做出真的崩塌：`LR_G=5e-3`、EPOCHS＝3（CPU，每個 epoch 約 75 秒）：epoch 1／3 距離 21.91／23.97，網格仍有多種衣物 → **沒有崩塌**。所以第 15 頁用「只有短靴」當模擬，並標明。
+
+## 跟著做版（2026-12-04）
+
+- 投影片改引用 `materials/outputs/`：commit `43f4cb2` 的解答筆記本裡的 T4 實跑（torch 2.14.1+cu130，SEED＝0，20 epochs），用 `nb_outputs.py inject` 對到新格號，程式沒變。數字：A2 0.61 秒、VRAM 峰值 0.65 GB；B2 共 358 秒；C1 真實 22.90，epoch 1／5／10／20 為 20.24／21.46／21.59／21.14。和上面 2026-11-24 那次不同，以這一批為準。
+- 沒有記錄：B1；S1、A1 的時間。
+- [ ] 用跟著做版筆記本在 Colab T4 從頭重跑一次，commit 解答筆記本後重新 `nb_outputs.py extract`。

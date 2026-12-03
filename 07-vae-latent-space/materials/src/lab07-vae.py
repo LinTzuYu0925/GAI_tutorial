@@ -140,14 +140,19 @@ vae = train(VAE(variational=True).to(device), beta=1.0, name="VAE")
 # ## Part B：潛在空間
 # ### 潛在空間長什麼樣子？
 # 把 10,000 張測試圖編碼成 2 維的點（VAE 用中心 μ），依類別上色。
+# 第二張圖只畫 VAE：每一張圖其實是一團雲（中心 μ、寬度 σ），畫成 μ ± 1σ 的橢圓。
+# 雲很小，所以右邊放大中間一小塊：看相鄰的雲有沒有疊在一起。疊在一起，中間就沒有洞。
 
 # %% B1
-@torch.no_grad()
-def embed(model):
-    model.eval()
-    return torch.cat([model.encode(X_test[i:i + 1000].to(device))[0].cpu() for i in range(0, len(X_test), 1000)])
+from matplotlib.collections import EllipseCollection
 
-Z_ae, Z_vae = embed(ae), embed(vae)
+@torch.no_grad()
+def embed(model):                                # 回傳每張圖的 μ 和 logvar
+    model.eval()
+    out = [model.encode(X_test[i:i + 1000].to(device)) for i in range(0, len(X_test), 1000)]
+    return torch.cat([m.cpu() for m, _ in out]), torch.cat([lv.cpu() for _, lv in out])
+
+(Z_ae, _), (Z_vae, LV_vae) = embed(ae), embed(vae)     # AE 沒有用到 logvar，不畫雲
 fig, ax = plt.subplots(1, 2, figsize=(12, 5.2))
 for a, Z, t in zip(ax, [Z_ae, Z_vae], ["AE (no KL)", "VAE (with KL)"]):
     s = a.scatter(Z[:, 0], Z[:, 1], c=y_test, cmap="tab10", s=2)
@@ -156,6 +161,24 @@ fig.legend(s.legend_elements()[0], CLASSES, loc="center right", fontsize=8)
 plt.tight_layout(rect=(0, 0, 0.9, 1)); plt.savefig("latent_scatter.png", dpi=120); plt.show()
 for name, Z in [("AE ", Z_ae), ("VAE", Z_vae)]:
     print(f"{name} 潛在座標範圍：z1 {Z[:,0].min():7.1f} ～ {Z[:,0].max():6.1f}｜z2 {Z[:,1].min():7.1f} ～ {Z[:,1].max():6.1f}")
+
+S_vae = torch.exp(0.5 * LV_vae)                                  # σ ＝ exp(0.5 × logvar)
+c = Z_vae.median(0).values.numpy(); r = 0.3                      # 右圖放大：中間 0.6 × 0.6 的小方塊
+fig, ax = plt.subplots(1, 2, figsize=(12, 5.6))
+for a in ax:                                                     # 每一張圖一個橢圓：寬 2σ1、高 2σ2（μ ± 1σ）
+    a.add_collection(EllipseCollection(
+        (2 * S_vae[:, 0]).numpy(), (2 * S_vae[:, 1]).numpy(), np.zeros(len(S_vae)), units="xy",
+        offsets=Z_vae.numpy(), offset_transform=a.transData,
+        facecolors=plt.cm.tab10(y_test.numpy()), edgecolors="none", alpha=0.35))
+    a.set_aspect("equal"); a.set_xlabel("z1"); a.set_ylabel("z2")
+ax[0].set_xlim(Z_vae[:, 0].min() - 0.3, Z_vae[:, 0].max() + 0.3); ax[0].set_ylim(Z_vae[:, 1].min() - 0.3, Z_vae[:, 1].max() + 0.3)
+ax[0].add_patch(plt.Rectangle(c - r, 2 * r, 2 * r, fill=False, ec="k", lw=1.5))
+ax[0].set_title("VAE: 10,000 clouds (mu +/- 1 sigma)")
+ax[1].set_xlim(c[0] - r, c[0] + r); ax[1].set_ylim(c[1] - r, c[1] + r)
+ax[1].scatter(Z_vae[:, 0], Z_vae[:, 1], c="k", s=2)            # 黑點：中心 μ
+ax[1].set_title("zoom: the black box (dots = mu)")
+plt.tight_layout(); plt.savefig("latent_clouds.png", dpi=120); plt.show()
+print(f"VAE 雲的寬度 σ（10,000 張的中位數）：z1 {S_vae[:,0].median():.2f}｜z2 {S_vae[:,1].median():.2f}")
 
 # %% [markdown]
 # ### 隨便取點解碼：洞在哪裡？

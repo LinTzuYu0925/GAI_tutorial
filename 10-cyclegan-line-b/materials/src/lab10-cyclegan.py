@@ -6,17 +6,21 @@
 # **需求單 #D3-2**（虛構公司：曜嶼電子，製造品保部 B 線）：B 線換了相機，A 線訓練的瑕疵模型在 B 線一直誤報（過殺）。
 # 沒有「同一片板子在兩條線各拍一張」的成對影像。
 #
-# | 步驟 | 做什麼 | 輸出 |
-# |---|---|---|
-# | 1 | 準備資料：VisA PCB1 當 A 線；用程式做出 B 線的相機差異（偏暖、偏亮、對比、雜訊） | A／B 對照圖 |
-# | 2 | 訓練 A 線的 AE 檢測器（D2-1 的做法），量它在 B 線的過殺 | 過殺：A 線 vs B 線 |
-# | 3 | 訓練 CycleGAN：B → A、A → B 兩個生成器、兩個鑑別器 | 每個 epoch 的轉換圖 |
-# | 4 | 把 B 線影像轉成「A 線風格」再檢測：過殺有沒有下降？瑕疵有沒有被抹掉？ | 對照表 |
+# 跟著投影片做。每一格左上角有一行 `# ▶ 代號`，投影片會說「跑 A1」或「寫 A5」，你就找這個代號。
 #
-# > 狀態：尚未在 Colab T4 實跑（見 `research/lab-runs.md`）。B 線是**合成**的相機差異，不是真的第二條產線。
+# | 代號 | 做什麼 | 你要做的事 |
+# |---|---|---|
+# | S1 | 環境、種子、EPOCHS | 跑 |
+# | A1–A5 | Part A：VisA PCB1 當 A 線、程式做出 B 線相機；訓練 A 線的 AE 檢測器，量它在 B 線的過殺 | A5 要自己寫（`TODO`） |
+# | B1–B3 | Part B：CycleGAN（G：B → A、F：A → B、兩個 PatchGAN 鑑別器）；每個 epoch 的轉換圖 | B2 要自己寫（`TODO`） |
+# | C1–C3 | Part C：轉換後再檢測：過殺有沒有下降？瑕疵有沒有被抹掉？和顏色正規化比 | 跑 |
+#
+# 寫 `TODO` 的格：把投影片上的提示框交給 AI agent（或照提示自己寫），寫完逐行讀懂。卡住就打開 `-solution.ipynb`。
+#
+# > T4 實跑：見 `research/lab-runs.md`；投影片引用的輸出在 `materials/outputs/`。B 線是**合成**的相機差異，不是真的第二條產線。
 
-# %%
-# 第 1 格：環境
+# %% S1
+# 環境
 %pip install -q -U scikit-learn
 import torch, os, glob, random, platform, time
 import numpy as np
@@ -33,12 +37,12 @@ EPOCHS_AE = 20      # 沒有 GPU：改成 2
 EPOCHS_GAN = 20     # 沒有 GPU：改成 1
 
 # %% [markdown]
-# ## 1. 資料：A 線＝VisA PCB1；B 線＝同樣的板子類型，換了一台相機
+# ## A. 資料：A 線＝VisA PCB1；B 線＝同樣的板子類型，換了一台相機
 # 和 D2-1 一樣下載 VisA（約 1.9 GB），只解壓 `pcb1`。已經有資料夾就會跳過下載。
 #
 # **切分**（每一張板子只出現在一個地方：A 線和 B 線拍的是**不同的板子** → 沒有成對影像）
 
-# %%
+# %% A1
 VISA_URL = "https://amazon-visual-anomaly.s3.us-west-2.amazonaws.com/VisA_20220922.tar"
 CATEGORY = "pcb1"
 DATA_DIR = f"data/download/visa/{CATEGORY}"   # 講師若放在雲端硬碟，改成那個資料夾
@@ -56,7 +60,7 @@ for k, v in split.items():
     print(f"{k:8s} {len(v):4d} 張良品")
 print(f"anomaly  {len(anomaly):4d} 張不良品（附瑕疵遮罩）")
 
-# %%
+# %% A2
 from PIL import Image
 from torchvision.transforms.functional import to_tensor
 
@@ -77,7 +81,7 @@ print(f"讀取完成 {time.time()-t0:.0f}s | 一張圖", tuple(X["A_train"][0].s
 # **B 線相機**：比 A 線偏暖（紅多藍少）、偏亮、對比強一點、雜訊多一點。
 # 這是我們**自己做出來的**差異，所以知道答案；真實產線的差異要先拍照比對才知道。
 
-# %%
+# %% A3
 import torch.nn.functional as F
 
 def to_line_b(x, seed=1):
@@ -99,11 +103,11 @@ for i in range(6):
 plt.tight_layout(); plt.savefig("line_a_vs_b.png", dpi=120); plt.show()       # 上排 A 線、下排 B 線
 
 # %% [markdown]
-# ## 2. A 線的檢測器：D2-1 的卷積 AE
+# ## A（續）. A 線的檢測器：D2-1 的卷積 AE
 # 只用 A 線良品訓練（加上旋轉 180°：PCB1 良品多半倒著拍，見 D2-1）。
 # **門檻**：A 線驗證良品分數的第 95 百分位 → 在 A 線上，設計成「每 100 片好板子約 5 片誤報」。
 
-# %%
+# %% A4
 import torch.nn as nn
 from sklearn.metrics import roc_auc_score
 
@@ -140,7 +144,7 @@ def score(x):
 THR = torch.quantile(score(X["A_val"]), 0.95).item()
 print(f"門檻（A 線驗證良品第 95 百分位）＝ {THR:.5f}")
 
-# %%
+# %% A5
 def report(name, ok, bad):
     s_ok, s_bad = score(ok), score(bad)
     over = (s_ok > THR).float().mean().item()                    # 過殺：好板子被判壞
@@ -155,14 +159,14 @@ rows = [report("A 線（原本的相機）", X["test_ok"], X["bad"]),
         report("B 線（新相機，直接檢測）", X["test_ok_B"], X["bad_B"])]
 
 # %% [markdown]
-# ## 3. CycleGAN：兩個生成器、兩個鑑別器
+# ## B. CycleGAN：兩個生成器、兩個鑑別器
 # - **G：B → A**（把 B 線影像轉成 A 線風格）；**F：A → B**
 # - **D_A**：這張是真的 A 線影像嗎？**D_B**：這張是真的 B 線影像嗎？
 # - D 是 **PatchGAN**：輸出不是一個分數，而是一張「每一小塊像不像」的分數圖
 #
-# **練習**：投影片「練習：哪一項損失擋住哪一種錯？」最後一列問 128 × 128 輸入時 D 的輸出 shape；先自己算，再把下一格的 `t` 改成 128 × 128 驗證。
+# **練習**：投影片「練習：哪一項損失擋住哪一種錯？」最後一列問 128 × 128 輸入時 D 的輸出 shape；先自己算，再把 B1 的 `t` 改成 128 × 128 驗證。
 
-# %%
+# %% B1
 class ResBlock(nn.Module):
     def __init__(self, c):
         super().__init__()
@@ -199,7 +203,7 @@ print("G 參數", sum(p.numel() for p in G.parameters()), "| D 參數", sum(p.nu
 # 1. **生成器**：騙過兩個 D ＋ **循環一致**（B→A→B 要回到原圖）＋ **identity**（A 線影像交給 G，應該不變）
 # 2. **鑑別器**：真的標 1、假的標 0（假的要 `detach()`）
 
-# %%
+# %% B2
 to_pm = lambda x: x * 2 - 1           # 0–1 → −1～1（配合 tanh）
 to_01 = lambda x: (x + 1) / 2
 LAMBDA_CYC, LAMBDA_ID = 10.0, 5.0
@@ -239,7 +243,7 @@ if device == "cuda":
     print(f"VRAM 峰值 {torch.cuda.max_memory_allocated()/1e9:.2f} GB")
 torch.save(G.state_dict(), "cyclegan_G_b2a.pt")
 
-# %%
+# %% B3
 show = sorted({e for e in [1, EPOCHS_GAN // 4, EPOCHS_GAN // 2, EPOCHS_GAN] if e in snaps})
 fig, ax = plt.subplots(len(show) + 2, 6, figsize=(12, 2.1 * (len(show) + 2)))
 for i in range(6):
@@ -252,10 +256,10 @@ for r, e in enumerate(show, start=1): ax[r, 0].set_title(f"G(B) after epoch {e}"
 plt.tight_layout(); plt.savefig("cyclegan_epochs.png", dpi=120); plt.show()
 
 # %% [markdown]
-# ## 4. 轉換後再檢測：過殺下降了嗎？瑕疵還在嗎？
+# ## C. 轉換後再檢測：過殺下降了嗎？瑕疵還在嗎？
 # 先試**最簡單的方法**：顏色正規化（把 B 線每個顏色通道的平均和標準差，調成 A 線的）。CycleGAN 要比它好才值得用。
 
-# %%
+# %% C1
 mu_A, sd_A = X["A_train"].mean((0, 2, 3), keepdim=True), X["A_train"].std((0, 2, 3), keepdim=True)
 mu_B, sd_B = X["B_train"].mean((0, 2, 3), keepdim=True), X["B_train"].std((0, 2, 3), keepdim=True)
 def color_norm(x):
@@ -273,7 +277,7 @@ rows += [report("B 線 → 顏色正規化", color_norm(X["test_ok_B"]), color_n
 # **瑕疵存活檢查**：瑕疵區域（遮罩內）的誤差，是不是還明顯高於其他地方？
 # 比值 ＝ 遮罩內平均誤差 ÷ 遮罩外平均誤差。比值掉到接近 1 → 瑕疵被轉換「抹掉」了。
 
-# %%
+# %% C2
 def defect_ratio(x):
     e = err_map(x)
     return ((e * M_bad).sum((1, 2)) / M_bad.sum((1, 2)).clamp(min=1)) / ((e * ~M_bad).sum((1, 2)) / (~M_bad).sum((1, 2)))
@@ -282,7 +286,7 @@ for name, x in [("A 線原圖", X["bad"]), ("B 線直接", X["bad_B"]), ("B → 
     r = defect_ratio(x)
     print(f"{name:14s} 瑕疵區誤差 ÷ 其他區：中位數 {r.median():.2f}；比值 < 1.5 的不良品 {(r < 1.5).sum().item():3d} / {len(r)} 張")
 
-# %%
+# %% C3
 idx = defect_ratio(b2a(X["bad_B"])).argsort()[:4]          # 被轉換傷害最大的 4 張
 fig, ax = plt.subplots(4, 4, figsize=(9, 9))
 gb = b2a(X["bad_B"][idx])
@@ -294,8 +298,8 @@ for r, i in enumerate(idx):
 plt.tight_layout(); plt.savefig("defect_survival.png", dpi=120); plt.show()
 
 # %% [markdown]
-# ## 5. 交給 B 線品保的一頁
-# 把上面的對照表抄進投影片「Lab 7／7」。要回答三件事：
+# ## 交給 B 線品保的一頁
+# 把上面的對照表抄進投影片「Ship：交給 B 線品保的對照表」。要回答三件事：
 # 1. B 線直接用 A 線模型，過殺是多少？
 # 2. 顏色正規化和 CycleGAN，哪一個把過殺降得比較多？漏檢有沒有變差？
 # 3. 有沒有不良品的瑕疵在轉換後「不見了」？（看 `defect_survival.png`）

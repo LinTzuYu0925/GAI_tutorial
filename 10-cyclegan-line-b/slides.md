@@ -79,6 +79,68 @@ B 線是我們用程式做出來的（合成），課堂上才知道「正確答
 
 ---
 
+<div class="eyebrow">00 · Frame · Lab L3-2 · 跟著做</div>
+
+# 跟著投影片，一格一格做
+
+<div class="grid grid-cols-2 gap-6">
+<div>
+
+**開始前**
+1. Open in Colab：`lab10-cyclegan.ipynb`
+2. 執行階段類型 → **T4 GPU**
+3. 找格子左上角的 `# ▶ 代號`
+
+</div>
+<div>
+
+**今天要回答**
+1. A 線模型在 B 線過殺多少？
+2. 轉換後，過殺降了嗎？
+3. 有沒有瑕疵被抹掉？
+
+</div>
+</div>
+
+<div class="muted mt-1" style="font-size:16px">「寫」的格只有 A5、B2：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
+
+<CellRef id="S1" kind="run">環境：確認印出 <code>GPU: Tesla T4</code></CellRef>
+<CellRef id="A1" kind="run">下載 VisA（約 1.9 GB），只解壓 <code>pcb1</code>，切成 A 線、B 線、驗證、測試：跑下去就翻頁</CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/S1、A1）：<code>GPU: Tesla T4 | 可用 VRAM 14.5 / 15.6 GB</code>；A_train 400、B_train 400、A_val 100、test_ok 104、anomaly 100</div>
+
+<!--
+★ 開始（3 分）：先確認每位學員都看到 T4，再講兩個「寫」的格（A5、B2）。跟著做的規則：一頁一格，做完再翻頁。A1 要下載約 1.9 GB，跑下去就翻頁，下一頁講 Specify 時讓它在背景下載。
+備案：L05 已下載過 VisA 的，把 A1 的 DATA_DIR 改成雲端硬碟的資料夾。沒有 GPU → S1 的 EPOCHS_AE＝2、EPOCHS_GAN＝1。
+學員跟做：S1 約 2 分；A1 下載時間待 T4 實測（和下一頁重疊）。
+-->
+
+---
+
+<div class="eyebrow">00 · Frame · Lab L3-2 · Specify</div>
+
+# Specify：做到什麼才算數
+
+<div style="font-size:18px" class="mt-2">
+
+<strong>【目標】</strong>把 B 線影像轉成 A 線風格，讓 A 線模型在 B 線的過殺下降，且瑕疵不被抹掉<br>
+<strong>【限制】</strong>A 線和 B 線用不同的板子（不成對）；不良品不能拿來訓練；Colab T4<br>
+<span class="muted" style="font-size:16px">為什麼：真實情況就是沒有成對影像；拿不良品訓練，等於偷看考題</span><br>
+<strong>【驗收】</strong>① B 線直接檢測的過殺 ≥ A 線的 3 倍（確認問題存在）　② 轉換後過殺 ≤ 10%　③ 轉換後 AUROC ≥ A 線 − 0.03　④ 瑕疵比值 &lt; 1.5 的不良品，不多於「B 線直接」的張數
+
+</div>
+
+<CellRef id="A2" kind="run">A1 跑完再跑：讀成 64 × 64 的張量和瑕疵遮罩</CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/A2）：<code>讀取完成 17s | 一張圖 (3, 64, 64) | 瑕疵平均佔 0.9% 的像素</code></div>
+
+<!--
+★ Specify（3 分）：驗收第 ③④ 點是今天的重點：只看第 ② 點，會選到一個「把所有東西都修成良品」的 G。數字是課前定的門檻，不是預測結果。先記住需求單的 KPI 還有一句「漏檢不變差」：稽核頁會回來對照。
+學員跟做：A2 約 1 分（T4 讀取 17 秒）。
+-->
+
+---
+
 <div class="eyebrow">00 · Frame</div>
 
 # 同一種板子，換一台相機，像素就不一樣了
@@ -99,13 +161,72 @@ B 線是我們用程式做出來的（合成），課堂上才知道「正確答
 </div>
 </div>
 
-<div class="takeaway mt-3">模型沒有壞，是資料換了：A 線學到的「正常」，在 B 線不再成立。</div>
+<CellRef id="A3" kind="run">用 <code>to_line_b</code> 做出 B 線（偏暖、偏亮、對比、雜訊），畫出左邊這張對照圖</CellRef>
 
-<div class="src">影像：VisA PCB1（Zou et al., 2022，CC BY 4.0，S1），64 × 64；B 線效果是 lab10 的 <code>to_line_b</code>（固定公式，不是模型輸出）</div>
+<div class="takeaway mt-2">模型沒有壞，是資料換了：A 線學到的「正常」，在 B 線不再成立。</div>
+
+<div class="src">影像：VisA PCB1（Zou et al., 2022，CC BY 4.0，S1），64 × 64；左圖是 A3 的輸出（Colab T4，materials/outputs/A3）；B 線是固定公式，不是模型輸出</div>
 
 <!--
-★ Frame（4 分）：domain（領域、資料來源）。請學員先猜：B 線的過殺會是多少？Lab 2／7 會量出來。
+★ Frame（4 分）：domain（領域、資料來源）。請學員先猜：B 線的過殺會是多少？第 8 頁 A5 會量出來。
 B 線的四個差異：紅 ×1.12、藍 ×0.80（偏暖）；gamma 0.8（偏亮）；對比 ×1.2；雜訊（標準差 0.04）。為什麼不用模糊：模糊會讓 AE 重建「更容易」，反而不會誤報（講師本機試跑發現）。
+學員跟做：A3 約 1 分。
+-->
+
+---
+
+<div class="eyebrow">00 · Frame · 先量出問題</div>
+
+# 三把尺：過殺、漏檢、AUROC
+
+<table class="mt-2" style="font-size:18px">
+<thead><tr><th style="width:18%">尺</th><th>怎麼算</th><th style="width:32%">看什麼</th></tr></thead>
+<tbody>
+<tr><td>門檻 <code>THR</code></td><td>A 線<strong>驗證良品</strong>分數的第 95 百分位</td><td>A 線上每 100 片好板子約 5 片誤報</td></tr>
+<tr><td><strong>過殺</strong></td><td>好板子分數 &gt; THR 的比例</td><td>好的被判成壞的</td></tr>
+<tr><td><strong>漏檢</strong></td><td>不良品分數 ≤ THR 的比例</td><td>壞的沒被抓到</td></tr>
+<tr><td><strong>AUROC</strong></td><td>不看門檻：良品和不良品的分數分得多開</td><td>1＝完全分開、0.5＝亂猜</td></tr>
+</tbody>
+</table>
+
+<CellRef id="A4" kind="run">訓練 A 線的 AE（L05 的做法，20 epochs），定出門檻 <code>THR</code></CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/A4）：<code>AE 訓練完成：20 epochs，2s</code>；<code>門檻（A 線驗證良品第 95 百分位）＝ 0.01687</code></div>
+
+<div class="takeaway mt-2">過殺和漏檢跟著門檻走，AUROC 不看門檻：三把尺要一起看。</div>
+
+<!--
+★ 三把尺（3 分）：L05 學過，快速複習。AE 只用 A 線良品訓練（加上旋轉 180°）。門檻在 A 線驗證良品上定，不是測試集。
+學員跟做：A4 約 1 分（T4 訓練 2 秒）。
+-->
+
+---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">00 · Frame · 先量出問題</div>
+
+# 先量問題：A 線模型在 B 線過殺多少？
+
+```python
+over = (s_ok > THR).float().mean().item()     # 過殺：好板子被判壞
+miss = (s_bad <= THR).float().mean().item()   # 漏檢：壞板子沒被抓到
+auroc = roc_auc_score([0] * len(s_ok) + [1] * len(s_bad),   # 良品 0、不良品 1
+                      torch.cat([s_ok, s_bad]).numpy())
+```
+
+<CellRef id="A5" kind="todo" prompt>在 A5 格的 TODO 寫兩行：miss ＝ 不良品分數 s_bad ≤ THR 的比例；auroc 用 roc_auc_score，良品標 0、不良品標 1，分數用 torch.cat 接起來。只改 A5 的 TODO，用中文註解為什麼 miss 用 ≤。</CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/A5）：A 線 <code>過殺 1.9% | 漏檢 88.0% | AUROC 0.863</code>；B 線直接 <code>過殺 100.0% | 漏檢 0.0% | AUROC 0.848</code></div>
+
+<div class="takeaway mt-2">B 線每一片好板子都被打下來；AUROC 卻幾乎沒變：排序還在，是分數整體被墊高了。</div>
+
+<!--
+★ 量問題（5 分）：先讓學員對照自己剛才的猜測。B 線過殺 100%（驗收 ① 成立：問題確實存在）；B 線漏檢 0% 不是好，是全部打下來。AUROC 0.863 → 0.848：分數的排序還在，是整體被墊高，超過了 A 線的門檻。
+A 線漏檢 88% 很高：64 × 64 下瑕疵平均只佔 0.9% 的像素（A2），門檻又設在良品第 95 百分位。今天看的是 B 線相對 A 線的變化，不是把 AE 調到最好。
+miss 用 ≤：和過殺的 > 互補，剛好等於門檻的分數算「判成良品」。最常見錯誤：auroc 的標籤順序和分數順序不一致。
+學員跟做：A5 寫約 3 分。
 -->
 
 ---
@@ -196,7 +317,7 @@ B 線的四個差異：紅 ×1.12、藍 ×0.80（偏暖）；gamma 0.8（偏亮�
 <div class="src">Zhu et al., CycleGAN, ICCV 2017（S3）</div>
 
 <!--
-★ 主角圖（6 分）：請學員指出：哪兩個方塊是 L09 的 G？哪兩個是 D？只有箭頭的方向和輸入換了。
+★ 主角圖（5 分）：請學員指出：哪兩個方塊是 L09 的 G？哪兩個是 D？只有箭頭的方向和輸入換了。
 -->
 
 ---
@@ -263,7 +384,7 @@ loss_cyc = l1(Fb(G(b)), b) + l1(G(Fb(a)), a)     # 轉過去再轉回來，要�
 
 <div class="muted mt-1" style="font-size:16px">L1：每個像素差的絕對值，再平均（MSE 是差的平方再平均；L1 對少數大誤差比較不敏感）。程式裡 F 寫成 <code>Fb</code>，避免和 torch 的 F 撞名。</div>
 
-<div class="takeaway mt-2">循環一致逼 G 盡量保留內容，但不保證內容不變：第 15 頁要直接量瑕疵還在不在。</div>
+<div class="takeaway mt-2">循環一致逼 G 盡量保留內容，但不保證內容不變：第 22 頁要直接量瑕疵還在不在。</div>
 
 <!--
 ★ 循環一致（6 分）：L1 讀作「每個像素差的絕對值，再平均」。程式裡 F 叫 Fb（避免和 torch.nn.functional 的 F 撞名）。
@@ -372,8 +493,13 @@ D_A(x).shape   # [B, 1, 7, 7]
 
 <FillClear group="loss" />
 
+<CellRef id="B1" kind="run">填完再跑：建立 G、F、D_A、D_B，印出輸出 shape；再把 <code>t</code> 改成 128 × 128 驗證最後一列</CellRef>
+
+<div class="expect">實跑（Colab T4，materials/outputs/B1）：<code>G 輸出 (4, 3, 64, 64) | D 輸出 (4, 1, 7, 7)</code>；G 參數 1,374,723、D 參數 662,977</div>
+
 <!--
-★ 無 AI 檢核點（5 分）：個人作業，不收回。最後一列：照第 12 頁 64 → 32 → 16 → 8 → 7 的算法做一次；可以在筆記本把 t 改成 128 × 128 驗證。
+★ 無 AI 檢核點（5 分）：個人作業，不收回。最後一列：照第 16 頁 64 → 32 → 16 → 8 → 7 的算法做一次；填完再跑 B1，把 t 改成 128 × 128 驗證。
+學員跟做：B1 約 1 分。
 -->
 
 ---
@@ -396,7 +522,102 @@ hostOnly: true
 <div class="takeaway mt-4">三項損失缺一不可：少了哪一項，就會出現那一列的錯。</div>
 
 <!--
-★ 解答（2 分）：補充：循環一致不能保證「完全不改內容」——G 可以把資訊藏在人眼看不到的細微雜訊裡，F 再讀出來（Chu et al. 2017 的觀察，S9）。所以下一頁還要直接檢查瑕疵。
+★ 解答（2 分）：補充：循環一致不能保證「完全不改內容」——G 可以把資訊藏在人眼看不到的細微雜訊裡，F 再讀出來（Chu et al. 2017 的觀察，S9）。所以等一下還要直接檢查瑕疵。
+-->
+
+---
+codeCopy: false
+class: code-locked
+---
+
+<div class="eyebrow">02 · Open · 訓練迴圈</div>
+
+# 訓練一步：先更新兩個 G，再更新兩個 D
+
+```python
+fake_a, fake_b = G(b), Fb(a)
+pa, pb = D_A(fake_a), D_B(fake_b)
+loss_gan = mse(pa, torch.ones_like(pa)) + mse(pb, torch.ones_like(pb))  # 騙過兩個 D
+loss_cyc = l1(Fb(fake_a), b) + l1(G(fake_b), a)    # 轉過去再轉回來
+loss_id = l1(G(a), a) + l1(Fb(b), b)               # 已經是目標風格就別動
+loss_g = loss_gan + LAMBDA_CYC * loss_cyc + LAMBDA_ID * loss_id   # 10、5
+opt_g.zero_grad(); loss_g.backward(); opt_g.step()
+# D 那一步：真的標 1、假的 detach 後標 0（和 L09 一樣）
+```
+
+<CellRef id="B2" kind="todo" prompt>在 B2 格的 TODO 寫兩行：loss_cyc ＝ l1(Fb(fake_a), b) ＋ l1(G(fake_b), a)；loss_id ＝ l1(G(a), a) ＋ l1(Fb(b), b)。只改 B2 的 TODO，不要改模型大小、λ 和 EPOCHS_GAN；用中文註解每一項防止什麼錯。</CellRef>
+
+<div class="node node--warm mt-2" style="font-size:15px"><strong>常見錯誤</strong><small>循環一致寫成 <code>l1(G(b), b)</code>：那只轉了一次，而且 G(b) 本來就不該等於 b。要轉兩次：<code>l1(Fb(G(b)), b)</code></small></div>
+
+<!--
+★ 訓練迴圈（6 分）：對抗損失用 MSE（LSGAN：真的標 1、假的標 0，比 BCE 穩）。fake_a 就是 G(b)，所以 Fb(fake_a) 就是 F(G(b))。G 和 F 共用一個優化器 opt_g；D_A 和 D_B 共用 opt_d。
+最常見錯誤：循環一致寫成 l1(G(b), b)——那是 identity 的寫法，而且方向錯（b 是 B 線，G(b) 應該是 A 線風格，本來就不該等於 b）。
+T4 上 20 個 epoch 約 102 秒（materials/outputs/B2）：跑下去就翻下一頁。
+學員跟做：B2 寫約 4 分（含讀懂 agent 寫的程式），訓練約 2 分。
+-->
+
+---
+
+<div class="eyebrow">03 · Measure（量測驗收）· 看轉換</div>
+
+# 看轉換、對照預測
+
+<div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-1" style="font-size:18px">
+<div>
+
+B3 畫出網格後：
+
+1. 第幾個 epoch 開始，G(B) 的顏色像 A 線？
+2. 對照最下排「同一片板子的 A 線照片」：元件、文字有沒有被改？
+3. 回到「練習：哪一項損失擋住哪一種錯？」：你的答案在網格裡看得到嗎？
+
+</div>
+<div>
+
+<div class="node node--primary"><strong>和隔壁同學比</strong><small>同樣的程式，GPU 上的隨機性讓轉換結果略有不同：這就是 L09 說的 GAN 不穩定</small></div>
+
+</div>
+</div>
+
+<div class="expect">B2 實跑（Colab T4，materials/outputs/B2）：20 個 epoch 共 102 秒；最後一行 <code>epoch 20  對抗 0.717  循環 0.136  identity 0.134  D 0.366</code>；<code>VRAM 峰值 0.65 GB</code></div>
+
+<CellRef id="B3" kind="run">B2 跑完再跑：B 線輸入、epoch 1、5、10、20 的 G(B)、同一片板子的 A 線照片</CellRef>
+
+<div class="takeaway mt-2">轉得「像」要用眼睛看，轉得「對」要用數字量：下一頁量。</div>
+
+<!--
+★ 對照（5 分）：網格和第 11 頁講師的圖是同一種圖。對抗損失一直上下跳（0.4～1.7）、循環一致從 0.237 降到 0.136：和 L09 一樣，看圖不看對抗損失。第 2 題是給後面的伏筆：肉眼看起來一樣，不代表瑕疵還在。
+學員跟做：B3 約 1 分。
+-->
+
+---
+
+<div class="eyebrow">03 · Measure · 過殺</div>
+
+# 轉換後再檢測：過殺降了嗎？
+
+<div class="muted" style="font-size:16px">對照組：<strong>顏色正規化</strong>——把 B 線每個顏色通道的平均、標準差調成 A 線的，不用訓練（第 24 頁再談）</div>
+
+<table class="mt-2" style="font-size:18px">
+<thead><tr><th style="width:34%">輸入 A 線模型的影像</th><th>過殺</th><th>漏檢</th><th>AUROC</th></tr></thead>
+<tbody>
+<tr><td>A 線（原本的相機）</td><td>1.9%</td><td>88.0%</td><td>0.863</td></tr>
+<tr><td>B 線直接</td><td>100.0%</td><td>0.0%</td><td>0.848</td></tr>
+<tr><td>B 線 → 顏色正規化</td><td>8.7%</td><td>57.0%</td><td>0.856</td></tr>
+<tr><td>B 線 → CycleGAN G</td><td>0.0%</td><td>98.0%</td><td>0.874</td></tr>
+</tbody>
+</table>
+
+<CellRef id="C1" kind="run">顏色正規化和 CycleGAN 的 G 各轉一次 B 線，再用 A5 的 <code>report</code> 檢測</CellRef>
+
+<div class="takeaway mt-2">CycleGAN 過殺 0%，漏檢卻是 98%：轉出的圖分數整體偏低，幾乎什麼都不打下來。AUROC 最高，代表排序還在、門檻要重定。</div>
+
+<div class="src">講師 Colab T4 實跑（materials/outputs/A5、C1）；門檻都用 A4 在 A 線定的 THR；你的數字會略有不同</div>
+
+<!--
+★ 過殺（5 分）：問學員：「CycleGAN 和顏色正規化，哪一個比較好？」先別急著回答：過殺 0% 看起來最好，但漏檢 98% 等於 100 張不良品只抓到 2 張。AUROC 0.874 是四列最高，表示好壞的「排序」沒被破壞，問題出在門檻是 A 線定的：轉出的圖重建誤差整體下降。為什麼下降（例如 G 把雜訊抹平）是推論，lab 沒有直接量。
+驗收 ①–④ 這時其實全都過了，但需求單的 KPI 寫了「漏檢不變差」：稽核頁會回來談。
+學員跟做：C1 約 1 分。
 -->
 
 ---
@@ -408,7 +629,7 @@ hostOnly: true
 <div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-2">
 <div>
 
-<img class="photo" src="/lab10-defect-survival.png" alt="4 列：A 線不良品、B 線版本、G(B)、瑕疵遮罩" style="height:300px;object-fit:contain;margin:0 auto"><div class="shot-cap" style="text-align:center">A 線不良品 → B 線版本 → G(B) → 瑕疵遮罩（lab10，T4 實跑）</div>
+<img class="photo" src="/lab10-defect-survival.png" alt="4 列：A 線不良品、B 線版本、G(B)、瑕疵遮罩" style="height:300px;object-fit:contain;margin:0 auto"><div class="shot-cap" style="text-align:center">比值最低的 4 張：A 線 → B 線 → G(B) → 遮罩（C3，T4 實跑）</div>
 
 </div>
 <div style="font-size:18px">
@@ -416,7 +637,7 @@ hostOnly: true
 - G 學的是「把 B 變得像 A 線的**良品**」：它只看過良品
 - 刮痕、缺件在 G 眼中是「不像 A」的地方 → 可能被「修好」
 - 量法：用 A 線 AE 的重建誤差圖，算「瑕疵區的誤差 ÷ 其他區的誤差」。比值接近 1 → 瑕疵被抹掉了
-- lab 用 &lt; 1.5 當「瑕疵看不太出來」：本機試跑時，A 線原圖只有 4／100 張低於 1.5
+- lab 用 &lt; 1.5 當「瑕疵看不太出來」：A 線原圖只有 4／100 張低於 1.5
 
 </div>
 </div>
@@ -425,6 +646,35 @@ hostOnly: true
 
 <!--
 ★ 瑕疵存活（5 分）：這頁是今天最重要的「Measure」。和 L09 的假細節是同一件事的兩面：L09 是畫出不存在的東西，今天是擦掉存在的東西。
+左圖是 C3 的輸出（下一頁學員自己跑）：先問學員第四列 G(B) 裡那幾條刮痕還看得到嗎？
+-->
+
+---
+
+<div class="eyebrow">03 · Measure · 瑕疵存活</div>
+
+# 瑕疵存活：四種輸入比一比
+
+<table class="mt-2" style="font-size:18px">
+<thead><tr><th style="width:34%">輸入 A 線模型的不良品</th><th>瑕疵區誤差 ÷ 其他區（中位數）</th><th>比值 &lt; 1.5 的張數</th></tr></thead>
+<tbody>
+<tr><td>A 線原圖</td><td>5.40</td><td>4／100</td></tr>
+<tr><td>B 線直接</td><td>1.54</td><td>44／100</td></tr>
+<tr><td>B 線 → 顏色正規化</td><td>2.44</td><td>21／100</td></tr>
+<tr><td>B 線 → CycleGAN G</td><td>2.35</td><td>27／100</td></tr>
+</tbody>
+</table>
+
+<CellRef id="C2" kind="run">算每張不良品的瑕疵比值（遮罩內誤差 ÷ 遮罩外），印出這張表</CellRef>
+<CellRef id="C3" kind="run">畫出 CycleGAN 之後比值最低（被轉換傷害最大）的 4 張</CellRef>
+
+<div class="takeaway mt-2">CycleGAN 讓瑕疵比 B 線直接更明顯，但比顏色正規化多抹淡了 6 張。</div>
+
+<div class="src">講師 Colab T4 實跑（materials/outputs/C2、C3）；你的數字會略有不同</div>
+
+<!--
+★ 瑕疵存活表（4 分）：B 線直接的 44 張不是「被抹掉」，是雜訊和顏色讓整張誤差都變高，瑕疵區相對不突出。兩種轉換都把比值拉回 2 以上，但沒有回到 A 線原圖的 5.40。CycleGAN 27 張 vs 顏色正規化 21 張：在這次實跑裡，訓練了 102 秒的 G 沒有贏過一行公式。
+學員跟做：C2、C3 各約 1 分。
 -->
 
 ---
@@ -436,7 +686,7 @@ hostOnly: true
 <table class="mt-2" style="font-size:17px">
 <thead><tr><th style="width:24%">方法</th><th>做什麼</th><th style="width:30%">什麼時候夠用</th></tr></thead>
 <tbody>
-<tr><td>顏色正規化</td><td>把 B 線每個顏色通道的平均、標準差調成 A 線的（lab 第 4 部分）</td><td>差異主要是顏色、亮度</td></tr>
+<tr><td>顏色正規化</td><td>把 B 線每個顏色通道的平均、標準差調成 A 線的（C1）</td><td>差異主要是顏色、亮度</td></tr>
 <tr><td>用 B 線良品重新訓練 AE</td><td>收集幾百張 B 線良品（不用標註），重跑 L05</td><td>B 線已經開工一段時間</td></tr>
 <tr><td>CycleGAN</td><td>學出「B → A」的轉換</td><td>差異複雜（紋理、雜訊），又收不到 B 線良品</td></tr>
 </tbody>
@@ -445,209 +695,57 @@ hostOnly: true
 <div class="takeaway mt-3">先試最便宜的方法當基準：CycleGAN 要贏過它，才值得多花訓練和驗收的成本。</div>
 
 <!--
-○ 選修（3 分）：lab 的對照表會把顏色正規化和 CycleGAN 放在一起比。我們的 B 線有雜訊和對比變化，顏色正規化只能調平均和標準差——但結果如何，以實跑為準。
+○ 選修（3 分）：T4 實跑（C1、C2）：顏色正規化過殺 8.7%、漏檢 57%、瑕疵被抹淡 21 張；CycleGAN 用 A 線門檻時漏檢 98%、抹淡 27 張，只有 AUROC 略高（0.874 vs 0.856）。在我們的合成 B 線上，最便宜的方法並沒有輸。
 -->
 
 ---
 
-<div class="eyebrow">附錄 · 備用</div>
+<div class="eyebrow">05 · Ship（交付）· 稽核</div>
 
-# Domain adaptation：讓模型本身適應新資料（只認名字）
+# 稽核：Audit → Iterate
 
-<div style="font-size:19px" class="mt-4">
-
-- 今天的做法：**改資料**（把 B 轉成 A），模型不動
-- 另一派：**改模型**，讓特徵在 A、B 兩邊長得一樣
-- CyCADA：兩件事一起做（像素轉換 ＋ 特徵對齊）
-
-</div>
-
-<div class="takeaway mt-4">看到 domain adaptation、CyCADA，知道是在解決同一個「換相機」問題。</div>
-
-<div class="src">Hoffman et al., CyCADA, ICML 2018（S10，待確認）</div>
-
-<!--
-△ 備用（2 分）：學員問「可不可以不要轉影像」時再講。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-2</div>
-
-# Lab 1／7：我們要做出什麼？
-
-<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:19px">
-<div>
-
-**打開筆記本**：<code>lab10-cyclegan.ipynb</code>（在 <code>materials/</code>）→ Open in Colab<br>
-執行階段：**T4 GPU**
-
-1. A 線模型在 B 線的過殺是多少？
-2. CycleGAN 轉換後，過殺降了多少？
-3. 有沒有瑕疵被抹掉？比顏色正規化好嗎？
-
-</div>
-<div>
-
-<table class="compact" style="font-size:14px;line-height:1.25;margin:0 0 4px">
-<tr><th>輸入</th><th>過殺</th><th>漏檢</th><th>AUROC</th><th>瑕疵被抹掉*</th></tr>
-<tr><td>A 線原圖</td><td>1.9%</td><td>88.0%</td><td>0.863</td><td>4／100</td></tr>
-<tr><td>B 線直接檢測</td><td>100.0%</td><td>0.0%</td><td>0.848</td><td>44／100</td></tr>
-<tr><td>B → 顏色正規化</td><td>8.7%</td><td>57.0%</td><td>0.856</td><td>21／100</td></tr>
-<tr><td>B → CycleGAN</td><td>0.0%</td><td>98.0%</td><td>0.874</td><td>27／100</td></tr>
-</table>
-<img class="photo" src="/lab10-epochs-strip.png" alt="轉換網格：B 線輸入、epoch 1、5、10、20 的 G(B)、A 線照片" style="height:120px;width:100%;object-fit:contain">
-<div class="shot-cap">* 瑕疵區誤差 ÷ 其他區 &lt; 1.5 的不良品張數。門檻＝A 線驗證良品第 95 百分位；CycleGAN 20 epochs 102 秒、VRAM 峰值 0.65 GB（lab10 T4 實跑）</div>
-
-</div>
-</div>
-
-<div class="takeaway mt-3">交付給 B 線品保：一張「過殺、漏檢、瑕疵存活」對照表，不是一句「轉得很像」。</div>
-
-<!--
-★ Lab 開始（3 分）：VisA 約 1.9 GB，L05 已下載過的話把 DATA_DIR 改成雲端硬碟的資料夾。下載、訓練時間與 VRAM 待 T4 實測（teaching-plan 課前清單）。沒有 GPU → EPOCHS_AE＝2、EPOCHS_GAN＝1。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-2</div>
-
-# Lab 2／7：筆記本拆成哪幾塊？
-
-<div class="steps mt-2" style="font-size:18px">
-  <div><span class="num">1</span><strong>資料</strong>：A 線 400、B 線 400（不同的板子）、A 線驗證 100、測試良品 104、不良品 100（附遮罩）；<code>to_line_b</code> 做出 B 線</div>
-  <div><span class="num">2</span><strong>A 線檢測器</strong>：L05 的 AE；門檻＝A 線驗證良品的第 95 百分位；<code>report</code> 算過殺、漏檢、AUROC</div>
-  <div><span class="num">3</span><strong>CycleGAN</strong>：<code>generator()</code>（殘差區塊）、<code>patch_d()</code>；每個 epoch 存 G(B) 快照</div>
-  <div><span class="num">4</span><strong>驗收</strong>：顏色正規化 vs CycleGAN 的對照表；<code>defect_ratio</code> 瑕疵存活</div>
-</div>
-
-<div class="takeaway mt-4">兩個 TODO：<code>report</code> 裡的漏檢與 AUROC、生成器的循環一致與 identity 兩行。</div>
-
-<!--
-★ 拆塊（3 分）：第 2 部分是 L05 的濃縮版，不用重講；把時間留給第 3、4 部分。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-2</div>
-
-# Lab 3／7：Specify
-
-<div style="font-size:18px" class="mt-2">
-
-<strong>【目標】</strong>把 B 線影像轉成 A 線風格，讓 A 線模型在 B 線的過殺下降，且瑕疵不被抹掉<br>
-<strong>【輸入與輸出】</strong>B 線照片 <code>&#91;B,3,64,64&#93;</code>（0～1）→ G → A 線風格 <code>&#91;B,3,64,64&#93;</code>；D 輸出 <code>&#91;B,1,7,7&#93;</code><br>
-<strong>【限制】</strong>A 線和 B 線用不同的板子（不成對）；不良品不能拿來訓練；Colab T4<br>
-<span class="muted" style="font-size:16px">為什麼：真實情況就是沒有成對影像；拿不良品訓練，等於偷看考題</span><br>
-<strong>【驗收】</strong>① B 線直接檢測的過殺 ≥ A 線的 3 倍（確認問題存在）　② 轉換後過殺 ≤ 10%　③ 轉換後 AUROC ≥ A 線 − 0.03　④ 瑕疵比值 &lt; 1.5 的不良品，不多於「B 線直接」的張數
-
-</div>
-
-<!--
-★ Specify（3 分）：驗收第 ③④ 點是今天的重點：只看第 ② 點，會選到一個「把所有東西都修成良品」的 G。數字是課前定的門檻，不是預測結果；T4 實跑後可能要調。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-2</div>
-
-# Lab 4／7：Generate → Execute
-
-<PromptBox>
-這是 PyTorch 筆記本，請只填兩個 # TODO：<br>
-① report：miss ＝ 不良品分數 ≤ THR 的比例；auroc ＝ roc_auc_score（良品標 0、不良品標 1）<br>
-② CycleGAN 迴圈：loss_cyc ＝ l1(Fb(G(b)), b) ＋ l1(G(Fb(a)), a)；loss_id ＝ l1(G(a), a) ＋ l1(Fb(b), b)<br>
-不要改模型大小、λ 和 epochs。每一格說明每一行在做什麼。
-</PromptBox>
-
-<div class="steps mt-2" style="font-size:17px">
-  <div><span class="num">1</span>AE 和 CycleGAN 的訓練時間待 T4 實測；等待時看每個 epoch 印出的四個損失</div>
-  <div><span class="num">2</span>沒有 Agent 額度：照「循環一致」和「identity」兩頁的程式填；卡住開 <code>-solution.ipynb</code></div>
-  <div><span class="num">3</span>預期輸出：<code>G 輸出 (4, 3, 64, 64) | D 輸出 (4, 1, 7, 7)</code>，之後每個 epoch 一行四個損失</div>
-</div>
-
-<div class="node node--warm mt-2" style="font-size:16px"><strong>常見錯誤</strong><small>循環一致寫成 <code>l1(G(b), b)</code>：那只轉了一次，而且 G(b) 本來就不該等於 b。要轉兩次：<code>l1(Fb(G(b)), b)</code></small></div>
-
-<!--
-★ 執行（約 25 分，CycleGAN 訓練時先看第 2 部分的過殺）：最常見錯誤：循環一致寫成 l1(G(b), b)——那是 identity 的寫法，而且方向錯（b 是 B 線，G(b) 應該是 A 線風格，本來就不該等於 b）。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-2</div>
-
-# Lab 5／7：看轉換、對照預測
-
-<div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-2" style="font-size:18px">
-<div>
-
-跑完第 3 部分後：
-
-1. 第幾個 epoch 開始，G(B) 的顏色像 A 線？
-2. 對照最下排「同一片板子的 A 線照片」：元件、文字有沒有被改？
-3. 回到「練習：哪一項損失擋住哪一種錯？」：你的答案在網格裡看得到嗎？
-
-</div>
-<div>
-
-<div class="node node--primary"><strong>和隔壁同學比</strong><small>同樣的程式、不同的隨機性，轉換結果可能不一樣：這就是 L09 說的 GAN 不穩定</small></div>
-
-</div>
-</div>
-
-<div class="takeaway mt-4">轉得「像」要用眼睛看，轉得「對」要用數字量：下一頁量。</div>
-
-<!--
-★ 對照（6 分）：第 2 題是給下一頁的伏筆：肉眼看起來一樣，不代表瑕疵還在。
--->
-
----
-
-<div class="eyebrow">05 · Lab L3-2</div>
-
-# Lab 6／7：Audit → Iterate
-
-<table style="font-size:15px">
+<table style="font-size:14px">
 <thead><tr><th style="width:28%">稽核問題</th><th>具體動作</th><th style="width:32%">應該是</th></tr></thead>
 <tbody>
-<tr><td>A、B 線是不同的板子？</td><td>看 <code>split</code> 的切法</td><td>A_train、B_train 沒有重疊</td></tr>
-<tr><td>不良品有沒有進訓練？</td><td>找 <code>X&#91;"bad"&#93;</code> 用在哪裡</td><td>只在驗收時用</td></tr>
-<tr><td>門檻是在哪裡定的？</td><td>看 <code>THR</code></td><td>A 線驗證良品，不是測試集</td></tr>
-<tr><td>Agent 寫的 <code>miss</code>、AUROC 對嗎？</td><td>看 <code>report</code></td><td><code>miss</code> 用 ≤（和過殺的 &gt; 互補）；良品標 0、不良品標 1</td></tr>
-<tr><td>Agent 寫的 <code>loss_cyc</code> 對嗎？</td><td>看迴圈</td><td>轉兩次：<code>Fb(G(b))</code>、<code>G(Fb(a))</code></td></tr>
-<tr><td>CycleGAN 比顏色正規化好嗎？</td><td>對照表第 3、4 列</td><td>講師實跑後填入</td></tr>
-<tr><td>有瑕疵被抹掉嗎？</td><td>比值 &lt; 1.5 的張數</td><td>講師實跑後填入</td></tr>
+<tr><td>A、B 線是不同的板子？</td><td>A1：看 <code>split</code> 的切法</td><td>A_train、B_train 沒有重疊</td></tr>
+<tr><td>不良品有沒有進訓練？</td><td>找 <code>X&#91;"bad"&#93;</code> 用在哪幾格</td><td>只在 A5、C1–C3 驗收時用</td></tr>
+<tr><td>門檻是在哪裡定的？</td><td>A4：看 <code>THR</code></td><td>A 線驗證良品，不是測試集</td></tr>
+<tr><td>Agent 寫的 <code>miss</code>、AUROC 對嗎？</td><td>A5：看 <code>report</code></td><td><code>miss</code> 用 ≤（和過殺的 &gt; 互補）；良品標 0、不良品標 1</td></tr>
+<tr><td>Agent 寫的 <code>loss_cyc</code> 對嗎？</td><td>B2：看迴圈</td><td>轉兩次：<code>Fb(G(b))</code>、<code>G(Fb(a))</code></td></tr>
+<tr><td>有瑕疵被抹掉嗎？</td><td>C2：比值 &lt; 1.5 的張數</td><td>CycleGAN 27、顏色正規化 21（B 線直接 44）</td></tr>
+<tr><td>驗收 ①–④ 都過了，夠了嗎？</td><td>對照需求單的 KPI</td><td>不夠：KPI 要「漏檢不變差」，CycleGAN 漏檢 98%</td></tr>
 </tbody>
 </table>
 
 <div class="takeaway mt-3">一次只改一件事：例如把 λ_cyc 從 10 降到 1，看瑕疵存活會不會變差。</div>
 
 <!--
-★ 稽核（7 分）：λ_cyc 降低 → G 比較自由 → 通常更像 A 線，但內容（包括瑕疵）更容易被改。這是今天的取捨。
+★ 稽核（5 分）：最後一列是今天的重點：Specify 的驗收四點全過，但需求單的 KPI 寫了「漏檢不變差」，驗收條件漏掉了它。改法（Iterate）：把漏檢加進驗收；門檻改在轉換後的 B 線良品上重新定。
+λ_cyc 降低 → G 比較自由 → 通常更像 A 線，但內容（包括瑕疵）更容易被改。這是今天的取捨。
 -->
 
 ---
 
-<div class="eyebrow">05 · Lab L3-2 · Ship</div>
+<div class="eyebrow">05 · Ship（交付）</div>
 
-# Lab 7／7：交給 B 線品保的對照表
+# Ship：交給 B 線品保的對照表
 
 <table class="mt-2" style="font-size:18px">
 <thead><tr><th style="width:30%">做法</th><th>AUROC</th><th>瑕疵比值 &lt; 1.5</th><th>過殺</th><th>漏檢</th></tr></thead>
 <tbody>
-<tr><td>A 線（原本的相機）</td><td>實跑後填入</td><td>實跑後填入</td><td>實跑後填入</td><td>實跑後填入</td></tr>
-<tr><td>B 線直接用 A 線模型</td><td>實跑後填入</td><td>實跑後填入</td><td>實跑後填入</td><td>實跑後填入</td></tr>
-<tr><td>B 線 → 顏色正規化</td><td>實跑後填入</td><td>實跑後填入</td><td>實跑後填入</td><td>實跑後填入</td></tr>
-<tr><td>B 線 → CycleGAN</td><td>實跑後填入</td><td>實跑後填入</td><td>實跑後填入</td><td>實跑後填入</td></tr>
+<tr><td>A 線（原本的相機）</td><td>0.863</td><td>4／100</td><td>1.9%</td><td>88.0%</td></tr>
+<tr><td>B 線直接用 A 線模型</td><td>0.848</td><td>44／100</td><td>100.0%</td><td>0.0%</td></tr>
+<tr><td>B 線 → 顏色正規化</td><td>0.856</td><td>21／100</td><td>8.7%</td><td>57.0%</td></tr>
+<tr><td>B 線 → CycleGAN</td><td>0.874</td><td>27／100</td><td>0.0%</td><td>98.0%</td></tr>
 </tbody>
 </table>
 
-<div class="muted mt-2" style="font-size:16px">先看 AUROC 和瑕疵比值（不受門檻影響）。過殺、漏檢都用 A 線定的門檻：B 線直接檢測時幾乎每張都超過門檻，所以漏檢會是 0%——那不是好，是全部打下來。</div>
+<div class="muted mt-2" style="font-size:16px">講師 Colab T4 實跑（A5、C1、C2）；你的數字會略有不同。先看 AUROC 和瑕疵比值（不受門檻影響）。過殺、漏檢都用 A 線定的門檻：B 線直接檢測時幾乎每張都超過門檻，所以漏檢會是 0%——那不是好，是全部打下來。</div>
 
 <div class="takeaway mt-2">建議要附理由：「B 線先用 ＿＿：過殺從 ＿＿ 降到 ＿＿，漏檢 ＿＿；有 ＿＿ 張瑕疵被抹淡」。</div>
 
 <!--
-★ Ship（4 分）：門檻設計成 A 線過殺約 5%；測試只有 104 張良品，實際會在幾 % 上下（本機試跑 1.9%）。數字全部以 T4 實跑為準。
+★ Ship（4 分）：門檻設計成 A 線過殺約 5%；測試只有 104 張良品，T4 實跑是 1.9%。請學員用自己的數字填 takeaway 那句建議；講師版的答案：B 線先用顏色正規化（過殺 100% → 8.7%、漏檢 57%、21 張瑕疵被抹淡），CycleGAN 要先重定門檻、再比一次。
 -->
 
 ---
@@ -743,6 +841,28 @@ PatchGAN 的鑑別器輸出？
 <!--
 ★ 檢核 2／2（1 分）。答案：3 B、4 D。
 全部答案與理由：1 C、2 D（A 是常見錯誤；C 是 identity）、3 B、4 D（A 只是「像」，不代表瑕疵還在）。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 備用</div>
+
+# Domain adaptation：讓模型本身適應新資料（只認名字）
+
+<div style="font-size:19px" class="mt-4">
+
+- 今天的做法：**改資料**（把 B 轉成 A），模型不動
+- 另一派：**改模型**，讓特徵在 A、B 兩邊長得一樣
+- CyCADA：兩件事一起做（像素轉換 ＋ 特徵對齊）
+
+</div>
+
+<div class="takeaway mt-4">看到 domain adaptation、CyCADA，知道是在解決同一個「換相機」問題。</div>
+
+<div class="src">Hoffman et al., CyCADA, ICML 2018（S10，待確認）</div>
+
+<!--
+△ 備用（2 分）：學員問「可不可以不要轉影像」時再講。
 -->
 
 ---

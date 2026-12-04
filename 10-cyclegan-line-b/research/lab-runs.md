@@ -21,4 +21,16 @@
 
 ## Colab T4 實跑
 
-- [ ] 尚未執行。要記錄：下載時間、AE 與 CycleGAN 訓練時間、VRAM 峰值、對照表、瑕疵比值、`cyclegan_epochs.png`、`defect_survival.png`。
+- 講師 Colab T4 實跑，存在 commit `43f4cb2`（2026-11-27）的 `lab10-cyclegan-solution.ipynb`；Tesla T4、torch 2.14.1+cu130、python 3.13.16；SEED＝0、EPOCHS_AE＝20、EPOCHS_GAN＝20。
+- 2026-12-04 改成跟著做版（格號 S1、A1–A5、B1–B3、C1–C3），輸出用 `nb_outputs.py inject` 對到新格號（程式沒變），依格號存在 `materials/outputs/`（見那裡的 README）。
+- 讀取 17 秒；AE 20 epochs 2 秒、門檻 0.01687；CycleGAN 20 epochs 102 秒、VRAM 峰值 0.65 GB；G 參數 1,374,723、D 參數 662,977。
+
+| 做法 | 過殺 | 漏檢 | AUROC | 瑕疵比值中位數 | 比值 &lt; 1.5 |
+|---|---|---|---|---|---|
+| A 線 | 1.9% | 88.0% | 0.863 | 5.40 | 4／100 |
+| B 線直接 | 100.0% | 0.0% | 0.848 | 1.54 | 44／100 |
+| B → 顏色正規化 | 8.7% | 57.0% | 0.856 | 2.44 | 21／100 |
+| B → CycleGAN | 0.0% | 98.0% | 0.874 | 2.35 | 27／100 |
+
+- 沒有記錄：VisA 下載時間（A1 不計時）。
+- [ ] 用跟著做版筆記本在 T4 從頭重跑一次，補下載時間。

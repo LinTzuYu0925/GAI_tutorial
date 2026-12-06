@@ -23,7 +23,7 @@ A notebook solution may hold real Colab T4 outputs. Rebuilding it before they we
 | Cell id | `# %% A3` in the source; student sees `# ▶ A3` on the first line | `scripts/py2nb.py`, `materials/src/<lab>.py` |
 | Kinds | `run` 跑（執行）, `todo` 寫（students write it）, `read` 看（read along） | `components/CellRef.vue` |
 | Cell bar | `<CellRef id="A3" kind="todo">…</CellRef>`; the badge already says the verb, so the text must not repeat 跑／寫／看 | slides |
-| Prompt bar | `<CellRef … kind="todo" prompt>…</CellRef>`: the text is an instruction for an AI agent and gets a copy button. Use it for every 寫 cell. | slides |
+| Prompt bar | `<CellRef … kind="todo" prompt>…</CellRef>`: the text is an instruction for an AI agent and gets a copy button. Use it for every 寫 cell; write the text by the `student-agent-prompt` skill. | slides |
 | Code-locked page | frontmatter `codeCopy: false` and `class: code-locked`: no copy button, no text selection on code blocks | slide frontmatter, `style.css` |
 | Expected-output box | `<div class="expect">…</div>` quoting a file in `materials/outputs/` | slides |
 | Answer page | `hostOnly: true` (frontmatter); students never see it | slides |
@@ -50,6 +50,9 @@ The student never copies solution code from a slide. A 寫 cell is done by handi
 - Overlapping `--range` exports overwrite each other; export the whole deck once.
 - Markdown inside an HTML `<div>` needs blank lines around it, or it renders as raw text.
 - Removing a slide shifts every later page number, including those in `outline.md` and `teaching-plan.md`.
+- (deck 13) `py2nb.py` ignores full-line comments when matching outputs, but **an inline comment change counts as a code change and drops that cell's output**. Edit the `# >>> TODO:` line or a full-line comment instead, and check the kept/dropped list after every rebuild. Dropped text outputs can be restored from `materials/outputs/*.txt`.
+- (deck 13) Don't describe what a message or library does without the recorded output: a slide said the error 「會把整張清單印出來」, but the cell printed only the first line. Read `materials/outputs/` before writing the claim.
+- (deck 13) Keep `slides.md` and `outline.md` in LF. Mixed CRLF/LF made `check-order` miscount slides; when a script writes them, use `newline='\n'`.
 - Extra run time (model download, training) pushes a session over budget. Mark unmeasured times 「待實跑」 instead of guessing.
 
 ## 4. Definition of done

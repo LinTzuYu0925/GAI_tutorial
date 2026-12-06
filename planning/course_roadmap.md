@@ -1,6 +1,6 @@
 # 生成式AI原理 (48hr): Course Roadmap
 
-> **Status:** draft for instructor approval (2026-11-22). This is step 1 of phase 2 (slide plan) in the [CLAUDE.md](../CLAUDE.md) workflow.
+> **Status:** draft for instructor approval (2026-11-22). This is step 1 of phase 2 (slide plan) in the [CLAUDE.md](../CLAUDE.md) workflow. **2026-12-05:** teaching method §2.7 (three skills + help-fading plan) **approved**; mechanism chain in §2.8; §7 blocks D1-2, D1-3, D2-1, D2-2, D4-2, D4-3, D4-4, D5-3, D5-4, D6-3, D6-4 rewritten to it; candidate tasks after D6-4. The rest of the roadmap is still a draft.
 >
 > **Inputs:**
 > - [curriculum-analysis.md](curriculum-analysis.md): scope K1–K10, syllabus #1–#14, what earlier courses taught.
@@ -65,9 +65,9 @@ Every session runs the same loop. It parallels Vibe Coding's Specify → Generat
 | Step | Question | Merrill phase | Vibe Coding analogue |
 |---|---|---|---|
 | **Frame** (定義問題) | What is the ticket's KPI, data, constraints and law? Why don't the tools we know suffice? | Activation | Specify |
-| **Try** (先用現成的) | What does a pretrained model or pipeline already give us? | Demonstration | Generate + Execute |
-| **Open** (打開黑盒子) | How does it work? Picture, analogy, then a tiny from-scratch build | Demonstration | — |
-| **Adapt** (調成我們的) | Condition, fine-tune or set a threshold on our data | Application | Iterate |
+| **Try** (找工具，先用現成的) | Which existing tool fits, and what does it already give us? Find, screen, read the README, smoke-test (§2.7, Skill 1) | Demonstration | Generate + Execute |
+| **Open** (打開黑盒子) | How does it work? Picture and analogy, light code; only the module that is new since earlier sessions (§2.7) | Demonstration | — |
+| **Adapt** (調成我們的) | Tune knobs, condition, set a threshold; fine-tune or model surgery only in the sessions listed in §2.7 | Application | Iterate |
 | **Measure** (量化驗收) | Business KPI + technical metric + risk | Application | Audit |
 | **Ship** (交付展示) | Gradio demo or a cost/licence note for the department head | Integration | — |
 
@@ -78,6 +78,8 @@ A **Gradio app ships once per day** (§7). Other sessions ship a short cost or l
 Most sessions pair a **Try** part (pretrained pipeline: what an engineer uses) with an **Open** part (a tiny from-scratch model: how it works). The survey found the same pairing in the HF Diffusion course, MIT 6.S184, KAIST CS492 and fast.ai Part 2.
 
 The lab budget is 20–60 minutes. To fit it, the Try part is usually an instructor demo or a short practice page, and the Open part is the Colab lab. When both are hands-on, they are two parts of one notebook.
+
+> **Revised 2026-12-05 (awaiting approval), see §2.7.** The weight flips: the **Try** part (finding and using the tool, then measuring it) becomes the main hands-on lab. The Open part shrinks to light code, and a from-scratch build happens once, in L4-1. The session blocks in §7 have not been updated to this yet.
 
 ### 2.5 AI-assisted coding policy
 
@@ -98,7 +100,221 @@ Every lab still has **predict → run → audit** checkpoints and at least one *
   - **D3–D4 and the memo:** the **generative trilemma** of quality, diversity and speed.
 - Two running datasets, as `visual-storytelling` recommends, so samples can be compared side by side:
   - **Fashion-MNIST**, used as the store's lifestyle-catalog thumbnails, runs through VAE (D2-3) → VQ-VAE (D2-4) → DCGAN (D3-1) → DDPM (D3-3) → conditional DDPM (D4-1). These grids become the memo's evidence.
-  - **One VisA PCB category** runs through AE (D2-1) → U-Net (D2-2) → CycleGAN (D3-2) → diffusion anomaly detection (D3-4).
+  - **One VisA PCB category** runs through PatchCore + AE (D2-1) → fine-tuned smp U-Net (D2-2) → CycleGAN (D3-2) → diffusion anomaly detection (D3-4).
+
+### 2.7 Teaching method: three engineering skills (approved 2026-12-05)
+
+**Why.** In class, students found the decks boring: most of each session went to how a model works and how to build and train it. After those sessions they still could not say how to solve a *similar new* task with GAI.
+
+The scope in §7 stays: the concepts and models are the right ones. **What changes is how we teach them.**
+
+#### 2.7.1 Priorities, most to least important
+
+1. **Use existing, industrial, stable tools well.** Find the tool, read its README, tune its knobs, measure it on our data.
+2. **Adapt it to our scenario:** fine-tuning, or changing the model's structure to fit a different input, output or domain.
+   - This is **not** done in every session.
+   - Students practise the full procedure a few times (§2.7.3), and make the *decision* about it in every session (§2.7.4).
+   - The goal is the capability and the confidence to do it on any task.
+3. **Explain the mechanism at a high level.**
+   - A picture and an everyday metaphor, with only light code (§2.2 still holds).
+   - Later sessions **build on mechanisms already taught** and add only the new module. For example, once the AE has been taught, DDPM does not re-explain it.
+4. **Build and train one model from scratch**, as a demonstration of how it is done. This is the class-conditional DDPM + CFG in L4-1, which 學習評量 requires anyway.
+
+#### 2.7.2 The three skills (one recipe card each, reused in every deck)
+
+**Skill 1 · Find the tool (找工具)**
+
+1. **Name the task in standard terms.** For example, 「標出瑕疵範圍」 becomes *image segmentation* or *anomaly localization*. The Hugging Face task list is the shared vocabulary.
+2. **Search:**
+   - The Hugging Face Hub, filtered by task, library, license and language, sorted by downloads or trending.
+   - GitHub, checking stars, last commit, open issues and license.
+   - Leaderboards, e.g. LMArena for LLMs, MTEB for embeddings, the Open ASR Leaderboard, the anomalib benchmarks. Verify the names when writing slides.
+   - An LLM, used only to suggest candidates, which are then verified.
+3. **Screen a shortlist of 2–3 candidates** with a fixed checklist:
+   - Do the input and output match the task?
+   - Is the license OK for commercial use?
+   - Does it fit a T4? (Parameters × bytes per parameter, D1-4.)
+   - Does it handle 繁中, if needed?
+   - Is it maintained?
+   - Is there a quickstart?
+4. **Read the README or model card:** the quickstart, the expected input format, the main knobs, the known limits.
+5. **Smoke-test** each candidate on 5 of our own samples, then pick by the KPI.
+
+**Skill 2 · Fine-tune (微調)**
+
+*First decide whether to fine-tune.* Climb the lever ladder and stop at the first rung that meets the KPI:
+
+prompt / knobs → conditioning or a reference input → more or better data → **fine-tune** → build from scratch.
+
+Fine-tuning is worth it when the output is *consistently* wrong in style, format or domain, **and** labelled data exists.
+
+*The procedure, the same for a classifier, a segmenter, SD or an LLM:*
+
+1. **Data:** input → target pairs in the format the model expects. Split them into train, validation and a real held-out test set.
+2. **What to train:** the head only, the last layers, LoRA adapters, or the whole model. Choose by the amount of data and the VRAM available.
+3. **Loss:** usually the model's original training loss.
+4. **Settings:**
+   - A small learning rate: about 1e-4 for LoRA, about 1e-5 for full fine-tuning (to verify per tool).
+   - Few epochs.
+   - A batch size that fits; fp16 or 4-bit and gradient accumulation if it does not.
+5. **Measure** the baseline against the fine-tuned model on the held-out set. Watch for overfitting and for loss of earlier abilities.
+6. **Save the adapter or checkpoint, reload it in a clean session, and ship.**
+
+*Three ways to run it*, introduced in this order:
+1. A plain PyTorch loop, to see what happens inside.
+2. A library trainer (`Trainer`, `trl`, smp + a short loop).
+3. **An official training script driven from its README**, e.g. the diffusers LoRA script. This is the most common way in industry.
+
+**Skill 3 · Model surgery (改模型結構)**
+
+Model surgery changes the smallest part of an existing model so it accepts our input or produces our output, while keeping the pretrained knowledge. A mismatch triggers it, not low quality, so it often comes before Skill 2.
+
+1. **Find the mismatch.**
+   - Compare our data and targets with what the model expects: the README, the config, `print(model)`.
+   - Push a dummy tensor through, e.g. `torch.randn(1, C, H, W)`. The shape error points at the mismatch.
+2. **Find the boundary module:** the layer that touches the input (first conv, patch embedding) or the output (`fc`, `classifier`, `segmentation_head`). Use `print(model)`, `named_modules()` or `torchinfo.summary`.
+3. **Choose the least invasive change, in this order:**
+   1. A **config argument**, e.g. `num_labels` or `classes`, and the input-channel settings (`in_channels` in smp, `in_chans` in timm). Whether these settings adapt the pretrained first-conv weights is to be verified in their docs.
+   2. **Wrap the model** without editing the repo, e.g. `nn.Sequential(adapter, model)`.
+   3. **Replace one module**, e.g. `model.fc = nn.Linear(...)`.
+   4. **Fork and edit the repo's source**, as a last resort.
+4. **Protect the pretrained knowledge.**
+   - Initialise new layers sensibly.
+   - Train the new parts with the backbone frozen first, then unfreeze.
+   - Match the input scale the backbone expects. For example, add a BatchNorm after an adapter for non-RGB data.
+5. **Check the change before training:**
+   - a shape test;
+   - the trainable-parameter count;
+   - overfit one batch;
+   - compare with a fixed baseline, e.g. PCA to 3 channels.
+6. **Then fine-tune** with Skill 2.
+
+Surgery patterns students should recognise:
+
+| Mismatch | Minimal change |
+|---|---|
+| Number of classes or outputs | Config argument or a new head |
+| Input channels (HSI, NIR, depth, grayscale) | A 1×1 conv adapter, or `in_channels` |
+| Input size | Resize or tile; for ViTs, interpolate the position embeddings |
+| Extra conditioning input | An added branch (ControlNet) |
+| New task on the same backbone | A new head + loss, e.g. an LLM → `AutoModelForSequenceClassification` |
+| New data domain | Turn the data into tokens, patches or a spectrogram, e.g. time series → a Transformer |
+
+**Real story for Skill 3: the instructor's HSI project.**
+- An image segmentation model is applied to hyperspectral images.
+- The only change is a learned 1×1 conv adapter (+ BatchNorm) that compresses the C spectral bands into the 3 channels the ImageNet-pretrained encoder expects. The rest of the model is unchanged.
+- The comparison to show is `smp.Unet(..., in_channels=C)`. It keeps more spectral detail in the first layer, but it alters the pretrained first conv.
+- Traps to put on the slide:
+  - reflectance is not on ImageNet's scale;
+  - smp's U-Net needs H and W divisible by 32.
+
+#### 2.7.3 Help-fading plan (I do → We do → You do)
+
+Each skill is taught in depth once, then repeated with less scaffolding until students do it alone. The sessions are the current §7 sessions; the **Change needed** column lists what changed in §7 (rewritten 2026-12-05) and what the built decks still need.
+
+**Skill 1 · Find the tool**
+
+| Stage | Session | What happens | Change needed |
+|---|---|---|---|
+| I do | D1-2 | The instructor runs the whole search live for the marketing ticket, thinking aloud | Add a live search block |
+| We do | D2-1 | Students get the search terms and the checklist, then screen 3 given candidates for unseen-defect detection (e.g. anomalib PatchCore, EfficientAD, our AE) | Try = a found, pretrained tool; the hand-built AE moves to Open |
+| You do, guided | D3–D4 | Students get only the ticket and search for 10 minutes, then compare their pick with the instructor's | A short search block per session |
+| You do | D5–D6 | Students find the tool alone; the capstone starts with this search | — |
+
+**Skill 2 · Fine-tune**
+
+| Stage | Session | Task | How it is run | Scaffolding | Change needed |
+|---|---|---|---|---|---|
+| I do | D1-3 | Image classifier | Plain PyTorch loop | Every step walked through, with the recipe card next to the code | The CIFAR CNN trained from scratch becomes fine-tuning a pretrained model (replace the head, freeze the backbone). Deck 03 was rebuilt 2026-12-01. |
+| We do | D2-2 | Defect segmenter | smp U-Net with a pretrained encoder | Students fill in steps 1, 2 and 5 | The from-scratch U-Net moves to Open |
+| You do, guided | D4-3 | Brand LoRA on SD | Official diffusers script + README | Students set the data and settings from the README | Check the L4-3 setup |
+| You do, guided | D5-4 | LLM QLoRA | `trl` | Students fill in the recipe card before running | — |
+| You do | D6-3 / D6-4 | The capstone's task | Student's choice | Only the recipe card | — |
+
+**Skill 3 · Model surgery**
+
+| Stage | Session | Surgery | Change needed |
+|---|---|---|---|
+| I do | D1-3 | Replacing the head, named explicitly as surgery | Comes with the Skill 2 change |
+| I do | D2-2 | The HSI story: input-side surgery on a real project | New slides |
+| We do | D2-2 lab | Add D2-1's anomaly map as a 4th input channel to the segmenter; compare the wrapper with `in_channels`. Reuses the VisA data, so no new dataset is needed. | New lab part |
+| Recognise | D4-2 | ControlNet seen as "a branch added to a model"; inpainting's 9-channel input seen as input surgery | Name it on the existing slides |
+| You do, guided | D5-3 | The triage assistant as a classification head on an LLM: the surgery card is ★, running it is ○ | Added to D5-3 |
+| You do | D6-3 / D6-4 | The capstone needs at least one surgery decision | — |
+
+#### 2.7.4 The solution card and transfer drills
+
+Every session fills in the same **solution card**. By the end of the course each student has about 20 cards: their own playbook.
+
+| # | Question |
+|---|---|
+| 1 | What goes in, and what comes out? (the task type) |
+| 2 | What data do we have? (none / good samples only / a few labels / many labels) |
+| 3 | Which model family fits? |
+| 4 | Which off-the-shelf tool, and does it fit the budget? (Skill 1) |
+| 5 | How do we measure it on *our* data? |
+| 6 | If it falls short: which lever? Is fine-tuning needed (Skill 2)? Is surgery needed (Skill 3)? |
+
+How the drills are used:
+- **Every session ends with a 5-minute transfer drill:** an unseen ticket from another department or industry, answered on a solution card. Drills are individual, per §2.5.
+- **Every day ends with a mixed triage drill:** 6 short tickets; for each, students name the task type, the tool and the lever.
+- **The capstone starts from a ticket the student has not seen in class**, so all three skills are exercised without help.
+
+#### 2.7.5 Open models and instructor checkpoints (decided 2026-12-05)
+
+An **instructor checkpoint** is a model the instructor trains beforehand; students load its weights and experiment with light code.
+
+**Try** uses open, published tools (Skill 1). In **Open**, use an open model unless one of these reasons applies; then use an instructor checkpoint:
+1. **No published model covers our data or domain**, e.g. the AE on good VisA PCB images, or the Line-B camera shift.
+2. **We need something nobody publishes**, e.g. snapshots from several training stages, or both the generator and the discriminator.
+3. **We need a fair comparison on the same data.** The Fashion-MNIST VAE, VQ-VAE, DCGAN and DDPM grids (§2.6) are the evidence for the 學習評量 memo.
+
+Every checkpoint lab has:
+- a **predict-then-run** cell;
+- at least one **TODO** (one to three, a line or a few lines each);
+- one **question answered from the output**;
+- the full training code as an optional (○) part, so a curious student can reproduce the weights.
+
+Checkpoint files must stay small enough to commit to this repo (or be hosted elsewhere, §14). Numbers shown about them come from a recorded T4 run.
+
+### 2.8 Mechanism chain: what each deck may reuse (2026-12-05)
+
+Each mechanism is **taught once**, in the session in the "Introduced" column. That session gives the picture, the metaphor and the light code.
+
+A later session that needs a mechanism:
+- shows **one recall slide** that cites the introducing deck (the "Recall" line in §7);
+- then teaches **only the twist** listed in the last column;
+- never re-explains the mechanism.
+
+If a mechanism is needed before its introducing session, the deck names it as a black box (「之後會打開」) rather than teaching it early.
+
+The rows follow the current §7 order.
+
+| # | Mechanism | Picture / metaphor | Introduced | Reused in → the twist added there |
+|---|---|---|---|---|
+| M1 | Generative vs discriminative; p_data vs p_θ | A classifier answers 「瑕疵或不是」; a generator draws a new board | D1-1 | Every Open block, as the framing; not re-taught |
+| M2 | Sampling: temperature and seed | The same prompt, a different draw from a distribution | D1-2 | D3-3 → sampling = many denoising steps · D5-2 → top-k/top-p · D6-1 → audio tokens sampled like words |
+| M3 | Tensor, computation graph, the five-line training loop, `nn.Module` | `forward` records the path; `backward` walks it back | D1-3a, D1-3 | Every lab. Labs cite the 03a line labels and do not re-teach the loop. |
+| M4 | Pretrained model as a reusable part: features, model repo, VRAM | A trained eye that already knows edges and textures; parameters × bytes | D1-3, D1-4 | D2-1 → features + nearest neighbour (PatchCore) · D2-2 → pretrained encoder inside a U-Net · D4-3, D5-4 → freeze it and add adapters |
+| M5 | AE: bottleneck, latent space, reconstruction error | An artist who only practised drawing good boards | D2-1 | D2-2 → add skips · D2-3 → make the latent smooth · D3-4 → diffusion as a better "redraw it as normal" |
+| M6 | U-Net: skip connections | AE + notes passed straight across, so details aren't lost | D2-2 | D3-3 → the same U-Net predicts noise, with a timestep input · D4-2 → it is SD's denoiser, with text added by cross-attention |
+| M7 | VAE: smooth latent, KL, reparameterisation | Each image becomes a small cloud on a map without holes | D2-3 | D2-4 → make the latent discrete · D4-2 → SD runs diffusion inside this latent (why 512px fits a T4) |
+| M8 | VQ: codebook, discrete tokens | A paint-by-numbers palette | D2-4 | D5-1 → text tokens (BPE) · D6-1 → EnCodec turns audio into tokens |
+| M9 | GAN: generator vs discriminator, adversarial loss | A forger vs an inspector (the inspector is a classifier, as in D1-3) | D3-1 | D3-2 → two GANs · D4-4 → ADD/Turbo: the adversarial loss inside fast diffusion |
+| M10 | CycleGAN: cycle consistency | Translate to another language and back; you should get the same sentence | D3-2 | D4-4 → one of the three approaches in the bake-off |
+| M11 | Diffusion: add noise step by step, learn to remove it | Restore a photo buried in static, a little at a time | D3-3 | D3-4 → partial noising for anomaly maps · D4-1 → add a condition · D4-2 → do it in latent space · D4-4 → do it in few steps |
+| M12 | Conditioning and CFG | Steer the restorer: "with the brief" vs "without", then push the difference | D4-1 | D4-2 → text as the condition; inpainting's mask as a condition by concatenation · D4-3 → a new token for our product · D6-1 → text and melody conditioning for music |
+| M13 | Contrastive embeddings (CLIP); cross-attention (picture) | Text and photos placed on the same map | D4-2 | D6-2 → search and zero-shot tags with the same map |
+| M14 | LoRA | Two thin matrices added beside a frozen weight; a sticky note on a textbook | D4-3 | D4-4 → LCM-LoRA (speed packaged as a LoRA) · D5-4 → QLoRA = LoRA on a 4-bit model |
+| M15 | Distillation to few steps; flow matching | A teacher's long route compressed into a shortcut; straight paths | D4-4 | D6-2 ○ → video generation overview |
+| M16 | Tokens and attention | A soft lookup: each word looks back at the words that matter | D5-1 | D5-2 → stacked into a Transformer block · D6-1 → over audio tokens · D6-2 → over image patches (VLM) |
+| M17 | Transformer block and GPT (next-token prediction) | Autocomplete, very well trained | D5-2 | D5-4 → change its behaviour with SFT · D6-1 → MusicGen is a GPT over audio tokens · D6-2 → a VLM = vision encoder + this LLM |
+| M18 | Quantisation | Store numbers with fewer digits | D5-3 | D5-4 → train adapters on top of a 4-bit model |
+| M19 | The LLM training pipeline: pretrain → SFT → RLHF/DPO | Read the library → learn the house style → learn what people prefer | D5-4 | D6-3 → why behaviour must be tested before launch |
+
+**Recurring visuals that carry the chain** (§2.6):
+- the encoder-decoder diagram that changes one part per session on D2 (M5 → M6 → M7 → M8);
+- the generative trilemma on D3–D4 (M9 → M11 → M15).
 
 ---
 
@@ -208,7 +424,7 @@ By the end of the module, a student can:
 | Day | Business question | Departments | Syllabus | Daily ship (Gradio) |
 |---|---|---|---|---|
 | D1 | 「GenAI 能為我們做什麼？跑得動嗎？」 Where is the value, and can we run it? | CEO, Marketing, IT | #1, #2 (just-in-time), PyTorch bridge | App over the ported classifier |
-| D2 | 「找出從沒看過的瑕疵」 Find defects we have never seen; compress before generating | QA (Line A), Marketing-tech, IT/Support | #3, #4, #5, #6, #8 baseline | AE inspector |
+| D2 | 「找出從沒看過的瑕疵」 Find defects we have never seen; compress before generating | QA (Line A), Marketing-tech, IT/Support | #3, #4, #5, #6, #8 baseline | PatchCore inspector |
 | D3 | 「GAN 還是擴散？」 Images at scale, then back to the factory | E-commerce, QA (Line B), Marketing | #10, #11, #7, #8 | Upscaler or Line-B translator |
 | D4 | 「行銷影像工作室」 Controllable image generation | Data team, Marketing, Brand, CTO | #9, 學習評量, K7–K9 | Product image studio |
 | D5 | 「客服中心」 Text generation and the LLM engineer's choices | Support, IT/Legal | #12, #13, K6, K7 | Ticket-triage assistant |
@@ -221,6 +437,17 @@ Each session block below lists:
 - **Recall:** earlier deck and page citations.
 - **Lab:** with ID, matching the inventory in §10.
 - **Risk:** items for the Measure & Risk close.
+
+**Teaching method (§2.7, approved 2026-12-05).** These rules apply to every block below, even where a block does not repeat them:
+- **Try starts with Find** (Skill 1), at the stage given in §2.7.3:
+  - D1-2: the instructor searches live (I do);
+  - D2: students screen given candidates (We do);
+  - D3–D4: a 10-minute guided search, then compare with the instructor's pick. Exception: D4-1, the build session.
+  - D5–D6: students search alone.
+- **Open teaches only the new module** and cites the mechanism chain in §2.8 for everything earlier.
+- **Fine-tuning (Skill 2) and model surgery (Skill 3) run hands-on only in the sessions in §2.7.3.** Every other session decides about them on the solution card.
+- **Every session ends with a 5-minute transfer drill** on a solution card (§2.7.4). **Every day ends with a mixed triage drill.**
+- Blocks marked **(rewritten 2026-12-05)** were changed for §2.7. The others are unchanged apart from the rules above.
 
 ---
 
@@ -248,16 +475,24 @@ Each session block below lists:
 - **Lab L1-1.** Use-case canvas for two tickets. No GPU.
 - **Risk.** Hallucination; review requirements for high-stakes use.
 
-#### D1-2 · Marketing: 「今晚就要新品文案和一張產品圖」 (#1, #2)
+#### D1-2 · Marketing: 「今晚就要新品文案和一張產品圖」 (#1, #2) (rewritten 2026-12-05)
 - **Ticket.** Marketing needs prototype product copy and one product image by tonight.
 - **Steps.**
   - Frame: deliverables and brand constraints.
-  - Try: HF `pipeline` for text, `diffusers` for an image, one cloud-LLM call.
+  - Try:
+    - **Find, I do (Skill 1).** The instructor runs the whole search live and thinks aloud, for 「繁中產品文案」 and 「產品圖」:
+      1. name the task (*text-generation*, *text-to-image*);
+      2. filter the HF Hub (task, license, language, downloads);
+      3. screen 2–3 candidates on license, VRAM (parameters × bytes) and 繁中;
+      4. read the chosen model card's quickstart.
+    - Then run what was found: HF `pipeline` for text, `diffusers` for an image, and one cloud-LLM call.
   - Open: why outputs change from run to run: sampling from a probability distribution.
   - Adapt: change prompt, temperature and seed.
   - Measure: which outputs are usable? Can we reproduce one?
-  - Ship: saved outputs plus the licence line from each model card.
+  - Ship: saved outputs plus the licence line from each model card. Students fill in their **first solution card** (§2.7.4).
 - **★**
+  - **The Find recipe card**, first time (§2.7.2, Skill 1).
+  - **The solution card**, first time.
   - Colab GPU runtime.
   - `pipeline`; `DiffusionPipeline` in fp16.
   - The first SDK call, with the key read from `.env`.
@@ -265,9 +500,14 @@ Each session block below lists:
   - Temperature, reusing the distillation intuition.
   - Seeds and reproducibility.
   - Reading the licence field of a model card.
-- **○** System vs user prompt (reuses Vibe 01–02); negative prompts as a preview of D4-2.
+- **○** System vs user prompt (reuses Vibe 01–02); negative prompts as a preview of D4-2. Candidate tour cells from §7's candidate list: TTS, short video (T4 to verify).
 - **Recall.** DL pp.69–71 (softmax temperature); Vibe 11–12 (`requests`, JSON, `.env`); Vibe 01–02 (prompts); ML pp.5–6 (Colab T4).
-- **Lab L1-2.** The GenAI tour, text + image: a small open instruct LLM, plus SD1.5 + LCM-LoRA for few-step images, plus one cloud call. Fallback: open models only.
+- **Lab L1-2.** The GenAI tour, text + image:
+  - a small open instruct LLM;
+  - SD1.5 + LCM-LoRA for few-step images;
+  - one cloud call.
+  - The first cell records the instructor's search: the shortlist and why each candidate was kept or dropped.
+  - Fallback: open models only.
 - **Risk.** Prompt privacy on free tiers (prompts may be reused); who owns generated output.
 
 #### D1-3a · QA (pre-class self-study): 「感測器判 OK/NG，sklearn 做得到，為什麼要學 PyTorch？」 (bridge, part 1)
@@ -286,26 +526,41 @@ Each session block below lists:
 - **Recall.** NumPy arrays (數據代理人 pp.47–49; Vibe 12a); sklearn `fit/predict`, LogisticRegression (ML pp.42–43); gradient descent and backprop as concepts (ML pp.24–34; DL pp.23–30).
 - **Lab L1-3a.** Self-study notebook, CPU is enough; small typed TODOs, each followed by a ✅/❌ self-check.
 
-#### D1-3 · Factory IT: 「第一個 PyTorch 影像分類器」 (bridge, part 2)
-- **Ticket.** Train the company's first defect-image classifier in PyTorch so it fits the Hugging Face ecosystem. CIFAR-10 stands in for defect images. (No Keras port: rewritten 2026-12-01.)
+#### D1-3 · Factory IT: 「第一個 PyTorch 影像分類器」 (bridge, part 2) (rewritten 2026-12-05)
+- **Ticket.** Build the company's first defect-image classifier in PyTorch so it fits the Hugging Face ecosystem. CIFAR-10 stands in for defect images.
+  - No Keras port (rewritten 2026-12-01).
+  - **Fine-tune a pretrained model instead of training from scratch** (rewritten 2026-12-05).
 - **Steps.**
-  - Frame: why PyTorch (HF, diffusers, peft and trl are PyTorch-first).
-  - Try: one-slide recall of 03a's five lines.
-  - Open: images as `[B, C, H, W]` tensors, `Dataset`/`DataLoader`, a CNN as `nn.Module`.
-  - Adapt: reuse 03a's loop on images.
-  - Measure: test accuracy against a stated target, plus which classes it confuses.
-  - Ship: a saved `state_dict`.
+  - Frame: why PyTorch (HF, diffusers, peft and trl are PyTorch-first); why not start from zero.
+  - Try: a pretrained ResNet-18 (torchvision/timm) predicts on our images. It answers with ImageNet's 1,000 labels, not our 10 classes: a mismatch.
+  - Open:
+    - images as `[B, C, H, W]` tensors;
+    - `Dataset`/`DataLoader`;
+    - read the ResNet with `print(model)` and find the boundary module (`fc`);
+    - the input contract: resize plus ImageNet normalisation.
+    - Pretrained features (§2.8 M4): "a trained eye".
+  - Adapt:
+    - **Skill 3, I do:** replace `fc` with a 10-class head, named explicitly as model surgery.
+    - **Skill 2, I do:** fine-tune with 03a's loop. Freeze the backbone (`requires_grad=False`), train the head, then optionally unfreeze. The recipe card sits next to the code.
+  - Measure: test accuracy against a stated target, against a small CNN trained from scratch (the instructor's recorded number), plus which classes it confuses.
+  - Ship: a saved `state_dict` and the filled recipe card.
 - **★**
   - CHW vs HWC.
-  - `Dataset` and `DataLoader`.
-  - CNN `nn.Module` with layer-by-layer shape prediction (the `Net` shared with deck 04).
-  - Training and evaluation loop (recall 03a); `model.eval()` + `torch.no_grad()` with Dropout.
+  - `Dataset` and `DataLoader`, with the pretrained model's transforms.
+  - Reading a real `nn.Module`: `print(model)`, `named_modules()`, the trainable-parameter count.
+  - **Surgery:** a head swap, then a shape test with a dummy tensor.
+  - **The fine-tune recipe card**, first time (§2.7.2, Skill 2): data → what to train → loss → settings → measure → save/reload.
+  - Freezing: `requires_grad=False` (recall 03a).
+  - Training and evaluation loop (recall 03a); `model.eval()` + `torch.no_grad()`.
   - Saving and loading a `state_dict`.
-- **○** Broadcasting; a 5-line autograd warm-up that fits a Gaussian to data (MLE intuition, also used again in D5-2).
+- **○** Writing a small CNN `nn.Module` yourself, with layer-by-layer shape prediction (the old L1-3 content, kept as the from-scratch comparison). Broadcasting. A 5-line autograd warm-up that fits a Gaussian (MLE intuition, used again in D5-2).
 - **△** PyTorch Lightning / Accelerate (named only).
-- **Recall.** 03a (the whole loop); DL pp.38–55 (CNN as a concept); Vibe 12a (shape, dtype); Vibe 13 (classes).
-- **Lab L1-3.** Train the CNN on CIFAR-10 and save it. No-AI checkpoint: predict each layer's output shape before running.
-- **Risk.** "The code runs" ≠ "the model is right".
+- **Recall.** 03a (the whole loop, `requires_grad`); DL pp.38–55 (CNN as a concept); DL pp.56–66 (transfer learning as a concept); Vibe 12a (shape, dtype); Vibe 13 (classes).
+- **Lab L1-3.** Fine-tune a pretrained ResNet-18 on CIFAR-10 (head swap, frozen backbone, then optionally unfreeze) and save it.
+  - No-AI checkpoint: predict the new head's shape and the trainable-parameter count before running.
+  - Fallback: frozen features + a linear head (fast enough on CPU).
+- **Risk.** "The code runs" ≠ "the model is right". The license of pretrained weights (torchvision weights and ImageNet terms, to verify).
+- **Knock-on change.** Deck 04 shares `Net` with deck 03. L1-4's resumable training and Gradio app switch to the fine-tuned ResNet, or keep `Net` as the from-scratch comparison (decide when reworking deck 04).
 
 #### D1-4 · IT: 「Colab 斷線害我們白訓練一天；主管要能點的展示」 (K10, #2)
 - **Ticket.** Make training survive Colab disconnects, and show results as something a manager can click.
@@ -342,58 +597,95 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - D2-3 a stochastic bottleneck (VAE);
 - D2-4 a discrete bottleneck (VQ-VAE).
 
-#### D2-1 · QA Line A: 「AOI 過殺太高，新瑕疵又漏檢；瑕疵樣本幾乎沒有」 (#3, #8 baseline, #2)
+The diagram belongs to each session's **Open** block. Since 2026-12-05, D2-1 and D2-2 begin with a found, pretrained tool, and the hand-built models are the explanation and the fallback, not the delivered solution.
+
+#### D2-1 · QA Line A: 「AOI 過殺太高，新瑕疵又漏檢；瑕疵樣本幾乎沒有」 (#3, #8 baseline, #2) (rewritten 2026-12-05)
 - **Ticket.** QA has thousands of good PCB images and very few defect images, and new defect types keep appearing. AOI rejects too many good boards (過殺) yet some defects escape (漏檢).
 - **Steps.**
   - Frame: why the DL course's supervised CNN fails: there are no labels for defects nobody has seen yet.
-  - Try: the instructor's trained AE flags defects on sample boards.
-  - Open: an AE learns "normal"; reconstruction error measures how untypical a board is.
-  - Adapt: train on good boards only; set a threshold.
-  - Measure: 過殺 at a fixed 漏檢; AUROC.
-  - Ship: a Gradio inspector.
+  - Try:
+    - **Find, We do (Skill 1).** Students get the search terms (*anomaly detection*, *industrial*, *unsupervised / good samples only*) and the checklist.
+    - They screen 3 given candidates: anomalib PatchCore, EfficientAD, and a plain AE.
+    - They read the anomalib README: install, folder layout for good and test images, the model's knobs.
+    - Then they run **PatchCore** on the VisA PCB category, using good images only.
+  - Measure: 過殺 at a fixed 漏檢; image-level and pixel-level AUROC.
+  - Adapt: PatchCore's knobs. Backbone and feature layers, coreset sampling ratio, number of neighbours (names to verify against the current README), number of good images, the threshold.
+  - Open:
+    - **PatchCore:** pretrained features (§2.8 M4) of good patches kept in a memory bank. A new patch is scored by its distance to the nearest good one: "an inspector with a photo album of good patches".
+    - **The AE as the generative alternative (#3, M5):** "an artist who only practised drawing good boards". The redraw error is the defect map. Shown with an instructor checkpoint and light code.
+    - What both share: an image → features in a latent space.
+    - Where the AE still wins: non-photo signals, and small edge models (EfficientAD contains a small AE).
+  - Ship: a Gradio PatchCore inspector.
 - **★**
-  - One-slide AE recap (DL pp.72–79), then the day's diagram.
-  - ConvTranspose vs upsampling.
-  - The reconstruction-error heatmap.
-  - Likelihood as typicality, shown as a picture.
+  - Find stage We do: screening 3 candidates with the checklist; reading the anomalib README.
+  - The PatchCore picture: memory bank + nearest neighbour.
+  - Knob sweep and its effect on 過殺/漏檢.
   - Choosing a threshold from score histograms.
   - 過殺/漏檢 mapped to FP/FN.
   - AUROC.
-  - Production baselines named: PatchCore, EfficientAD.
-- **○** SSIM vs MSE as the error measure; the anomalib library.
-- **△** AEs can reconstruct anomalies too well (the "identity shortcut"). This sets up D2-2 and D3-4.
-- **Recall.** DL pp.72–79 (AE, U-Net, VAE intro); DL p.74 (UpSampling); DL pp.38–55 (CNN); ML pp.9–10 (metrics).
-- **Lab L2-1.** Conv AE on one VisA PCB category, trained on good images only: heatmaps, AUROC, threshold at a fixed 漏檢. **Day 2 ship:** the Gradio inspector.
-- **Risk.** The business cost of 過殺 vs 漏檢. Dataset licences: VisA (CC BY) vs MVTec AD (non-commercial); DeepPCB's ambiguous licence.
+  - The day's diagram: the plain AE; its reconstruction-error heatmap (instructor checkpoint) on the same test boards.
+  - Solution card question 6: would fine-tuning or surgery help here? (Answer: no labels, so not yet; see D2-2.)
+- **○**
+  - Training the AE yourself (the old L2-1 core, kept as an optional notebook part).
+  - ConvTranspose vs upsampling.
+  - Likelihood as typicality, as a picture.
+  - SSIM vs MSE.
+  - EfficientAD's student-teacher idea.
+- **△** AEs can reconstruct anomalies too well (the "identity shortcut"). This sets up D3-4.
+- **Recall.** D1-3 (pretrained features, `print(model)`); DL pp.72–79 (AE, U-Net, VAE intro); DL pp.38–55 (CNN); ML pp.9–10 (metrics).
+- **Lab L2-1.**
+  - Part A: anomalib PatchCore on one VisA PCB category (memory bank from good images), a knob sweep, a threshold at a fixed 漏檢.
+  - Part B (light): the instructor's AE checkpoint on the same test set, compared heatmap by heatmap and on AUROC.
+  - ○ Part C: train the AE.
+  - **Day 2 ship:** the Gradio inspector.
+- **Risk.** The business cost of 過殺 vs 漏檢. Licences:
+  - datasets: VisA (CC BY) vs MVTec AD (non-commercial), DeepPCB's ambiguous licence;
+  - tools: anomalib (Apache-2.0, to verify) and the backbone weights.
 
-#### D2-2 · QA: 「告訴我瑕疵在哪、有多大」 (#4)
+#### D2-2 · QA: 「告訴我瑕疵在哪、有多大」 (#4) (rewritten 2026-12-05)
 - **Ticket.** The repair station needs each defect's location and size, not just a flag.
 - **Steps.**
-  - Frame: the output must be per pixel.
-  - Try: the instructor's U-Net mask overlay.
-  - Open: *"Why not add skips to the AE? They would copy the defect straight through."* Skips are right for segmentation and wrong for reconstruction-based detection.
-  - Adapt: there are no masks, so generate synthetic defects (the DRAEM idea).
-  - Measure: IoU/Dice on real masks; defect area in pixels.
+  - Frame: the output must be per pixel, with a measured area. D2-1's anomaly map is a heat score, not a measured mask.
+  - Try:
+    - Baseline with no labels: threshold D2-1's PatchCore map into a mask.
+    - **Find, We do:** students screen segmentation libraries with the checklist. The pick is `segmentation_models_pytorch` (smp), a U-Net with an ImageNet-pretrained encoder. Students read its README: encoder choice, `classes`, `in_channels`, the input size must be divisible by 32.
+  - Measure: IoU/Dice and area error on 50 held-out real VisA masks, for the PatchCore-threshold baseline and the current deck's U-Net trained from scratch.
+  - Adapt:
+    - **Skill 2, We do:** fine-tune the smp U-Net on 50 real masks. Students fill in recipe steps 1 (data split), 2 (what to train) and 5 (measure).
+    - **Skill 3, I do: the instructor's HSI project** (§2.7.2). A learned 1×1 conv + BatchNorm compresses C hyperspectral bands into 3 channels for an ImageNet encoder; the alternative is `in_channels=C`.
+    - **Skill 3, We do:** add D2-1's anomaly map as a 4th input channel. Compare a 1×1-adapter wrapper with `in_channels=4`.
+  - Open:
+    - U-Net = the day's AE diagram + skip connections (§2.8 M6).
+    - *"Why not add skips to the AE? They would copy the defect straight through."* Skips are right for segmentation and wrong for reconstruction-based detection.
   - Ship: an overlay with an area estimate.
 - **★**
-  - The U-Net diagram (the day's diagram plus skips).
-  - Skip *concatenation* vs ResNet *addition*.
+  - smp README reading; a pretrained encoder inside a U-Net.
+  - The fine-tune recipe, We do.
+  - The U-Net diagram (the day's diagram plus skips); skip *concatenation* vs ResNet *addition*.
   - Per-pixel BCE + Dice loss.
-  - Synthetic anomaly generation: Perlin-style masks with procedurally generated textures.
-  - IoU and Dice.
-- **○** DRAEM's two sub-networks (reconstructive + discriminative); the U-Net returns as the diffusion denoiser in D3-3.
-- **△** Checkerboard artefacts from transposed convolutions.
-- **Recall.** DL pp.72–79 (U-Net idea); DL pp.38–55 (ResNet skips).
-- **Lab L2-2.** U-Net trained on synthetic defects over good VisA images, tested on real VisA masks (a split the instructor prepares).
-- **Risk.** Synthetic defects ≠ real defects; always validate on real samples.
+  - IoU and Dice; area in pixels → mm².
+  - The HSI story (input-side surgery), with its traps: reflectance scale and sizes divisible by 32.
+  - The 4th-channel surgery: shape test, trainable-parameter count, overfit one batch.
+- **○**
+  - Synthetic defects as a data lever (the DRAEM idea, the old L2-2 core): does adding them help on real masks?
+  - SAM 2 to draw masks faster (candidate list).
+  - The U-Net returns as the diffusion denoiser in D3-3.
+- **△** Checkerboard artefacts from transposed convolutions; DRAEM's two sub-networks.
+- **Recall.** D1-3 (head swap, recipe card); D2-1 (PatchCore map, the AE diagram); DL pp.72–79 (U-Net idea); DL pp.38–55 (ResNet skips).
+- **Lab L2-2.**
+  - Part A: the PatchCore-threshold baseline.
+  - Part B: fine-tune an smp U-Net (ImageNet encoder) on 50 real VisA masks; test on another 50 (a split the instructor prepares).
+  - Part C: RGB + anomaly map as 4 channels, wrapper vs `in_channels`.
+  - ○ Part D: synthetic defects.
+- **Risk.** Synthetic defects ≠ real defects; always validate on real samples. Encoder-weight licences. HSI slides show only material cleared for a public repo (§14).
 
-#### D2-3 · Marketing-tech: 「每週要在一張 T4 上生成上千張 512px 圖」 (#5, #2)
+#### D2-3 · Marketing-tech: 「每週要在一張 T4 上生成上千張 512px 圖」 (#5, #2) (revised 2026-12-05: checkpoint)
 - **Ticket.** The image generation planned for D4 must be affordable on one T4. Compress images into a small, smooth latent space first.
 - **Steps.**
   - Frame: pixels are expensive (512×512×3 values).
   - Try: a round trip through Stable Diffusion's `AutoencoderKL` on a product photo: compression ratio vs quality.
   - Open: an AE's latent space has holes. A VAE maps each image to a cloud (μ, σ); KL keeps the clouds near the centre; reparameterisation lets gradients flow.
-  - Adapt: train a VAE on Fashion-MNIST, used as the store's lifestyle-catalog thumbnails.
+  - Adapt: load the instructor's AE and VAE checkpoints, trained on Fashion-MNIST (the store's lifestyle-catalog thumbnails). Compare their latent spaces; sample and interpolate.
   - Measure: reconstruction vs sample quality; smoothness via interpolation.
   - Ship: a compression-ratio note.
 - **★**
@@ -408,16 +700,16 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **○** β-VAE (sharpness vs smoothness); why VAE samples are blurry and why GAN or diffusion decoders matter.
 - **△** ELBO derivation (Jensen) in the appendix.
 - **Recall.** DL p.79 (VAE intuition; normal distribution; KL named); DL pp.72–79.
-- **Lab L2-3.** Fashion-MNIST VAE (sample, interpolate, compare AE vs VAE latents), plus an SD-VAE round trip on a product photo.
+- **Lab L2-3.** An SD-VAE round trip on a product photo, then the instructor's Fashion-MNIST AE and VAE checkpoints (reasons 2 and 3, §2.7.5). TODOs: the reparameterisation line, the KL term, an interpolation. ○ Train the VAE yourself.
 - **Risk.** Generative models can memorise training examples (a privacy concern).
 
-#### D2-4 · IT/Support: 「通話錄音與產線影像要低位元率儲存與串流」 (#6)
+#### D2-4 · IT/Support: 「通話錄音與產線影像要低位元率儲存與串流」 (#6) (revised 2026-12-05: checkpoint)
 - **Ticket.** Call-centre recordings and line images fill storage. Store and stream them at low bitrate.
 - **Steps.**
   - Frame: the bitrate vs quality trade-off.
   - Try: EnCodec at 1.5–24 kbps on a synthetic support call.
   - Open: vector quantisation snaps each latent to the nearest codebook entry, turning images and audio into discrete tokens.
-  - Adapt: train a tiny VQ-VAE.
+  - Adapt: load the instructor's tiny VQ-VAE checkpoints with different codebook sizes K.
   - Measure: bits per image vs reconstruction error; codebook usage (dead codes).
   - Ship: a bitrate/quality table.
 - **★**
@@ -431,7 +723,7 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **○** VQGAN (adds adversarial and perceptual losses; links to D3-1).
 - **△** EMA codebook updates.
 - **Recall.** D2-1, D2-3; DL pp.72–79.
-- **Lab L2-4.** EnCodec bitrate sweep, plus a tiny VQ-VAE on Fashion-MNIST with bits-vs-error and code-usage plots.
+- **Lab L2-4.** EnCodec bitrate sweep (open model), plus the instructor's tiny Fashion-MNIST VQ-VAE checkpoints (reasons 2 and 3): bits-vs-error and code-usage plots. TODOs: the codebook lookup, bits per image. ○ Train it yourself.
 - **Risk.** Real call recordings contain personal data (個資法), so use synthetic recordings only.
 
 **Day 2 homework.** Anomaly detection on a second VisA category, with a half-page 過殺/漏檢 threshold recommendation. iPAS-style quiz.
@@ -440,13 +732,13 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 
 ### Day 3 · 「GAN 還是擴散？」
 
-#### D3-1 · E-commerce: 「舊型錄照片解析度太低，網站改版用不了」 (#10)
+#### D3-1 · E-commerce: 「舊型錄照片解析度太低，網站改版用不了」 (#10) (revised 2026-12-05: checkpoint)
 - **Ticket.** Thousands of legacy low-resolution catalog photos; reshooting is too expensive.
 - **Steps.**
   - Frame: we need sharp, plausible detail, fast.
   - Try: Real-ESRGAN on legacy photos.
   - Open: a GAN is a forger (G) against an inspector (D), which is why GANs produce sharp detail.
-  - Adapt: train a DCGAN on Fashion-MNIST and watch it struggle.
+  - Adapt: load the instructor's Fashion-MNIST DCGAN checkpoints (G and D) from several epochs; same z across epochs, interpolation, D's scores on real vs fake.
   - Measure: sample grids over epochs; spot mode collapse.
   - Ship: an upscaler app (Day 3 ship option A).
 - **★**
@@ -459,16 +751,16 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **○** Conditional GAN preview; perceptual loss.
 - **△** WGAN / gradient penalty (named only).
 - **Recall.** DL pp.82–84 (GAN parts and applications); the DL course's CNN classifiers (a discriminator is one).
-- **Lab L3-1.** DCGAN on Fashion-MNIST, plus Real-ESRGAN upscaling (pinned working install, §10).
+- **Lab L3-1.** Real-ESRGAN upscaling (open model, pinned working install, §9.2), plus the instructor's DCGAN checkpoints (reasons 2 and 3). TODOs: the interpolation, the labels of one D step. ○ Train the DCGAN yourself.
 - **Risk.** Super-resolution invents detail. Product photos must not misrepresent the product.
 
-#### D3-2 · QA Line B: 「新廠相機拍出來的影像不一樣，A 線模型一直誤報，又沒有成對影像」 (#11)
+#### D3-2 · QA Line B: 「新廠相機拍出來的影像不一樣，A 線模型一直誤報，又沒有成對影像」 (#11) (revised 2026-12-05: checkpoint)
 - **Ticket.** The new plant's Line B uses a different camera. The Line-A detector keeps raising false alarms (domain shift), and there are no aligned before/after image pairs.
 - **Steps.**
   - Frame: domain shift; paired translation is impossible.
   - Try: the instructor's CycleGAN snapshots translating B→A.
   - Open: two generators and two discriminators; cycle-consistency (A→B→A ≈ A); identity loss; PatchGAN.
-  - Adapt: a brief training run.
+  - Adapt: choose a snapshot and direction, and reset the detector's threshold on translated good boards.
   - Measure: 過殺 from the D2-1 AE before and after translation. Do real defects survive?
   - Ship: a before/after report, or a translator app (Day 3 ship option B).
 - **★**
@@ -480,16 +772,16 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **○** Simpler fixes first: colour normalisation, or retraining the AE on Line-B good images.
 - **△** The domain-adaptation literature (CyCADA).
 - **Recall.** D3-1 (GAN); D2-1 (AE detector).
-- **Lab L3-2.** A brief CycleGAN run at 64–128px on a synthetic Line-B shift (colour temperature, blur, noise, lighting), with instructor snapshots from several epochs. Measure 過殺 before and after with the L2-1 AE, and check that defects survive.
+- **Lab L3-2.** The instructor's CycleGAN snapshots from several epochs, trained at 64–128px on a synthetic Line-B shift (colour temperature, blur, noise, lighting) (reasons 1 and 2). Measure 過殺 before and after with the L2-1 AE checkpoint, and check that defects survive. TODOs: the cycle-consistency loss, the before/after 過殺 count. ○ A brief training run following the reference repo's README.
 - **Risk.** Hallucinated features in high-stakes images; deepfakes and GAN misuse.
 
-#### D3-3 · Marketing: 「我們的 GAN 一直生出同樣的圖；要不要改用擴散模型？」 (#7, #2)
+#### D3-3 · Marketing: 「我們的 GAN 一直生出同樣的圖；要不要改用擴散模型？」 (#7, #2) (revised 2026-12-05: checkpoint)
 - **Ticket.** Marketing's GAN-based generator lacks diversity: the mode collapse seen in D3-1.
 - **Steps.**
   - Frame: the trilemma. GANs give quality and speed but weak diversity.
   - Try: sample from a pretrained small DDPM (`DDPMPipeline`).
   - Open: destroy images with noise step by step, then learn to undo one step by predicting the noise.
-  - Adapt: train a tiny DDPM.
+  - Adapt: students write the noising step and the noise-prediction loss and run a short training; they then sample from the instructor's fully trained checkpoint.
   - Measure: sample diversity vs the DCGAN; sampling time vs number of steps.
   - Ship: a sample grid with a timing note.
 - **★**
@@ -504,7 +796,7 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **○** Why diffusion trains stably (a plain regression loss); HF schedulers.
 - **△** The score-matching view; the ELBO connection.
 - **Recall.** DL pp.85–87 (diffusion overview); D2-2 (U-Net).
-- **Lab L3-3.** A tiny DDPM on Fashion-MNIST at 28–32px, with a provided small U-Net and a fallback checkpoint.
+- **Lab L3-3.** **Partial build**, the rehearsal for L4-1: a tiny DDPM on Fashion-MNIST at 28–32px with a provided small U-Net. TODOs: one-step noising, the MSE-on-noise loss, one sampling step. Samples and comparisons come from the instructor's checkpoint (reason 3).
 - **Risk.** Memorisation of training data and copyright in generated images.
 
 #### D3-4 · QA (return): 「AE 熱圖太模糊，細紋路一直過殺」 (#8)
@@ -557,15 +849,20 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **Lab L4-1.** Class-conditional DDPM + CFG, a scale grid, fidelity and FID/KID. **This is the 學習評量 「實作條件生成」 notebook.**
 - **Risk.** Synthetic data can amplify bias and artefacts. Always validate on real data.
 
-#### D4-2 · Marketing: 「依企劃文字生成產品情境照，還要換背景」 (#9, goal 8, K8, K9)
+#### D4-2 · Marketing: 「依企劃文字生成產品情境照，還要換背景」 (#9, goal 8, K8, K9) (rewritten 2026-12-05)
 - **Ticket.** Generate lifestyle shots from a text brief, and replace the backgrounds of existing product photos.
 - **Steps.**
   - Frame: text conditioning at 512px on a T4.
-  - Try: SD1.5 text-to-image.
+  - Try:
+    - **Find, guided (Skill 1):** 10 minutes to find a text-to-image model and an inpainting model that fit a T4 and have a commercial-friendly license. Then compare with the instructor's pick (SD1.5 mirror + SD1.5 inpainting).
+    - SD1.5 text-to-image.
   - Open:
     - A 15-minute **CLIP block**: text and images in one embedding space.
-    - Latent diffusion = the SD VAE (D2-3) + a U-Net + the CLIP text encoder + a scheduler.
+    - Latent diffusion assembled from mechanisms already taught (§2.8): the SD VAE (D2-3, M7) + the U-Net (D2-2, M6) + the CLIP text encoder + a scheduler (D3-3, M11). Recall slides only; new here are CLIP and cross-attention.
     - Cross-attention, as a picture.
+    - **Surgery, recognise (Skill 3):**
+      - Inpainting's 9-channel input is input-side surgery: the first conv was widened, as in D2-2's 4th channel.
+      - ControlNet is an added branch.
   - Adapt: schedulers, steps, CFG, seeds, negative prompts; img2img; inpainting to swap backgrounds.
   - Measure: CLIP score across CFG scales; a bias audit on prompts with people.
   - Ship: the product image studio (**Day 4 ship**).
@@ -576,25 +873,33 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
   - Cross-attention (picture only; the Transformer details come in D5).
   - Pipeline parameters: steps, scheduler, guidance scale, seed, negative prompt.
   - img2img strength.
-  - Inpainting: the mask and the 9-channel input, which is **conditioning by concatenation**.
+  - Inpainting: the mask and the 9-channel input, which is **conditioning by concatenation** and is named as model surgery (recall D2-2).
   - CLIP score.
   - A bias audit.
-- **○** ControlNet (instructor demo: layout and pose control); inpainting synthetic defects to augment YOLOv8 training (DL pp.56–62).
+- **○**
+  - ControlNet: an instructor demo of layout and pose control, presented as "a branch added to the model".
+  - Inpainting synthetic defects to retrain the D2-2 segmenter, measured on real masks (candidate list; replaces the earlier YOLOv8 idea).
 - **△** The math of the DDIM and DPM-Solver schedulers.
-- **Recall.** D2-3 (SD VAE); D4-1 (CFG); DL pp.56–62 (YOLOv8).
+- **Recall.** D2-2 (U-Net, the 4th-channel surgery); D2-3 (SD VAE); D3-3 (diffusion); D4-1 (CFG).
 - **Lab L4-2.** SD1.5 studio (pinned mirror, fp16): parameter sweeps, inpainting background swap, CLIP score.
 - **Risk.** Copyright and style imitation; bias; invisible watermarks and C2PA provenance.
 
-#### D4-3 · Brand: 「生成的圖必須是我們的產品、我們的風格」 (K7, #9)
+#### D4-3 · Brand: 「生成的圖必須是我們的產品、我們的風格」 (K7, #9) (rewritten 2026-12-05)
 - **Ticket.** Generated images must show the actual product, in the brand's look.
 - **Steps.**
-  - Frame: a prompt alone cannot describe our product.
-  - Try: IP-Adapter with one reference photo, no training.
-  - Open: full fine-tuning vs LoRA. LoRA freezes W and learns a low-rank update B·A ("two thin matrices"). DreamBooth adds an identifier token.
-  - Adapt: train a subject LoRA on about 10 owned photos.
-  - Measure: a before/after grid; signs of overfitting (the same pose and background everywhere).
-  - Ship: the LoRA weights with a usage note.
+  - Frame: a prompt alone cannot describe our product. This is the lever ladder (§2.7.2) in action.
+  - Try:
+    - **Find, guided:** 10 minutes to find a no-training option and a training option for "our product in generated images".
+    - Then IP-Adapter with one reference photo, no training: the cheaper rung first.
+  - Open: full fine-tuning vs LoRA. LoRA freezes W and learns a low-rank update B·A ("two thin matrices", §2.8 M14). DreamBooth adds an identifier token.
+  - Adapt: **Skill 2, You do (guided).** Train a subject LoRA on about 10 owned photos with the **official diffusers DreamBooth-LoRA training script**, driven from its README.
+    - Students fill in the recipe card first: data, what to train, settings.
+    - They then set the script's arguments from the README themselves.
+  - Measure: a before/after grid against the IP-Adapter baseline; signs of overfitting (the same pose and background everywhere).
+  - Ship: the LoRA weights with a usage note and the filled recipe card.
 - **★**
+  - The lever ladder: IP-Adapter (no training) before LoRA.
+  - Reading a training script's README and arguments: the third way to run fine-tuning (§2.7.2).
   - IP-Adapter as the no-training baseline.
   - The LoRA picture W + B·A and its parameter count.
   - The DreamBooth idea: an identifier token and a few images.
@@ -603,8 +908,8 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
   - Consent and IP of training images.
 - **○** Textual inversion (named only).
 - **△** The math of LoRA rank and alpha.
-- **Recall.** DL pp.56–66 (transfer learning, 「接頭霸王」); D4-2.
-- **Lab L4-3.** IP-Adapter vs DreamBooth-LoRA on about 10 photos the students take themselves.
+- **Recall.** D1-3 and D2-2 (the fine-tune recipe); DL pp.56–66 (transfer learning, 「接頭霸王」); D4-2.
+- **Lab L4-3.** IP-Adapter vs DreamBooth-LoRA on about 10 photos the students take themselves. The LoRA is trained with the official diffusers script (version pinned); students set its arguments from the README.
 - **Risk.** Training on images you do not own; imitating other brands.
 
 #### D4-4 · CTO: 「GAN 還是擴散？哪個當公司標準？能不能即時？」 (學習評量, K9)
@@ -630,14 +935,14 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
   - Human preference evaluation.
   - The trilemma as the memo scaffold.
   - The memo brief.
-  - **Each student chooses a capstone ticket.**
+  - **Each student draws a capstone ticket not seen in class** (§2.7.4), from an instructor-made pool across departments and industries. It is solved with the three skills (rewritten 2026-12-05).
 - **○** Consistency models (named only); DiT preview (payoff in D5-2).
 - **△** The rectified-flow math.
 - **Recall.** DL pp.67–72 (distillation); D3-1, D3-2, D3-3, D4-1.
 - **Lab L4-4.** The three-way bake-off, plus a 2D flow-matching toy (runs on CPU).
 - **Risk.** Compare the licences of the three: CycleGAN (BSD), InstructPix2Pix, LCM-LoRA (openrail++). SDXL-Turbo (non-commercial) is the counter-example.
 
-**Day 4 homework.** Draft the 學習評量 memo and finish the L4-1 notebook. Write a one-paragraph capstone proposal (ticket, data, model, KPI). iPAS-style quiz.
+**Day 4 homework.** Draft the 學習評量 memo and finish the L4-1 notebook. Fill in a solution card for the capstone ticket (task type, data, tool shortlist, KPI, the fine-tune and surgery decision). iPAS-style quiz.
 
 ---
 
@@ -667,16 +972,16 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **○** LSTM/GRU gates (named only; on the official roadmap but not taught in DL).
 - **△** The history of Bahdanau attention.
 - **Recall.** Vibe 01 (tokens, context window, attention as an N×N cost); DL pp.7, 29 (RNN mentioned); DL pp.16, 25–27 (softmax, cross-entropy).
-- **Lab L5-1.** A token-cost calculator, plus attention from scratch on toy sentences with a heatmap.
+- **Lab L5-1.** A token-cost calculator, plus attention from scratch on toy sentences with a heatmap. Kept as hand code (2026-12-05): it is short, trains nothing and runs on CPU.
 - **Risk.** 個資法: never send real customer tickets to a free-tier API.
 
-#### D5-2 · Support: 「模型到底怎麼『寫』出一封回覆？」 (#12, #13, #2)
+#### D5-2 · Support: 「模型到底怎麼『寫』出一封回覆？」 (#12, #13, #2) (revised 2026-12-05: checkpoint)
 - **Ticket.** Understand how a model writes a reply before trusting it with customers.
 - **Steps.**
   - Frame: writing = predicting the next token, over and over.
   - Try: inspect a real 0.5–1.5B model's top-k next tokens for a ticket.
   - Open: the Transformer block and the decoder-only GPT.
-  - Adapt: train a mini character-level GPT on synthetic 繁中 replies.
+  - Adapt: load the instructor's mini character-level GPT checkpoints from several training stages, trained on synthetic 繁中 replies; sweep temperature, top-k and top-p.
   - Measure: the loss curve; sample quality vs temperature, top-k and top-p.
   - Ship: a sample sheet.
 - **★**
@@ -692,19 +997,29 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **○** GQA/MQA (named only); the context window and its cost.
 - **△** The complexity math of attention.
 - **Recall.** D5-1; DL pp.25–27 (cross-entropy); DL pp.69–71 and D1-2 (temperature, sampling).
-- **Lab L5-2.** A mini character-level GPT on synthetic 繁中 replies, plus the top-k logits of a real small model.
+- **Lab L5-2.** The top-k logits of a real small model (open), plus the instructor's mini-GPT checkpoints (reasons 1 and 2). TODOs: the causal mask, top-k sampling. ○ Train the mini GPT yourself.
 - **Risk.** Fluent ≠ correct (hallucination preview).
 
-#### D5-3 · IT/Legal: 「雲端 API 還是自架模型？成本、個資法、延遲」 (K6, goal 9)
+#### D5-3 · IT/Legal: 「雲端 API 還是自架模型？成本、個資法、延遲」 (K6, goal 9) (rewritten 2026-12-05)
 - **Ticket.** Choose between a cloud API and a self-hosted open model for ticket triage.
 - **Steps.**
   - Frame: the decision table: cost, privacy (個資法), licence, latency, quality.
-  - Try: one SDK call with messages, a system prompt and parameters; read the token usage and compute the cost.
+  - Try:
+    - **Find, You do (Skill 1):** each student picks the open model to self-host. HF filter (*text-generation*, 繁中, license), then a 4-bit VRAM estimate. Picks are compared on a class table.
+    - One SDK call with messages, a system prompt and parameters; read the token usage and compute the cost.
   - Open: quantisation means fewer bits per weight and less VRAM (bytes per parameter, recall D1-4).
-  - Adapt: run the same triage prompt on HF at fp16 and at 4-bit. Ask for JSON in the prompt and validate it with `json.loads`.
+  - Adapt:
+    - Run the same triage prompt on HF at fp16 and at 4-bit. Ask for JSON in the prompt and validate it with `json.loads`.
+    - **Skill 3, You do (guided):** fill in the surgery card for "triage as classification".
+      - The mismatch: the model generates text, but triage needs one of N labels.
+      - The boundary module: the LM head.
+      - The least invasive change: `AutoModelForSequenceClassification` with `num_labels=N`.
+      - Then the Skill 2 data a fine-tune would need.
   - Measure: quality (rubric), latency, cost per 1,000 tickets.
-  - Ship: the triage assistant (**Day 5 ship**).
+  - Ship: the triage assistant, prompt-based (**Day 5 ship**).
 - **★**
+  - Find stage You do: choosing and justifying the self-hosted model.
+  - The surgery card for triage as classification (on paper; running it is ○).
   - Anatomy of an SDK call: messages, roles, system prompt, temperature, max tokens; the API key from `.env`.
   - Token usage and cost.
   - JSON via the prompt + `json.loads` + retry on failure.
@@ -712,7 +1027,7 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
   - Chat templates (preview of D5-4).
   - 4-bit loading and VRAM arithmetic.
   - The open vs closed decision table.
-- **○** Ollama/GGUF on a laptop (instructor demo); latency and time-to-first-token.
+- **○** Running the classification-head version on a small model with synthetic labelled tickets, compared with the prompt-based triage (T4 time to verify). Ollama/GGUF on a laptop (instructor demo). Latency and time-to-first-token.
 - **△** Quantisation formats (NF4, GPTQ, AWQ) named.
 - **Named only and deferred to the Agent module:** streaming, schema-enforced output, tool calling.
 - **Recall.** Vibe 11–12 (`requests`, JSON, `.env`); D1-4 (VRAM rule of thumb); DL pp.67–72 (compression).
@@ -725,7 +1040,7 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
   - Frame: how LLMs are trained explains this behaviour.
   - Try: prompt fixes first (system prompt, examples).
   - Open: pretrain → SFT → RLHF/DPO → reasoning RL. 繁中 drift comes from the training data mix.
-  - Adapt: QLoRA SFT on a small dataset of 繁中台灣用語 + JSON.
+  - Adapt: QLoRA SFT on a small dataset of 繁中台灣用語 + JSON. **Skill 2, You do (guided)** (2026-12-05): students fill in the whole recipe card before running `trl`. The prompt fixes in Try are the lever-ladder rungs below fine-tuning.
   - Measure, before and after on an eval set:
     - LLM-as-judge (with its biases);
     - the rate of Simplified characters;
@@ -775,22 +1090,26 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **Lab L6-1.** MusicGen-small jingles with sweeps, plus a TTS demo with a model that speaks Taiwanese Mandarin (licence to verify).
 - **Risk.** Music copyright; voice consent; deepfake audio.
 
-#### D6-2 · E-commerce: 「一萬張沒有標籤的商品照，顧客用中文搜尋」 (K8)
-- **Ticket.** 10,000 untagged product photos, and customers search in 繁中.
+#### D6-2 · E-commerce: 「一萬張沒有標籤的商品照，顧客用中文搜尋」 (K8) (rewritten 2026-12-07)
+- **Ticket.** 10,000 untagged product photos, and customers search in 繁中. Each photo also needs one line of alt-text, so two tools are needed.
 - **Steps.**
-  - Frame: search by meaning, not by filename.
-  - Try: zero-shot tagging with a multilingual CLIP-class model.
-  - Open: contrastive embeddings (recall D4-2) put images and text in one space, compared by cosine similarity.
-  - Adapt: build an in-memory text→image search; generate alt-text with a VLM.
-  - Measure: precision@k on a small labelled set; quality of 繁中 captions.
-  - Ship: a search app.
+  - Frame: search by meaning, not by filename. Name the two tasks: text-to-image retrieval, image captioning (VLM).
+  - Find, **You do (Skill 1)**: students write their own prompt to an AI for both tools, fill the Hub check table themselves, and smoke-test 繁中 with the tokenizer. Pick SigLIP 2 and keep CLIP as the baseline.
+  - Try: embed the catalog; zero-shot tags; students write `search`.
+  - Adapt: sweep the zero-shot sentence template; decide on the lever ladder whether to fine-tune (no: there are no image–text pairs yet). No surgery is needed.
+  - Open: one recall slide of the D4-2 CLIP matrix plus the twist (search = one column of it); a 2D picture of search as "smallest angle"; the tokenizer explains the 繁中 gap (recall D5-1).
+  - Measure: precision@5, CLIP vs SigLIP 2.
+  - Second tool, the same loop: VLM alt-text (Try) → image patches as tokens in front of the D5-2 GPT, with the projector recognised as surgery (Open) → simplified-character and mainland-term check (Measure).
+  - Ship: a search app, then the solution card and a transfer drill.
 - **★**
   - Applied CLIP: embed the catalog, embed the query, cosine similarity, top-k.
   - Zero-shot classification with text prompts.
-  - Choosing a multilingual model: the SigLIP 2 class; OpenAI CLIP is English-only.
+  - Choosing a multilingual model by smoke test: the SigLIP 2 class; OpenAI CLIP is English-only.
   - VLM captioning (image → text) for alt-text and SEO.
   - precision@k.
-- **○** A video-generation overview; image-to-video.
+- **○**
+  - The same VLM writes a JSON inspection report on D2 images (candidate task; limits on small defects).
+  - A video-generation overview; image-to-video.
 - **△** Vector databases (Text-to-SQL module).
 - **Recall.** D4-2 (CLIP); D5-2 (Transformer).
 - **Lab L6-2.** Catalog search, zero-shot tags and VLM alt-text.
@@ -807,7 +1126,8 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
   - Prompt injection.
   - Cost and latency budget.
   - Edge notes: quantisation and distilled models (goal 9).
-- **Remaining 90 minutes: individual build with instructor help (★).** Package the capstone:
+- **Remaining 90 minutes: individual build with instructor help (★).** The capstone ticket was not seen in class (D4-4), so this is the **You do** stage of all three skills (§2.7.3): the student's own search, their own fine-tune and surgery decisions, help only on request (2026-12-05). Package the capstone:
+  - the filled solution card, with the recipe cards for any fine-tune or surgery done;
   - a Gradio app;
   - a model card;
   - a **GitHub remote push** (goal 11; local Git was taught in Vibe 02 and 07a);
@@ -817,14 +1137,39 @@ The day uses one recurring encoder–decoder diagram. Each session changes one p
 - **Lab L6-3.** Capstone build.
 
 #### D6-4 · CEO office: demo day (all)
-- **Format.** 3 minutes per student: ticket → model choice → live demo → one metric → one risk or cost.
+- **Format.** 3 minutes per student: ticket → how the tool was found (shortlist and why) → adapt decision (fine-tune or surgery, or why not) → live demo → one metric → one risk or cost.
   - With a large class, students submit a 3-minute screen recording and a selection is shown live (class size is an open item).
 - **★**
   - The demos.
   - Submitting the 學習評量 (memo + notebook; the oral CFG check if not done yet).
   - The final iPAS-style quiz.
-  - A course recap built on the six-step loop and the trilemma.
+  - A course recap built on the six-step loop, the three skills and the trilemma.
   - The hand-off: tool calling, MCP and RAG are named as the next module.
+
+---
+
+### Candidate tasks (not scheduled, 2026-12-05)
+
+These industrial tasks are missing from §7, or appear only as ○ items. They are **candidates**, not sessions.
+
+Each can enter in one of three ways:
+- as a ○ block inside an existing session;
+- as a transfer-drill ticket (§2.7.4), which needs no lab;
+- by replacing a lower-value block, decided in the slide plan.
+
+Each reuses mechanisms from §2.8, so it needs no new theory. None has been run on a T4 yet, and the license column must be verified before use.
+
+| Task (industrial ticket) | Candidate tool | Mechanisms reused (§2.8) | Where it could go | Skill it exercises (§2.7) | To verify |
+|---|---|---|---|---|---|
+| Speech-to-text, then summarise: call-centre recordings → LLM → JSON | Whisper large-v3-turbo / Breeze-ASR-25 → the D5 LLM | M16, M17 (twist: encoder-decoder, audio in) | D5-3 or D5-4, as a ○ pipeline block; or a D5 drill | Find; chaining tools into a pipeline | 繁中 accuracy, T4 time, licenses |
+| Synthetic defects to retrain the D2-2 segmenter | SD inpainting (D4-2) → the D2-2 segmenter | M11, M12, M6 | D4-2: replace the ○ "augment YOLOv8" idea with the D2-2 segmenter, measured on real masks | Adapt with data | Whether synthetic data helps on real VisA masks |
+| Labelling assist: draw masks faster | SAM 2 (point or box prompts) | M4, M6 (twist: promptable segmentation) | D2-2 Try, to produce the masks the segmenter fine-tunes on | Find; prepare fine-tuning data | Install on Colab, license |
+| Sensor time series: forecast, flag drift | Chronos(-Bolt), compared with an AE on the signals | M8 (numbers → tokens), M17, M5 | A D6 drill, or D6-2 ○. Links back to the 03a sensor ticket. | Surgery: new data domain | Model size on T4/CPU, API, license |
+| Inspection report from an image | A VLM (Qwen2.5-VL-3B / Florence-2) on D2 images → JSON report | M16, M17 (twist: image patches as tokens) | D6-2 ○ (slide 30 of the 2026-12-07 draft): the alt-text VLM writes a QA report; or a D6 drill | Find; JSON output | 繁中 output, T4 VRAM, license |
+| Short product video from an image or text | Wan2.1-T2V-1.3B or LTX-Video | M7, M11, M17 (DiT = diffusion with a Transformer denoiser) | One cell in the D1-2 tour; D6-2 ○ already lists a video overview | Find | T4 time and VRAM (image-to-video at 14B does not fit) |
+| Ticket triage as classification | An LLM with a classification head (`AutoModelForSequenceClassification`) | M17 (twist: new head) | D5, as the guided surgery step in §2.7.3 | Surgery: new head; fine-tune | Data for the labels, T4 time |
+| Image to 3D asset | TripoSR | M16 (twist: image → 3D) | Transfer drill only | Find | License |
+| Face or photo restoration | GFPGAN / CodeFormer | M9 | A D3-1 drill | Find | CodeFormer is non-commercial |
 
 ---
 
@@ -867,7 +1212,7 @@ The official indicator page returned 404 on 2026-11-22, so check against the off
 
 Mode:
 - **T** = Try (pretrained pipeline)
-- **O** = Open (from scratch)
+- **O** = Open (from scratch, or an instructor checkpoint opened with light code). The one full build every student does is L4-1; L3-3 is a partial build and L5-1 is short hand code. Checkpoint rule: §2.7.5.
 - **C** = instructor checkpoint used
 
 | Lab | Mode | Data | Model | T4 configuration and fallback | Watch-outs |
@@ -875,23 +1220,23 @@ Mode:
 | L1-1 | — | Ticket briefs | — | No GPU | — |
 | L1-2 | T | Course briefs | Small open instruct LLM (Apache-2.0 class); SD1.5 mirror + LCM-LoRA; one cloud API | fp16; open-model fallback without a key | Avoid non-commercial SDXL-Turbo in labs |
 | L1-3a | O | Synthetic sensor OK/NG (in-notebook) | sklearn LogisticRegression vs PyTorch MLP | Tiny; CPU | Self-study; self-check cells |
-| L1-3 | O | CIFAR-10 (torchvision) | CNN `Net` (shared with L1-4) in PyTorch | Small; fast | Target accuracy + confused classes |
-| L1-4 | O/T | CIFAR-10 | L1-3 model + one Hub model | Drive checkpoints | Disk space for the HF cache |
-| L2-1 | O (C) | VisA, one PCB category, good-only training | Conv AE | Low resolution; instructor checkpoint | Confirm the AE baseline works at the chosen resolution |
-| L2-2 | O (C) | VisA good images + synthetic defects; real VisA masks for testing | U-Net | Instructor-prepared test split | Procedural textures only (no unlicensed texture sets) |
-| L2-3 | O + T | Fashion-MNIST; one product photo | VAE; SD `AutoencoderKL` | Small VAE; SD VAE in fp16 | Photo owned or CC0 |
-| L2-4 | T + O | Synthetic support-call audio; Fashion-MNIST | EnCodec 24 kHz; tiny VQ-VAE | EnCodec inference only | No real customer audio |
-| L3-1 | O + T | Fashion-MNIST; legacy-style low-res photos | DCGAN; Real-ESRGAN | Small DCGAN | `basicsr` breaks with torchvision ≥ 0.17: pin or patch, or use another loader |
-| L3-2 | O (C) | VisA + synthetic Line-B shift | CycleGAN (reference implementation) | 64–128px, short run; snapshots from several epochs | Check that defects survive translation |
-| L3-3 | O (C) | Fashion-MNIST | Tiny DDPM, small U-Net provided | 28–32px; fallback checkpoint | — |
+| L1-3 | T + O | CIFAR-10 (torchvision) | Pretrained ResNet-18, head swap + fine-tune; small CNN `Net` as the from-scratch comparison (○) | Frozen backbone first; fallback: frozen features + linear head on CPU | Target accuracy + confused classes; weight licence |
+| L1-4 | O/T | CIFAR-10 | L1-3 model (fine-tuned ResNet or `Net`, decided in the deck-04 rework) + one Hub model | Drive checkpoints | Disk space for the HF cache |
+| L2-1 | T + O (C) | VisA, one PCB category, good images only | anomalib PatchCore; conv AE (instructor checkpoint; training it is ○) | PatchCore memory-bank size vs T4 RAM; AE at low resolution | Verify the anomalib API, knob names and licence; AE vs PatchCore on the same test set |
+| L2-2 | T + O | VisA: 50 real masks for training, 50 for testing; D2-1 anomaly maps; synthetic defects (○) | PatchCore-threshold baseline; smp U-Net with an ImageNet encoder (fine-tune); 4-channel input (wrapper vs `in_channels`) | Instructor-prepared split; input sizes divisible by 32 | Verify smp `in_channels` weight handling; procedural textures only |
+| L2-3 | T + O (C) | Fashion-MNIST; one product photo | AE + VAE checkpoints; SD `AutoencoderKL` | Small VAE; SD VAE in fp16 | Photo owned or CC0 |
+| L2-4 | T + O (C) | Synthetic support-call audio; Fashion-MNIST | EnCodec 24 kHz; tiny VQ-VAE checkpoints | EnCodec inference only | No real customer audio |
+| L3-1 | T + O (C) | Fashion-MNIST; legacy-style low-res photos | Real-ESRGAN; DCGAN checkpoints (G + D, several epochs) | Inference only | `basicsr` breaks with torchvision ≥ 0.17: pin or patch, or use another loader |
+| L3-2 | O (C) | VisA + synthetic Line-B shift | CycleGAN snapshots (reference implementation); training is ○ | 64–128px; inference for ★ | Check that defects survive translation |
+| L3-3 | O (C) | Fashion-MNIST | Tiny DDPM (partial build) + checkpoint, small U-Net provided | 28–32px; fallback checkpoint | — |
 | L3-4 | C | L2-1 VisA category | DDPM trained by the instructor | Low resolution; few test images | Measure throughput honestly |
 | L4-1 | O (C) | Fashion-MNIST | Class-conditional DDPM + CFG (warm start from L3-3) | Fallback checkpoint | FID/KID settings for small sample sizes |
 | L4-2 | T | Text briefs; product photos | SD1.5 mirror, SD1.5 inpainting; ControlNet demo | fp16 | Original runwayml repo was removed; pin a mirror and check hashes |
-| L4-3 | T + O | About 10 photos the students took | IP-Adapter; DreamBooth-LoRA on SD1.5 | 512px, gradient checkpointing, 8-bit Adam; SDXL as demo only | Consent and IP of training images |
+| L4-3 | T + O | About 10 photos the students took | IP-Adapter; DreamBooth-LoRA on SD1.5 via the official diffusers script (pinned) | 512px, gradient checkpointing, 8-bit Adam; SDXL as demo only | Consent and IP of training images |
 | L4-4 | T | One seasonal product photo | Pretrained CycleGAN; InstructPix2Pix; SD1.5 + LCM-LoRA; 2D toy | 2D toy on CPU | Licence comparison |
 | L5-1 | O | Synthetic 繁中 tickets | 2–3 tokenizers; attention from scratch | CPU is fine | — |
-| L5-2 | O + T | Synthetic 繁中 replies (course-made corpus) | Mini character-level GPT; a 0.5–1.5B open model | Small GPT; fallback checkpoint | — |
-| L5-3 | T | Synthetic 繁中 tickets | Cloud API; HF fp16; 4-bit (bitsandbytes) | 4-bit on T4 to verify | Synthetic data only |
+| L5-2 | T + O (C) | Synthetic 繁中 replies (course-made corpus) | Mini character-level GPT checkpoints; a 0.5–1.5B open model | Inference only for ★ | — |
+| L5-3 | T | Synthetic 繁中 tickets (+ labels for the ○ classification head) | Cloud API; student-chosen open model at fp16 and 4-bit (bitsandbytes); ○ `AutoModelForSequenceClassification` | 4-bit on T4 to verify | Synthetic data only |
 | L5-4 | O | Synthetic SFT set (繁中台灣用語 + JSON) | QLoRA on a 0.5–1.5B instruct model | fp16 compute (no bf16 on T4), short sequences, pinned `trl`/`peft`/`bitsandbytes` | — |
 | L6-1 | T | Prompts | MusicGen-small; a Taiwanese-Mandarin TTS model | Inference only | Non-commercial MusicGen weights (see §14) |
 | L6-2 | T | Course product-photo set | Multilingual CLIP-class (SigLIP 2 class); a small VLM | fp16 | Check the VLM's 繁中 output and fp16 stability |
@@ -939,6 +1284,20 @@ All of these are made synthetically by the instructor, so no real personal data 
 - **The product-photo set.** Photos the instructor or students take, or CC0 images.
 
 This keeps 個資法 out of scope, and it is safe to send to free-tier APIs.
+
+**Instructor checkpoints to train** (§2.7.5), each with its training notebook and a recorded T4 run:
+
+| Lab | Checkpoints |
+|---|---|
+| L2-1 | Conv AE, good VisA PCB images |
+| L2-3 | AE and VAE, Fashion-MNIST |
+| L2-4 | Tiny VQ-VAE at several codebook sizes, Fashion-MNIST |
+| L3-1 | DCGAN G and D at several epochs, Fashion-MNIST |
+| L3-2 | CycleGAN snapshots at several epochs, VisA Line A ↔ synthetic Line B |
+| L3-3 | Tiny DDPM, Fashion-MNIST (also the L4-1 warm start / fallback) |
+| L5-2 | Mini character-level GPT at several training stages, 繁中 replies |
+
+L3-4 and L4-1 keep the instructor checkpoints already planned.
 
 ---
 
@@ -1032,6 +1391,13 @@ This keeps 個資法 out of scope, and it is safe to send to free-tier APIs.
 - [ ] **Local law.** Verify the status of the AI 基本法 and the anti-fraud ad-disclosure article before writing slides.
 - [ ] **iPAS mapping.** Check against the official 學習指引 (the indicator page returned 404).
 - [ ] **Company name** (曜嶼電子 is a placeholder).
+- [x] **Teaching method (§2.7).** Approved 2026-12-05; the affected §7 blocks were rewritten the same day.
+- [ ] **Rework of built decks for §2.7.** Decks 02 (D1-2 live search), 03 (fine-tune instead of from scratch), 04 (knock-on from 03), 05 (PatchCore Try, AE moves to Open) and 06 (smp fine-tune, HSI story, 4th-channel surgery) no longer match the roadmap. Decide the order; every changed lab needs a new T4 run.
+- [x] **Remaining from-scratch labs vs §2.7 priority 4.** Closed 2026-12-05: instructor checkpoints for L2-3, L2-4, L3-1, L3-2 and L5-2; a partial build for L3-3; L5-1 unchanged (§2.7.5).
+- [ ] **Checkpoint production and hosting.** Train the §10 checkpoints on T4, measure file sizes, and decide whether they are committed to this public repo (GitHub rejects files over 100 MB) or hosted elsewhere. Check dataset licences for publishing weights.
+- [ ] **Rework of built decks 07–11 for §2.7.5** (07 VAE, 08 VQ-VAE, 09 GAN, 10 CycleGAN, 11 DDPM): their labs have every student build or train.
+- [ ] **HSI story material.** This repo is public. Decide which HSI images, masks or numbers from the instructor's project can be shown; otherwise the slides only describe the case.
+- [ ] **Tool facts for §2.7.** Verify against current docs before any slide: the anomalib API and knob names, smp/timm `in_channels`/`in_chans` weight handling, the leaderboard names, the learning-rate rules of thumb.
 - [x] **Slide format:** decided 2026-11-22. Slidev in the Vibe Coding style (CLAUDE.md, Slides).
 - [x] **Deck split:** decided 2026-11-23. One deck per session, numbered 01–24 (see [COURSE-PLAN.md](COURSE-PLAN.md)).
 - [x] **Delivery channel.** Closed 2026-11-30: GitHub Pages student site built from this (public) repo; Colab links, per-deck zip with `data/`, git clone (CLAUDE.md → Student site).

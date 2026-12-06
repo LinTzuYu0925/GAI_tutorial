@@ -11,6 +11,7 @@
   - New pre-class self-study deck **03a** builds the computation-graph mental model on tabular data, with sklearn as the anchor. It covers every idiom later labs use: `no_grad`, `zero_grad`/`backward`, `.item()`, `eval`/`train`, `detach`, `requires_grad=False`.
   - **03** is rewritten without Keras.
   - The 24-session schedule is unchanged.
+- **Use-first teaching method (2026-12-05):** roadmap §2.7 approved: three skills (find the tool, fine-tune, model surgery), help-fading plan, solution cards, mechanism chain (§2.8). Instructor checkpoints replace full builds in L2-3, L2-4, L3-1, L3-2 and L5-2; L3-3 is a partial build (§2.7.5). Built decks 02–11 therefore need review or rework (roadmap §14).
 - **Outline slide tables** are generated from `slides.md` with `node scripts/outline-rows.mjs <deck> --write` so titles always match `check-order.cjs`.
 
 ## Deck table

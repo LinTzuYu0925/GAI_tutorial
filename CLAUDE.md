@@ -30,6 +30,14 @@ Don't skip ahead. Check which phase the work is in before producing anything.
   - The company name is a placeholder; slides mark the company 虛構.
   - The session then introduces the tools that solve the ticket, using the loop Frame → Try → Open → Adapt → Measure → Ship.
   - Don't open a block with theory.
+- **Use first: three engineering skills** (decided 2026-12-05; [roadmap §2.7](planning/course_roadmap.md)). Students found build-the-model sessions boring and could not transfer to new tasks. The scope stays; the method changes.
+  - Priorities, most to least important: (1) use existing industrial tools well (find, read the README, tune knobs, measure); (2) adapt them, by fine-tuning or model surgery; (3) explain the mechanism at a high level, with metaphor and light code; (4) build and train one model from scratch (L4-1, DDPM + CFG).
+  - The three skills: **find the tool**, **fine-tune**, **model surgery**. Each is taught once in depth, then repeated with less help (I do → We do → You do, §2.7.3). Fine-tuning and surgery run hands-on only in the listed sessions; every other session decides about them on the solution card.
+  - **Find the tool = ask AI first** (decided 2026-12-07, deck 13). Students ask a chatbot for candidate models, check them on the Hub in one table, then ask the AI the few questions that are enough to call the model; they never dig through `model_index.json` or source. Prompts on 寫 cells are phrased as the student would type them, with `<PromptBlank>` boxes for what they just learned. Details: `demo-and-practice` §3a-2, `student-agent-prompt`.
+  - Every session ends with a transfer drill on a solution card. The capstone ticket is one students have not seen in class.
+  - In Open blocks, use an open model unless it doesn't cover our data, we need something nobody publishes (e.g. training snapshots), or we need a same-data comparison; then use an instructor checkpoint with light code (§2.7.5).
+  - Mechanisms are taught once and reused through the mechanism chain (§2.8): later decks show one recall slide, then only the twist. Reuse the earlier deck's diagram component and change only the twist (deck 13 copies deck 11's `DenoiseStep` with U-Net → transformer); draw learned tables, guidance loops and vector formulas as pictures (2D for vectors). See `slide-diagram` §6b.
+  - The instructor's HSI project (a 1×1 conv compressing spectral bands to 3 channels before a pretrained segmenter) is the real story for model surgery.
 - **LLMs are taught on Day 5** (decided 2026-11-22), just before the Agent module. Day 1's GenAI tour gives an early taste.
 - **Labs use PyTorch + Hugging Face** (`transformers`, `diffusers`, `peft`, `trl`). This differs from the Keras used in the DL course and the 2024 deck.
   - **Students do not actually know Keras** (found in class, 2026-12-01). They know DL concepts (layers, loss, backprop, CNN) but can't code any framework. Never anchor a slide on Keras; anchor on NumPy and sklearn `fit/predict`.
@@ -41,7 +49,7 @@ Don't skip ahead. Check which phase the work is in before producing anything.
 - **GAI runs before the Agent module.**
   - GAI teaches basic LLM SDK calls, local and quantized models, and JSON output (K6).
   - Tool calling, MCP, RAG, CoT/ToT and multi-agent belong to the Agent module and are out of scope here.
-- **Avoid repeats from the DL course.** It already introduced AE, U-Net, VAE, GAN, diffusion and GPT at concept level (DL deck pp.72–87), but never in code. Skip "what is an AE" and go straight to mechanics and code.
+- **Avoid repeats from the DL course.** It already introduced AE, U-Net, VAE, GAN, diffusion and GPT at concept level (DL deck pp.72–87), but never in code. Skip "what is an AE": start from a working tool, then the mechanism at a high level (see "Use first" above).
 - **Fill known prerequisite gaps.**
   - The DL course did **not** teach RNN/LSTM/Seq2Seq, despite the official roadmap. A ~1hr sequence→attention bridge precedes the Transformer.
   - Syllabus #2 (math) is taught **just-in-time only** (decided 2026-11-22; this replaces "Probability, KL, MLE and the ELBO must be taught").
@@ -111,6 +119,7 @@ Decided 2026-11-22: **Slidev, in the Vibe Coding style.** Do not use PowerPoint 
 | `slide-order-sync` | After any slide move/add/remove; `check-order.cjs`. |
 | `demo-and-practice` | Demo vs practice vs Colab lab; practice-page format; lab page sequence; fallbacks. |
 | `followalong-lab` | Build or convert a lab so students follow the slides cell by cell: ids, CellRef bars, prompt bars, code-locked pages, recorded outputs. |
+| `student-agent-prompt` | Writing the copyable agent prompt on every 寫 cell bar: plain-language steps the student can read, exact code the agent must write. |
 | `slide-review` | Pass/fail rubric (+ `golden-example.md`); also used by the `slide-reviewer` agent (`.claude/agents/`). |
 
 If a skill conflicts with this file, this file wins.

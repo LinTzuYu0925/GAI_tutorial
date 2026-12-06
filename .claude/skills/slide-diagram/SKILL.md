@@ -158,7 +158,17 @@ Use these as starting points. "Corrections" are the changes the instructor asked
 - Correction: bring in the paper figure and connect the N × N table to the context-window limit.
 
 ## 6b. Gallery: diagrams in this course
-(Empty. Add each diagram the instructor approves: deck, slide, final design, corrections.)
+Add each diagram the instructor approves: deck, slide, final design, corrections.
+
+**Deck 13 (DiT + CFG), instructor corrections of 2026-12-07:**
+- **Reuse the earlier deck's diagram, change only the twist.** One denoising step (slide 13) is deck 11's `DenoiseStep.vue` copied into the deck with U-Net → transformer, 「（還有 t、類別 y）」 added, and DDIM's z branch faded with 「× c₃ ＝ 0」. Don't draw a new picture of a mechanism the students already saw.
+- **Latent space gets its own page** whenever the model runs on a VAE latent (slide 14). Two rows in one latent band: training (image → encode → z₀ → ＋ε → z_t → transformer) and generation (z_T → transformer＋scheduler × 50 → z₀ → decode → image). Give the size ratio (196,608 → 4,096) and where it appears in code.
+- **Learned lookup = draw the table** (slide 16). Rows with the class id and name (0 tench, ⋮, 770 running shoe highlighted, ⋮, 1000 沒有類別) and illustrative numbers. Contrast it with the sin/cos time embedding: 公式算的 vs 學出來的.
+- **Guidance by a second model = draw the loop** (slide 17). Denoiser output → classifier → prediction vs label → loss → dashed gradient back to x_t (「推一下」). Keep the original path picture beside it.
+- **One network, two outputs** (slide 18): x_t with y＝770 and with y＝1000 into the same transformer, giving ε_cond and ε_uncond.
+- **Vector formulas in 2D** (slide 19): a point x_t, the two ε arrows at different angles, the difference scaled by w (dashed, dots at w＝1, 2, 4), and the target set as a region (所有的圖 ⊃ 跑鞋的圖). The arrows show where x_t is pushed (the −ε direction), and the notes say so.
+- **Noise overlays are gray** (`noise-gray-eps.png`), not colored; colored noise looked wrong on a latent.
+- SVG markers: use `markerUnits="userSpaceOnUse"` so arrowheads don't scale with stroke width.
 
 Role colors for model diagrams (extends section 5; keep consistent across decks):
 

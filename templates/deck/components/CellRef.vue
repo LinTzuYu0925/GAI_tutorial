@@ -28,8 +28,19 @@ async function write(text: string) {
   }
 }
 
+// Text as the student sees it, with <PromptBlank> boxes replaced by what they typed.
+function read(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE)
+    return (node.textContent ?? '').replace(/[ \t\r\n]+/g, ' ')
+  if (node instanceof HTMLBRElement)
+    return '\n'
+  if (node instanceof HTMLInputElement)
+    return node.value.trim() || '（空白）'
+  return [...node.childNodes].map(read).join('')
+}
+
 async function copy(e: Event) {
-  const text = (txt.value?.innerText ?? '').trim()
+  const text = (txt.value ? read(txt.value) : '').split('\n').map(l => l.trim()).join('\n').trim()
   if (await write(text)) label.value = '已複製'
   setTimeout(() => (label.value = '複製'), 1500)
   // A focused button turns off Slidev's arrow keys.

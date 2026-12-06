@@ -36,7 +36,7 @@ Never keep a practice whose answer is "read this text and predict" with nothing 
 - Instruction: one short line, or 2-3 short numbered steps. The goal and the reasoning go in the **speaker notes**.
 - **No 完成標準 / 交出 / 目標 boxes** on the page. Do not say "turn in".
 - **Students type directly into the slide.** Every blank is a text input on the student site, saved only in their own browser.
-- **Components** live in each deck's `components/`, copied from `templates/deck/components/` (`FillIn.vue`, `FillClear.vue`, `answerStore.ts`, `PromptBox.vue`, `PromptBlank.vue`, `Mcq.vue` for quiz questions §3e, `PickIn.vue`/`ScoreSum.vue` for dropdown choices in tables, `DragBank.vue`/`DropIn.vue` with `dragState.ts` for drag-and-drop cards §3f). The deck's frontmatter needs `exportFilename`, which keeps answers separate between decks.
+- **Components** live in each deck's `components/`, copied from `templates/deck/components/` (`FillIn.vue`, `FillClear.vue`, `answerStore.ts`, `PromptBox.vue`, `PromptBlank.vue`, `Mcq.vue` for quiz questions §3e, `PickIn.vue`/`ScoreSum.vue` for dropdown choices in tables, `DragBank.vue`/`DropIn.vue` with `dragState.ts` for drag-and-drop cards §3f, `CfgPlane.vue` for a 2-D vector practice §3a-3). The deck's frontmatter needs `exportFilename`, which keeps answers separate between decks.
 - **How to write a blank:** `<td class="blank"><FillIn id="vae.kl-value" hint="例：0.3……" /></td>`. Ids are `group.item`, unique in the deck, without slide numbers. One group per practice page; put `<FillClear group="vae" />` right after the table (or `<FillClear group="vae" corner />` when the page is tight).
 - **Hints fit on one line,** gray italic, a mimic example ending in "……" that is clearly not the real result.
 - **Ticks are clickable checkboxes:** `<FillIn id="lab1.ran" check />`, for checklists only.
@@ -54,6 +54,17 @@ Never keep a practice whose answer is "read this text and predict" with nothing 
 | c. Exact | Output is compared with the slide, or names carry into later cells | `<PromptBox>` with no blanks |
 
 Write line breaks as `<br>`, `>` as `&gt;`, no blank lines inside the box, indent with a full-width space. Prompts to an LLM *inside* a lab (K6, JSON output) are shown as code, not `PromptBox`.
+
+## 3a-2. Find-the-tool blocks: ask AI first (deck 13, decided 2026-12-07)
+Students do not search the Hub on their own; they ask a chatbot, then check what it says.
+1. **Recommend.** A `<PromptBox>` the student sends to ChatGPT, phrased as they would type it (deck 13: 「我想要做Class-Conditional image generation, 在huggingface上面你會推薦甚麼模型」). Ask for the facts needed to choose: Hub ID, image size, training data, diffusers support, licence.
+2. **Filter.** One table of the AI's candidates, each checked against the Hub (API or model page) on a stated date, with a one-word verdict (the pick / no diffusers / too small / wrong task). Do not add a separate audit page; that was too much.
+3. **Choose between close variants** (256 vs 512) on its own page when it teaches a trade-off.
+4. **How to call it.** Model cards often have only an abstract. Do not send students to `model_index.json` or source code. Give a `<PromptBox>` with **the few questions whose answers are enough to write the cells**: which pipeline/import, how to download and move to GPU with which precision, how to call it for the task. Phrase each question with what students know *at that point* (they don't yet know classes go into the pipe, so ask 「要怎麼呼叫模型產生特定類別圖案」, and the answer brings in `get_label_ids`). Leave out knobs taught later. Ask for a docs link and have them compare with the docs Example. Put reference answers in the notes and plan one live follow-up question for the instructor (「怎麼查有哪一些 classes？」).
+5. **Use the answers.** The next 寫 cell prompt has `<PromptBlank>` boxes for exactly those answers (see `student-agent-prompt`).
+
+## 3a-3. Practice that draws the answer (deck 13 slide 20)
+When the answer is a vector, point or shape, a component next to the table reads the same `FillIn` ids through `getAnswer()` and draws each answer as it is typed. It marks a right answer with ✓ and draws wrong answers without one. `FillClear` clears the drawing too. Example: `CfgPlane.vue` (in `templates/deck/components/`; props `uncond`, `cond`, `rows`, `group`, `target`, `targetLabel`, defaults = deck 13) parses 「(6, 5)」 for each w and draws an arrow from x_t toward the target region. Numbers are illustrative and the caption says 示意. Test it in the dev server with answers preset in localStorage (`fill:<exportFilename>:<id>`), not only in a PNG.
 
 ## 3b. Notebooks and data
 - One lab = one notebook in the deck's `materials/`, named `labNN-<topic>.ipynb` (student version, with `# TODO` cells) plus `labNN-<topic>-solution.ipynb` (finished, the no-quota/no-time fallback). Do not cite the solution as the place to "get" anything else.

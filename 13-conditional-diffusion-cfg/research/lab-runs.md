@@ -2,6 +2,34 @@
 
 投影片上的數字、圖片、VRAM 和時間都要來自這裡記錄的執行。
 
+## 2026-12-06 新版整本 T4 實跑（正式紀錄）
+
+- 筆記本：`materials/lab13-cfg-solution.ipynb`（9 格，`jupyter nbconvert --execute` 在 Colab T4 從頭跑完，無錯誤）；輸出抽到 `materials/outputs/`。
+- 環境：Tesla T4（可用 15.5／15.6 GB）、torch 2.14.1+cu130、diffusers 0.43.0、Python 3.13.16；seed 0。
+- A1 下載＋載入 47.6 秒、VRAM 1.7 GB；transformer 749,826,464、VAE 83,653,863 參數。
+- A2 編號 backpack 414、coffee mug 504、running shoe 770、teapot 849；16 張 × 50 步（w＝4）27.9 秒、VRAM 3.86 GB；16 張都是指定類別，部分有假文字、浮水印。
+- A3 `ValueError: our brand sneaker does not exist. …`；名稱 1842 個。
+- B1 跑鞋 × 4，w＝1／2／4／8：3.8／7.5／7.8／7.9 秒；w＝1：一團變形的鞋、穿鞋的腳在紅地板、雜亂房間裡的一雙；w＝4：四張乾淨的側面跑鞋；w＝8：同樣構圖、顏色更飽和、彼此更像。
+- B2 DPM-Solver 25 步 16 張 15.5 秒（DDIM 50 步 27.9 秒）；背包四張構圖、顏色相同，只有細節不同。
+- C1 **diffusers 的 DiT 每一個區塊都有自己的類別查表**：`transformer_blocks.{0..27}.norm1.emb.class_embedder.embedding_table`，28 張、各 (1001, 1152)；輸入 4 通道、輸出 8 通道、小圖 32。
+- C2 自己的 CFG 迴圈 vs `pipe(...)`（背包、咖啡杯，DDIM 50 步，w＝4）最大差異 0.0。
+- D1 W_SHIP＝4，用自己的迴圈生成 16 張（和 A2 同一個種子，圖相同）。
+
+## 2026-12-06 新版（DiT-XL/2）可行性實跑
+
+完整紀錄：可行性檢查的結果檔（講師本機 scratchpad `feas13/results.md`），Colab 筆記本 Untitled4（講師雲端硬碟）。圖沒有存檔，投影片的圖位寫「待 T4 實跑」。
+
+- 環境：Colab T4（14.56 GiB）、torch 2.14.1+cu130、diffusers 0.43.0、Python 3.13.16。
+- `facebook/DiT-XL-2-256`：下載 3.33 GB 26.8 秒、載入 fp16 2.8 秒、VRAM 1.58 GB；transformer 749,826,464、VAE 83,653,863 參數；類別嵌入 `Embedding(1001, 1152)`；`len(pipe.labels)` 1842。
+- 編號：backpack 414、coffee mug 504、running shoe 770、teapot 849。
+- 16 張（四類 × 4）、w＝4、seed 0：DDIM 50 步 27.0 秒、DPM-Solver 25 步 15.1 秒，VRAM 都是 3.59 GB；16 張都是指定類別；部分有假文字、浮水印。
+- 跑鞋 × 4、DDIM 50：w＝1／2／4／8 各 3.9／7.6／7.9／8.2 秒。w＝1 有變形、穿鞋的腳、雜亂房間；w＝4 四張乾淨的單隻側面；w＝8 四張都是白色側面、顏色偏飽和。
+- 512：1 張 DPM 25 步 4.3 秒、VRAM 2.19 GB；256 同條件 1.5 秒。
+- 自己的 CFG 迴圈 vs `pipe(...)`：DDIM 50、DPM 25 最大差異都是 0.0（T4 fp16）；本機 CPU fp32 為 4.6e-6。
+- 清單外名稱：`ValueError: our brand sneaker does not exist. …`（訊息約 35,000 字）；傳字串 → `r does not exist`。
+
+## 舊版（Fashion-MNIST 從頭訓練，現為 `lab13b-cfg-from-scratch`、附錄第 33 頁）
+
 ## 本機 CPU 煙霧測試（2026-11-25，不是 T4 實跑；數字不上投影片）
 
 - 環境：torch 2.15.0+cpu、torchvision 0.29.2、Python 3.12；用講師的 runlab 腳本（去掉 `%pip`）。

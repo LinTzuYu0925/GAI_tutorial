@@ -1,4 +1,4 @@
-# Source of lab13-cfg(.ipynb / -solution.ipynb). Build: python -X utf8 scripts/py2nb.py <this file>
+# Source of lab13b-cfg-from-scratch(.ipynb / -solution.ipynb)：選修（○），舊版 L4-1：Fashion-MNIST 從頭訓練條件 U-Net。Build: python -X utf8 scripts/py2nb.py <this file>
 
 # %% [markdown]
 # # Lab L4-1：指定生成第 k 類——類別條件 DDPM ＋ classifier-free guidance（D4-1）

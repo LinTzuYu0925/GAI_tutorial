@@ -3,7 +3,7 @@ theme: default
 title: 產品情境照工作室
 info: |
   生成式AI原理 · L14
-  行銷部要依企劃文字生成產品情境照、替產品照換背景：CLIP 把文字變成條件，Stable Diffusion 1.5 在潛在空間生成；img2img、inpainting、CLIP 分數與偏差稽核。
+  行銷部要依企劃文字生成產品情境照、替產品照換背景：問 AI 找模型、到 Hub 核對、選 SD1.5；跑起來、調旋鈕，再打開它（CLIP、交叉注意力、負面提示詞）；inpainting 換背景、CLIP 分數、偏差稽核、Gradio 工作室。
 colorSchema: light
 fonts:
   provider: none
@@ -23,19 +23,19 @@ class: cover
 
 # 產品情境照工作室
 
-<p class="subtitle">CLIP ＋ Stable Diffusion 1.5：企劃文字變照片，產品照換背景</p>
+<p class="subtitle">找到 Stable Diffusion 1.5、用它、打開它：企劃文字變照片，產品照換背景</p>
 
 <div class="chain flex flex-wrap items-center gap-x-2 gap-y-3 mt-8">
-  <span class="chip">文字當條件</span><span class="arrow">→</span>
-  <span class="chip">CLIP</span><span class="arrow">→</span>
-  <span class="chip">SD 四個零件</span><span class="arrow">→</span>
-  <span class="chip">參數與負面提示詞</span><span class="arrow">→</span>
-  <span class="chip">img2img、inpainting</span><span class="arrow">→</span>
-  <span class="chip">CLIP 分數、偏差稽核</span>
+  <span class="chip">問 AI 找模型</span><span class="arrow">→</span>
+  <span class="chip">文字 → 照片</span><span class="arrow">→</span>
+  <span class="chip">調旋鈕</span><span class="arrow">→</span>
+  <span class="chip">打開：CLIP、交叉注意力</span><span class="arrow">→</span>
+  <span class="chip">inpainting 換背景</span><span class="arrow">→</span>
+  <span class="chip">量測、交付</span>
 </div>
 
 <!--
-★ 開場（2 分）：L13 的條件是一個類別編號；今天的條件是一段文字。L02 第一次用 SD1.5 時是黑盒子，今天每一個零件都是前幾天學過的東西。
+★ 開場（1 分）：L13 的條件是一個類別編號；今天的條件是一段文字。順序和 L13 一樣：先找到、先用、再打開。L02 第一次用 SD1.5 時是黑盒子，今天打開後，每一個零件都是前幾天學過的東西。
 -->
 
 ---
@@ -51,13 +51,13 @@ class: cover
     <dt>現況痛點</dt><dd>每次活動都要外拍：場地、模特兒、攝影師</dd>
     <dt>成功指標（KPI）</dt><dd>CLIP 分數（貼不貼題）；行銷部可用率；有人物的提示詞通過偏差檢查</dd>
     <dt>可用資料</dt><dd>企劃文字；自有產品照（今天用筆記本生成的白底產品照代替）</dd>
-    <dt>限制與法規</dt><dd>Colab T4（512px、fp16）；著作權與風格模仿</dd>
-    <dt>為何現有工具不夠</dt><dd>L13 只能用類別當條件，不能用一段文字</dd>
+    <dt>限制與法規</dt><dd>Colab T4；要能商用；著作權與風格模仿</dd>
+    <dt>為何現有工具不夠</dt><dd>L13 的模型只認得 1000 個類別編號，不能用一段文字</dd>
   </dl>
 </div>
 
 <!--
-★ 需求單（3 分）：L07 時行銷科技組問過「一張 T4 跑得動 512px 嗎？」今天兌現。「可用率」：行銷部看過、願意拿去用的比例，要人工判斷。
+★ 需求單（3 分）：L07 時行銷科技組問過「一張 T4 跑得動 512px 嗎？」今天兌現。「可用率」：行銷部看過、願意拿去用的比例，要人工判斷。「要能商用」是今天篩選模型的關鍵條件（第 6 頁）。
 -->
 
 ---
@@ -66,106 +66,454 @@ class: cover
 
 # 今天結束時，你能夠……
 
-1. **說明** CLIP 把文字和圖放進同一個空間，並用程式算餘弦相似度
-2. **畫出** Stable Diffusion 的四個零件和每一段的 shape
-3. **控制**步數、指導強度、seed、負面提示詞，並說出負面提示詞為什麼要 w ＞ 1
-4. **使用** img2img 與 inpainting 換風格、換背景
-5. **量測** CLIP 分數隨 w 的變化，並對有人物的提示詞做偏差稽核
+1. **找到工具**：問 AI 推薦模型，到 Hub 核對 T4、diffusers、授權，說出為什麼選 SD1.5
+2. **使用並調整**：用英文提示詞生成；調步數、w、seed、負面提示詞、img2img 的 strength
+3. **說明** CLIP 把文字和圖放進同一個空間，並自己寫餘弦相似度
+4. **畫出** SD 的一步去噪，說出負面提示詞為什麼要 w ＞ 1
+5. **換背景並稽核**：遮罩、inpainting（認得 9 通道是模型手術）、量產品有沒有被改
+6. **量測與交付**：CLIP 分數、偏差稽核、Gradio 工作室；為新的需求單填解決方案卡
 
 <!--
-★ 目標（1 分）。不教：cross-attention 的公式（L17 才教注意力）、排程器數學（附錄只認名字）、ControlNet 實作（講師示範）、SDXL。
+★ 目標（1 分）。不教：cross-attention 的公式（L17 才教注意力）、排程器數學（附錄只認名字）、ControlNet 實作（附錄，講師示範）、SDXL（第 6–7 頁說明為什麼不選）。
 -->
 
 ---
 
-<div class="eyebrow">00 · Frame · 回到 L07</div>
+<div class="eyebrow">00 · Frame · 回到 L13</div>
 
-# 512px 在 T4 上跑得動，是因為不在像素上去噪
+# L13 只認得 1000 個類別：今天條件換成一段文字
 
 <div class="grid grid-cols-3 gap-4 mt-4" style="font-size:18px">
-<div class="node"><strong>像素</strong><small>512×512×3 ＝ 786,432</small></div>
-<div class="node node--primary"><strong>SD 的潛在空間</strong><small>4×64×64 ＝ 16,384（小 48 倍，L07）</small></div>
-<div class="node node--warm"><strong>條件</strong><small>L13 類別編號 → 今天一段文字</small></div>
+<div class="node"><strong>L13 的條件</strong><small>類別編號 y（0～999）：清單外的名稱，它不認得（L13 第 10 頁）</small></div>
+<div class="node node--warm"><strong>今天的條件</strong><small>一段英文：「white wireless earbuds on a wooden desk, morning light…」</small></div>
+<div class="node node--primary"><strong>其他幾乎不變</strong><small>VAE 壓過的小圖（L07）、去噪網路（L11）、CFG 的 w（L13）</small></div>
 </div>
 
 <div style="font-size:19px" class="mt-4">
 
-- L11、L13 的去噪 U-Net，搬到 4 × 64 × 64 的潛在空間裡做
-- 最後才用 L07 的 VAE 解碼器還原成 512 × 512 的照片
-- 唯一的新零件：把文字變成向量的**文字編碼器**（CLIP）
+- 企劃文字什麼都能寫：場景、光線、材質、構圖
+- 換背景：只重畫背景，產品不能被改
+- 先找一個已經會這兩件事、T4 跑得動、能商用的模型
 
 </div>
 
-<div class="takeaway mt-3">Stable Diffusion ＝ 在小 48 倍的空間裡做 L13 的條件去噪，條件換成文字。</div>
+<div class="takeaway mt-3">L13 的限制就是今天的起點：條件從編號換成文字，其他幾乎都不變。</div>
 
 <!--
-★ Frame（4 分）：數字全部來自 L07 的投影片（786,432、16,384、48 倍），不重講 VAE。
+★ Frame（3 分）：請學員回想 L13 第 10 頁：our brand sneaker does not exist。今天的模型吃的是一段文字，所以什麼都能寫；但「我們自己的產品」還是畫不準，那是 L15 的事。
 -->
 
 ---
 
-<div class="eyebrow">01 · Try（先看結果）</div>
+<div class="eyebrow">01 · Find（找工具）· 問 AI</div>
 
-# 企劃文字 → 一張情境照
+# 先問 AI：文字生圖＋換背景，用哪個模型？
 
-<div class="grid grid-cols-[1fr_1.2fr] gap-6 mt-2">
+<div class="grid grid-cols-[1fr_1.1fr] gap-6 mt-2" style="font-size:18px">
 <div>
 
-<img class="photo" src="/lab14-run-brief.png" alt="SD1.5 生成的情境照：木頭桌面上有筆電、一杯咖啡和白色耳機充電盒（咖啡盤有明顯的變形）" style="width:100%;max-height:300px;object-fit:contain">
-<div class="shot-cap">Colab T4 實跑：seed 0、25 步、w＝7.5，4.8 秒，VRAM 峰值 2.81 GB（咖啡盤形狀怪：要人工審）</div>
+- 「一段文字 → 一張圖」＝ <strong>text-to-image</strong>（文字生成影像）
+- 「只重畫一部分」＝ <strong>inpainting</strong>（局部重繪）
+- 和 L13 一樣：先把需求講給 ChatGPT（或任何聊天 AI）聽，請它推薦
+- 這次要特別寫出：<b>T4</b>、<b>要商用</b>、<b>也要換背景</b>
+
+</div>
+<div>
+
+<PromptBox>我想用一段英文描述生成產品情境照，也要幫現有的產品照換背景，在 Colab 的 T4 上跑。在 Hugging Face 上你會推薦哪些模型？每個請列出：Hub 上的模型 ID、輸出圖的大小、能不能用 diffusers 載入、有沒有 inpainting（換背景）的版本、授權能不能商用。</PromptBox>
+
+</div>
+</div>
+
+<div class="takeaway mt-3">把限制寫進問題，AI 的推薦才好核對；它列的東西一樣要到 Hub 上看：下一頁是講師核對的結果。</div>
+
+<!--
+★ 問 AI（3 分）：和 L13 第 5 頁同一招，這是第二次用。提示詞裡的每一個要求，就是下一頁表格的一欄。講師 2026-12-07 用 ChatGPT 問過，文字生圖的部分它推薦 SDXL 1.0 base 和 SDXL-Turbo（下一頁對答案）。學員的 AI 如果推薦了別的，用同一張表判斷。
+-->
+
+---
+
+<div class="eyebrow">01 · Find · 篩選</div>
+
+# 核對 AI 的推薦：兩個都是 SDXL，T4 和授權過不過？
+
+<table class="mt-1" style="font-size:16px">
+<thead><tr><th style="width:34%">AI 推薦（Hub ID）</th><th>出圖</th><th>fp16 權重</th><th>inpainting 版</th><th>授權</th><th style="width:18%">合不合用</th></tr></thead>
+<tbody>
+<tr><td><strong>stabilityai/stable-diffusion-xl-base-1.0</strong></td><td>1024 × 1024</td><td>約 6.9 GB</td><td>有（diffusers 放的）</td><td>OpenRAIL++</td><td>能用，但大：T4 上慢</td></tr>
+<tr><td>stabilityai/sdxl-turbo</td><td>512 × 512，1–4 步</td><td>約 6.9 GB</td><td>沒有</td><td><b>非商業</b></td><td>要商用：<b>出局</b></td></tr>
+</tbody>
+</table>
+
+<div class="grid grid-cols-2 gap-5 mt-3" style="font-size:17px">
+<div class="node node--warm"><strong>授權先看</strong><small>SDXL-Turbo 的授權 <code>sai-nc-community</code>：商用要另外向 Stability 申請。AI 沒提醒這一點</small></div>
+<div class="node node--primary"><strong>現場追問 AI</strong><small>「要在 Colab 免費 T4 上跑、也要有 inpainting 版本、可以商用，有沒有更小的？」</small></div>
+</div>
+
+<div class="takeaway mt-2">AI 推薦的都「存在」，但不一定跑得順、也不一定能商用：一欄一欄核對，不夠就再問一次。</div>
+
+<div class="src">ChatGPT 推薦：講師 2026-12-07 實問；Hub API 查授權、diffusers、權重大小、inpainting 版（2026-12-07）</div>
+
+<!--
+★ 篩選（4 分）：和學員自己 AI 的回答對照。SDXL base 什麼都符合，只是大：fp16 的 U-Net＋兩個文字編碼器＋VAE 約 6.9 GB，是 SD1.5（約 2.1 GB）的三倍多，原生 1024 × 1024，T4 上每張要等比較久（本課沒有實測，不報數字）。SDXL-Turbo 很快，但授權是 Stability 的非商業社群授權（sai-nc-community），模型卡寫商用要另外申請：今天的需求單要商用，直接出局。Hub 上搜 stabilityai 的 inpainting 也找不到 Turbo 的版本（2026-12-07）。
+現場示範：把右邊那句追問丟給 AI，看它會不會提到 SD1.5（回答不放在投影片上，以現場為準）。
+-->
+
+---
+
+<div class="eyebrow">01 · Find · 選模型</div>
+
+# 選 SD1.5 和 SD1.5 inpainting：小、同一家、能商用
+
+<table class="mt-1" style="font-size:16px">
+<thead><tr><th style="width:30%">候選</th><th>出圖大小</th><th>fp16 權重</th><th>inpainting 版</th><th>授權</th></tr></thead>
+<tbody>
+<tr><td>SDXL 1.0 base</td><td>1024 × 1024</td><td>約 6.9 GB</td><td>有</td><td>OpenRAIL++</td></tr>
+<tr><td>SDXL-Turbo</td><td>512 × 512</td><td>約 6.9 GB</td><td>沒有</td><td>非商業</td></tr>
+<tr><td><strong>stable-diffusion-v1-5/stable-diffusion-v1-5</strong></td><td>512 × 512</td><td><strong>約 2.1 GB</strong></td><td><strong>有，同一家</strong></td><td>CreativeML OpenRAIL-M</td></tr>
+</tbody>
+</table>
+
+<div class="grid grid-cols-3 gap-4 mt-3" style="font-size:16px">
+<div class="node node--primary"><strong>選 SD1.5</strong><small>T4 上 512 × 512、25 步約 5 秒（上一版實跑）；生圖和換背景同一家：同一個 VAE、同一種提示詞</small></div>
+<div class="node node--warm"><strong>授權</strong><small>條文沒有禁止商用，但列了禁止的用途；模型卡又寫「僅供研究」：上線前問法務（第 29 頁）</small></div>
+<div class="node"><strong>SDXL 什麼時候選</strong><small>有更大的 GPU、要 1024 的大圖時；用法幾乎一樣</small></div>
+</div>
+
+<div class="src">Hub API（2026-12-07）；原始的 runwayml repo 已下架，這是社群維護的鏡像；SD1.5 的時間與 VRAM：research/lab-runs.md 第 1、3 次</div>
+
+<!--
+★ 選模型（3 分）：常見誤解：越新、越大越好。今天的限制是 T4 免費額度和「兩件事都要做」：SD1.5 小三倍，而且有同一家的 inpainting 版本，換背景時提示詞的寫法一樣。L02、L07 用過的就是它。
+授權：CreativeML OpenRAIL-M 允許使用和散布，但附件列了禁止的用途；這個鏡像的模型卡「用途」段寫「僅供研究」。本課非營利，課堂可以用；公司真的要上線，交給法務判斷。
+-->
+
+---
+
+<div class="eyebrow">01 · Find · 問用法</div>
+
+# 模型卡讀不完：先問 AI，問對三題
+
+<div class="grid gap-5 mt-1" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+<div>
+
+<PromptBox>我要在 Colab（T4）用 Hugging Face 的 stable-diffusion-v1-5/stable-diffusion-v1-5 生成產品情境照。請回答：<br>
+1. 要用 diffusers 的哪一個 pipeline？要 import 什麼？<br>
+2. 怎麼從 Hugging Face 下載、放到 GPU？精度要設什麼才省記憶體？<br>
+3. 要怎麼用一段文字產生圖片？<br>
+請附上 diffusers 文件的出處。</PromptBox>
+
+</div>
+<div class="flex flex-col gap-2" style="font-size:15px">
+<div class="node node--primary"><strong>答得出這三題，就能呼叫模型</strong><small>1–2 題 → 載入（下一頁 A1）<br>第 3 題 → 文字生圖（下一頁 A2）</small></div>
+<div class="node node--warm"><strong>核對</strong><small>和 diffusers 文件 <code>StableDiffusionPipeline</code> 的 Example 比；AI 和文件都可能錯，以程式為準</small></div>
+</div>
+</div>
+
+<div class="takeaway mt-2">和 L13 同樣三題：用哪個 pipeline、怎麼載入、怎麼呼叫出我要的結果。把答案記下來，下一頁要填。</div>
+
+<CellRef id="S1" kind="run">打開 <code>lab14-sd-studio.ipynb</code>（執行階段 <strong>T4 GPU</strong>）；確認印出 <code>GPU: Tesla T4</code></CellRef>
+
+<div class="src">diffusers 文件：Stable Diffusion text-to-image（S13）</div>
+
+<!--
+★ 問用法（3 分）：L13 第 8 頁的三題，只換模型和任務；這一次學員應該能自己改寫。
+參考答案：1. StableDiffusionPipeline（from diffusers import StableDiffusionPipeline）。2. StableDiffusionPipeline.from_pretrained("stable-diffusion-v1-5/stable-diffusion-v1-5", torch_dtype=torch.float16).to("cuda")。3. pipe(prompt="...")，圖在 .images[0]；要固定結果就給 generator。
+現場示範：講師接著問 AI「生成的圖有我不要的東西（字、浮水印、人的手），怎麼讓它不要畫？」→ negative_prompt（第 12 頁 B2 會用到）。
+S1 要裝固定版本的 diffusers 和 transformers，約 1 分；裝完如果 import 失敗，重新啟動工作階段再跑 S1。
+-->
+
+---
+
+<div class="eyebrow">02 · Try（先用現成的）</div>
+
+# 第一次生成：載入，再把企劃文字變成照片
+
+<CellRef id="A1" kind="todo" prompt>在 A1 格，import <PromptBlank id="try.a1-pipe" hint="pipeline 名稱" /> pipeline。用這個 pipeline 從 Hugging Face 下載 <PromptBlank id="try.a1-model" hint="模型變數" /> 模型，精度設成 <PromptBlank id="try.a1-dtype" hint="精度" />（S1 存在 dtype），再搬到 <PromptBlank id="try.a1-gpu" hint="?" />PU 上（S1 的 device），存成 pipe。<br>
+規則：只改 A1 的兩個 TODO；不要加別的 import；每行上面加一行中文註解。</CellRef>
+
+<CellRef id="A2" kind="todo" prompt>在 A2 格，把 PROMPT 交給 pipe 的 <PromptBlank id="try.a2-arg" hint="參數名稱" /> 生成圖片，步數 STEPS，用 SEED 固定圖片生成的隨機性，把生成的第一張圖存成 img。<br>
+規則：只改 A2 的 TODO；不要加 import；上面加一行中文註解。</CellRef>
+
+<div class="grid gap-5 mt-2 items-center" style="grid-template-columns:minmax(0,0.42fr) minmax(0,1.58fr)">
+<div>
+
+<img class="photo" src="/lab14-run-brief.png" alt="SD1.5 生成的情境照：木頭桌面上有筆電、一杯咖啡和白色耳機充電盒（咖啡盤有明顯的變形）" style="width:100%;max-height:150px;object-fit:contain">
+
+</div>
+<div style="font-size:16px">
+
+**企劃文字**：夏季新品：白色無線耳機，放在木頭書桌上，旁邊有咖啡和筆電，早晨窗光，溫暖、乾淨<br>
+**PROMPT**：講師改寫的英文（S1 裡）
+
+<div class="expect">上一版實跑（T4，2026-11-25）：下載 3.94 GB、載入 57 秒；512 × 512、25 步 4.8 秒，VRAM 峰值 2.81 GB。咖啡盤形狀怪：要人工審</div>
+
+</div>
+</div>
+
+<!--
+★ Try（8 分）：空格用第 8 頁 AI 的回答來填，填完再按複製（空格沒填會複製成「（空白）」）。
+答案：A1：StableDiffusionPipeline、MODEL_ID、float16、G（GPU）。A2：prompt。
+下載約 4 GB，全班一起下載可能比較慢：等的時候講第 6–7 頁的核對。A1 其他行已經寫好：把排程器換成 DPM-Solver（L13 B2 用過），25 步就夠清楚。
+數字是上一版筆記本的實跑（同樣的模型和設定，當時關掉了 safety checker）；新版待整本 T4 重跑。
+問學員：圖裡有沒有「不合理」的地方？（咖啡盤變形）→ 生成圖一定要人工看。
+學員跟做：A1 約 2 分（下載）、A2 寫 2 分、跑約 5 秒。
+-->
+
+---
+
+<div class="eyebrow">02 · Try · 預測</div>
+
+# 先猜：企劃文字直接用中文丟進去，會怎樣？
+
+<div class="grid grid-cols-[1fr_1fr] gap-6 mt-3" style="font-size:18px">
+<div>
+
+同一個種子、同樣步數，只把 PROMPT 換成中文的 BRIEF：
+
+<table class="fill tight vlines mt-2">
+<thead><tr><th style="width:38%"></th><th>你的答案</th></tr></thead>
+<tbody>
+<tr><td>先猜：會畫出什麼？</td><td class="blank"><FillIn id="zh.guess" hint="例：一樣的耳機照……" /></td></tr>
+<tr><td>跑完：實際看到什麼？</td><td class="blank"><FillIn id="zh.saw" /></td></tr>
+<tr><td>中文切成幾個 token？</td><td class="blank"><FillIn id="zh.tokens" hint="A3 印出的數字" /></td></tr>
+</tbody>
+</table>
+
+<FillClear group="zh" />
+
+</div>
+<div>
+
+<div class="node node--warm"><strong>為什麼？先記著</strong><small>答案在第 18–19 頁：用 CLIP 量「圖和這句話有多配」，中文那一句排最後</small></div>
+
+</div>
+</div>
+
+<CellRef id="A3" kind="run">同一個種子，中文企劃 vs 英文提示詞並排；印出兩者各切成幾個 token</CellRef>
+
+<div class="expect">待 T4 實跑（新的一格）</div>
+
+<!--
+★ 預測（3 分）：先寫預測再跑。預期：中文的圖和需求無關或很怪，因為 SD1.5 的文字編碼器（CLIP）是用英文網路資料訓練的；中文會被切成很多「看不懂」的小片段（token），太長還會被截掉（最多 77 個）。實際畫面以 A3 的輸出為準。
+這一頁留一個問題給 Open：第 18–19 頁用 CLIP 分數回答。
+學員跟做：A3 約 10 秒。
+-->
+
+---
+
+<div class="eyebrow">03 · Adapt（調旋鈕）· 參數</div>
+
+# 步數 × 指導強度 w：一次只改一個
+
+<div class="grid grid-cols-[1.25fr_1fr] gap-6 mt-2">
+<div>
+
+<img class="photo" src="/lab14-run-param-grid.png" alt="三列四行的網格：列是 10、25、50 步，行是 w 等於 1、4、7.5、12；w 等於 1 的那一行畫面糊成一團，w 越大產品越清楚" style="width:100%;max-height:235px;object-fit:contain">
+<div class="shot-cap">上一版實跑（T4，seed 0）：列＝10／25／50 步，行＝w 1／4／7.5／12</div>
 
 </div>
 <div style="font-size:17px">
 
-**企劃文字**：夏季新品：白色無線耳機，放在木頭書桌上，旁邊有咖啡和筆電，早晨窗光，溫暖、乾淨
-
-**提示詞（英文）**：<code style="font-size:16px">product photo of white wireless earbuds with charging case on a wooden desk, coffee cup and laptop in background, soft morning window light, warm, clean, high detail</code>
+- **步數**：25 步約 2.5–5 秒、50 步約 7.5 秒；25 步之後變化不大
+- **w**（<code>guidance_scale</code>）：L13 的那一行；w＝1 一整行都糊，也最快
+- **seed**：同 seed ＋ 同設定 → 同一張圖（L13 B1）
+- **負面提示詞**：下一頁
 
 </div>
 </div>
 
-<div class="takeaway mt-3">先猜：企劃文字直接用中文丟進去，會怎樣？第 2 部分會量給你看。</div>
+<CellRef id="B1" kind="run">同一個種子，步數 10／25／50 × w 1／4／7.5／12，共 12 張；每格標秒數</CellRef>
+
+<div class="takeaway mt-2">一次只改一個參數，才知道是哪個參數造成的改變。</div>
 
 <!--
-★ 示範（4 分）：提示詞是講師從企劃文字改寫的英文；SD1.5 的文字編碼器只訓練過英文（下一頁）。
+★ 參數（5 分）：先問：L13 看過 w＝1 的跑鞋，這裡會怎樣？（一樣糊）。SD1.5 的預設 w 是 7.5，比 DiT 的 4 大：不同模型的「剛好」不一樣，要自己掃。
+學員跟做：B1 約 1 分。
 -->
 
 ---
 
-<div class="eyebrow">02 · Open（打開黑盒子）· CLIP 1</div>
+<div class="eyebrow">03 · Adapt · 負面提示詞</div>
+
+# 負面提示詞：叫它不要畫什麼
+
+<div class="grid grid-cols-[1fr_1.1fr] gap-6 mt-2">
+<div><img class="photo" src="/lab14-run-negative.png" alt="兩張圖：左邊沒有負面提示，水瓶上有文字；右邊加了負面提示，文字不見了，畫面也比較清楚" style="width:100%"><div class="shot-cap">上一版實跑（T4，seed 1、w＝7.5）：左邊瓶身有字，右邊沒有</div></div>
+<div style="font-size:18px">
+
+- 第 8 頁的現場追問：AI 告訴你 pipe 的哪一個參數管這件事（填進 B2 的空格）
+- 今天的 NEG：<code>people, hands, text, watermark, blurry</code>
+- B2 最後多跑一次 w＝1：有沒有負面提示詞，兩張圖並排；一樣嗎？為什麼 → 第 21 頁
+
+</div>
+</div>
+
+<CellRef id="B2" kind="todo" prompt>在 B2 格，用同一個 PROMPT、步數 STEPS，用 SEED + 1 固定圖片生成的隨機性，再把 NEG 交給 pipe 的 <PromptBlank id="adapt.b2-arg" hint="參數名稱" />，把生成的第一張圖存成 with_neg。<br>
+規則：只改 B2 的 TODO；不要加 import；上面加一行中文註解。</CellRef>
+
+<div class="expect">T4 實跑（2026-12-07）：w＝1 的兩張圖最大差異 0：一模一樣</div>
+
+<!--
+★ 負面提示詞（5 分）：答案：negative_prompt。L02 留下的問題：「負面提示詞有時候沒作用」，這一格最後就是答案的伏筆：w＝1 時兩張圖一模一樣（2026-12-07 T4 實跑：最大差異 0），第 21 頁解釋為什麼。
+學員跟做：B2 寫 2 分、跑約 20 秒。
+-->
+
+---
+
+<div class="eyebrow">03 · Adapt · img2img</div>
+
+# img2img（以圖生圖）：strength＝要加多少雜訊
+
+<img class="photo" src="/lab14-run-img2img.png" alt="五張圖：原圖、strength 0.3、0.5 幾乎一樣，0.7 出現閃亮的光點，0.9 變成另一張構圖" style="width:100%;max-height:215px;object-fit:contain">
+<div class="shot-cap">上一版實跑（T4，seed 0、25 步，實際跑 7／12／17／22 步），提示詞要「冬天」</div>
+
+<div class="grid grid-cols-3 gap-4 mt-1" style="font-size:16px">
+<div class="node"><strong>strength 小（0.3、0.5）</strong><small>雜訊太少：幾乎改不動</small></div>
+<div class="node node--primary"><strong>0.7</strong><small>開始改，但這次只多了光點，沒有雪</small></div>
+<div class="node node--warm"><strong>strength 大（0.9）</strong><small>幾乎變回純雜訊：構圖也換了</small></div>
+</div>
+
+<CellRef id="B3" kind="run">A2 的情境照當起點，strength 0.3／0.5／0.7／0.9 換成冬天；印出實際走的步數</CellRef>
+
+<div class="takeaway mt-2">和 L12 一樣：部分加噪再去噪；實際走的步數 ≈ strength × 步數。</div>
+
+<!--
+★ img2img（4 分）：常見誤解：strength 是「風格強度」。它是「從第幾步開始去噪」：strength 0.3、25 步 → 只走最後約 7 步。L12 用同樣的想法把瑕疵「修掉」，今天用來換風格。img2img 共用 pipe 的權重（pipe.components），不多佔 VRAM。
+學員跟做：B3 約 20 秒。
+-->
+
+---
+
+<div class="eyebrow">04 · Open（打開黑盒子）· 組成</div>
+
+# 打開 pipeline：L11 的那一步，條件換成文字
+
+<div class="grid gap-5 mt-1 items-center" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+<div>
+
+<DenoiseStep scheduler />
+
+</div>
+<div style="font-size:14px">
+
+- **U-Net**＝Noise Predicter：L11 的 U-Net（L13 是 transformer）
+- 多吃一段**文字**：提示詞先變成 77 個向量（第 16–17 頁），每一層都去「查」（第 20 頁）
+- **scheduler**：A1 換成 DPM-Solver，不加新的 z
+- 多一塊 **vae**：下一頁
+
+<div class="muted" style="font-size:13px">圖是 L11 的（示意）：SD 其實在壓過的小圖上做</div>
+
+</div>
+</div>
+
+<CellRef id="C1" kind="run">列出零件；印出 U-Net 的參數量、輸入通道、潛在大小，文字向量的 shape</CellRef>
+
+<div class="expect">上一版實跑（T4）：U-Net 860M 參數、輸入通道 4、潛在 64 × 64；文字編碼器輸出 (1, 77, 768)</div>
+
+<!--
+★ 組成（4 分）：指著圖：和 L13 第 13 頁同一張，transformer 換回 U-Net，類別 y 換成文字。學員在 C1 看到的零件：vae、text_encoder、tokenizer、unet、scheduler，還有 safety_checker（風險頁再說）。
+(1, 77, 768)：1 句提示詞、最多 77 個 token、每個 token 768 個數字。
+學員跟做：C1 幾秒。
+-->
+
+---
+
+<div class="eyebrow">04 · Open · 潛在空間（回顧 L07、L13）</div>
+
+# 四個零件，都在 VAE 壓過的小圖上做
+
+<svg viewBox="0 0 760 300" style="width:100%;max-height:285px" role="img" aria-label="中間淡藍色區域是潛在空間 4 乘 64 乘 64。上排訓練：照片經 VAE 編碼成 z0，加雜訊得到 z_t，U-Net 加上文字猜雜訊。下排生成：純雜訊 z_T 經 U-Net 和 scheduler 走 25 步得到 z0，VAE 解碼成 512 乘 512 的情境照。上方的文字編碼器把提示詞變成 77 乘 768 的向量，送進兩排的 U-Net">
+  <defs><marker id="lt-a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--muted-text)"/></marker></defs>
+  <rect x="184" y="4" width="412" height="292" rx="12" fill="var(--soft-blue)" opacity="0.7"/>
+  <text x="390" y="24" text-anchor="middle" style="font-size:15px;font-weight:700" fill="var(--primary)">潛在空間：4 × 64 × 64（16,384 個數字）</text>
+  <text x="12" y="24" style="font-size:14px;font-weight:700" fill="var(--muted-text)">訓練（SD 作者做的）</text>
+  <text x="604" y="24" style="font-size:14px" fill="var(--muted-text)">像素：512 × 512 × 3</text>
+  <text x="12" y="172" style="font-size:14px;font-weight:700" fill="var(--muted-text)">生成（我們跑的）</text>
+  <image href="/taipei-street.jpg" x="12" y="38" width="100" height="90" preserveAspectRatio="xMidYMid slice"/>
+  <text x="62" y="146" text-anchor="middle" style="font-size:13px">照片＋說明文字</text>
+  <polygon points="122,46 172,62 172,112 122,128" fill="var(--soft-teal)" stroke="var(--secondary)" stroke-width="2"/>
+  <text x="147" y="92" text-anchor="middle" style="font-size:13px;font-weight:700" fill="var(--secondary)">編碼</text>
+  <line x1="174" y1="85" x2="196" y2="85" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#lt-a)"/>
+  <image href="/lab07-sd-latent-channels.png" x="200" y="40" width="88" height="88"/>
+  <text x="244" y="146" text-anchor="middle" style="font-size:13px">z₀</text>
+  <line x1="292" y1="85" x2="320" y2="85" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#lt-a)"/>
+  <circle cx="340" cy="85" r="16" fill="var(--soft-amber)" stroke="var(--warm-accent)" stroke-width="2"/>
+  <text x="340" y="92" text-anchor="middle" style="font-size:20px;font-weight:700" fill="var(--warm-accent)">＋</text>
+  <text x="340" y="56" text-anchor="middle" style="font-size:13px" fill="var(--warm-accent)">雜訊 ε</text>
+  <line x1="358" y1="85" x2="386" y2="85" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#lt-a)"/>
+  <image href="/lab07-sd-latent-channels.png" x="390" y="40" width="88" height="88"/>
+  <image href="/noise-gray-eps.png" x="390" y="40" width="88" height="88" opacity="0.6" style="image-rendering:pixelated"/>
+  <text x="434" y="146" text-anchor="middle" style="font-size:13px">z_t</text>
+  <line x1="480" y1="85" x2="500" y2="85" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#lt-a)"/>
+  <rect x="503" y="56" width="88" height="58" rx="9" fill="#fff" stroke="var(--primary)" stroke-width="2"/>
+  <text x="547" y="80" text-anchor="middle" style="font-size:13px;font-weight:700">U-Net＋文字</text>
+  <text x="547" y="101" text-anchor="middle" style="font-size:12px" fill="var(--muted-text)">猜 ε（MSE）</text>
+  <rect x="612" y="56" width="140" height="58" rx="9" fill="var(--soft-amber)" stroke="var(--warm-accent)" stroke-width="2"/>
+  <text x="682" y="80" text-anchor="middle" style="font-size:13px;font-weight:700">文字編碼器（CLIP）</text>
+  <text x="682" y="101" text-anchor="middle" style="font-size:12px" fill="var(--muted-text)">提示詞 → 77 × 768</text>
+  <line x1="612" y1="85" x2="594" y2="85" stroke="var(--warm-accent)" stroke-width="2" marker-end="url(#lt-a)"/>
+  <path d="M682,116 C682,160 360,150 345,206" fill="none" stroke="var(--warm-accent)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#lt-a)"/>
+  <image href="/noise-gray-eps.png" x="200" y="186" width="88" height="88" style="image-rendering:pixelated"/>
+  <text x="244" y="291" text-anchor="middle" style="font-size:13px">z_T：純雜訊</text>
+  <line x1="292" y1="230" x2="384" y2="230" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#lt-a)"/>
+  <text x="338" y="222" text-anchor="middle" style="font-size:13px;font-weight:700">U-Net</text>
+  <text x="338" y="252" text-anchor="middle" style="font-size:12px" fill="var(--muted-text)">＋scheduler</text>
+  <text x="338" y="268" text-anchor="middle" style="font-size:12px" fill="var(--muted-text)">走 25 步</text>
+  <image href="/lab07-sd-latent-channels.png" x="390" y="186" width="88" height="88"/>
+  <text x="434" y="291" text-anchor="middle" style="font-size:13px">z₀</text>
+  <line x1="480" y1="230" x2="604" y2="230" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#lt-a)"/>
+  <polygon points="608,206 658,190 658,270 608,254" fill="var(--soft-teal)" stroke="var(--secondary)" stroke-width="2"/>
+  <text x="633" y="235" text-anchor="middle" style="font-size:13px;font-weight:700" fill="var(--secondary)">解碼</text>
+  <line x1="660" y1="230" x2="668" y2="230" stroke="var(--muted-text)" stroke-width="2"/>
+  <image href="/lab14-run-brief.png" x="670" y="190" width="84" height="84"/>
+  <text x="712" y="291" text-anchor="middle" style="font-size:13px">512 × 512 的圖</text>
+</svg>
+
+<div class="shot-cap">街景和 4 個通道是 L07 的實跑：就是 SD 的這個 VAE；情境照是 A2 的輸出（上一版實跑）</div>
+
+<div class="grid grid-cols-2 gap-4 mt-1" style="font-size:15px">
+<div class="node"><strong>為什麼要壓</strong><small>512 × 512 × 3 ＝ 786,432 個數字；4 × 64 × 64 只剩 16,384 個（1/48，L07）：512px 才跑得動 T4</small></div>
+<div class="node node--warm"><strong>只有文字編碼器是新的</strong><small>VAE（L07）、U-Net（L06、L11）、scheduler（L11、L13）都學過；CLIP：下兩頁</small></div>
+</div>
+
+<!--
+★ 潛在空間（3 分）：和 L13 第 14 頁是同一張圖，三個地方不一樣：小圖是 64 × 64（L13 的 DiT 是 32 × 32）、去噪的是 U-Net、多了一個文字編碼器。這一次街景的 4 個通道不是示意：L07 用的就是 SD1.5 的 VAE。
+上排是 SD 作者訓練時做的：網路上的「圖＋說明文字」配對，圖壓成 z₀ 加噪，U-Net 看著文字猜雜訊。下排是我們跑的：生成時用不到編碼器。
+常見誤解：SD 在像素上去噪。U-Net 只看 4 × 64 × 64（C1 印出的 in_channels 4、sample_size 64）。
+-->
+
+---
+
+<div class="eyebrow">04 · Open · CLIP 1</div>
 
 # CLIP：一個空間裡，同時放文字和圖
 
 <div class="grid grid-cols-[1.15fr_1fr] gap-5 mt-1 items-center">
 <div>
 
-<svg viewBox="0 0 470 330" style="width:100%;max-height:300px" role="img" aria-label="三維座標軸的示意圖。從原點射出三對同色箭頭：藍色一對指向右上，終點是耳機照片和 headphones 這個詞；橘色一對指向左上，終點是背包照片和 backpack；綠色一對指向右下，終點是馬克杯照片和 mug。同一對的兩支箭頭方向幾乎一樣，不同對的方向差很多。">
+<svg viewBox="0 0 470 330" style="width:100%;max-height:270px" role="img" aria-label="三維座標軸的示意圖。從原點射出三對同色箭頭：藍色一對指向右上，終點是耳機照片和 headphones 這個詞；橘色一對指向左上，終點是背包照片和 backpack；綠色一對指向右下，終點是馬克杯照片和 mug。同一對的兩支箭頭方向幾乎一樣，不同對的方向差很多。">
   <defs>
     <marker id="c3-b" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--primary)"/></marker>
     <marker id="c3-o" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--warm-accent)"/></marker>
     <marker id="c3-g" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--secondary)"/></marker>
     <marker id="c3-ax" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa5b4"/></marker>
   </defs>
-  <!-- 座標軸 -->
   <line x1="200" y1="200" x2="455" y2="200" stroke="#9aa5b4" stroke-width="1.5" marker-end="url(#c3-ax)"/>
   <line x1="200" y1="200" x2="200" y2="14" stroke="#9aa5b4" stroke-width="1.5" marker-end="url(#c3-ax)"/>
   <line x1="200" y1="200" x2="90" y2="300" stroke="#9aa5b4" stroke-width="1.5" marker-end="url(#c3-ax)"/>
   <text x="418" y="220" style="font-size:14px;font-family:'Noto Sans TC'" fill="var(--muted-text)">維度 1</text>
   <text x="208" y="24" style="font-size:14px;font-family:'Noto Sans TC'" fill="var(--muted-text)">維度 2</text>
   <text x="40" y="318" style="font-size:14px;font-family:'Noto Sans TC'" fill="var(--muted-text)">維度 3</text>
-  <!-- 耳機：右上 -->
   <line x1="200" y1="200" x2="345" y2="78" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#c3-b)"/>
   <line x1="200" y1="200" x2="368" y2="108" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#c3-b)"/>
   <image href="/clip-headphones.jpg" x="320" y="10" width="62" height="62"/>
   <rect x="320" y="10" width="62" height="62" fill="none" stroke="var(--primary)" stroke-width="2"/>
   <text x="374" y="122" style="font-size:16px;font-family:monospace" fill="var(--primary)">"headphones"</text>
-  <!-- 背包：左上 -->
   <line x1="200" y1="200" x2="92" y2="84" stroke="var(--warm-accent)" stroke-width="2.5" marker-end="url(#c3-o)"/>
   <line x1="200" y1="200" x2="128" y2="70" stroke="var(--warm-accent)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#c3-o)"/>
   <image href="/clip-backpack.jpg" x="30" y="30" width="62" height="62"/>
   <rect x="30" y="30" width="62" height="62" fill="none" stroke="var(--warm-accent)" stroke-width="2"/>
   <text x="96" y="58" style="font-size:16px;font-family:monospace" fill="var(--warm-accent)">"backpack"</text>
-  <!-- 馬克杯：右下 -->
   <line x1="200" y1="200" x2="322" y2="268" stroke="var(--secondary)" stroke-width="2.5" marker-end="url(#c3-g)"/>
   <line x1="200" y1="200" x2="286" y2="290" stroke="var(--secondary)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#c3-g)"/>
   <image href="/clip-mug.jpg" x="326" y="240" width="62" height="62"/>
@@ -175,35 +523,35 @@ class: cover
 </svg>
 
 </div>
-<div style="font-size:18px">
+<div style="font-size:17px">
 
 - 兩個編碼器：圖 → 512 個數字、文字 → 512 個數字，放進**同一個空間**
-- 實線箭頭＝圖，虛線箭頭＝文字；**同色＝同一對**
-- 訓練：網路上的「圖＋說明文字」配對，同一對拉到同一個方向，不同對推開
-- 這叫**對比式學習**（contrastive learning）
+- 實線＝圖，虛線＝文字；**同色＝同一對**
+- 訓練：「圖＋說明文字」配對，同一對拉近、不同對推開：**對比式學習**（contrastive learning）
+- SD 借用 CLIP 的**文字**編碼器，把提示詞變成向量
 
 </div>
 </div>
 
 <div class="takeaway mt-2">訓練完，「耳機的照片」和 "headphones" 這個詞，會指向差不多的方向。</div>
 
-<div class="src">示意：真正是 512 維，這裡只畫 3 維，位置不是實測。照片：L22 用 SD1.5 生成的虛構商品照。Radford et al., CLIP, 2021（S2，待確認）；SD1.5 用的是 CLIP 的文字編碼器</div>
+<div class="src">示意：真正是 512 維，這裡只畫 3 維，位置不是實測。照片：用 SD1.5 生成的虛構商品照。Radford et al., CLIP, 2021（S2）</div>
 
 <!--
-★ CLIP 1（5 分）：先指同一個顏色：藍色的照片和藍色的 "headphones" 幾乎同方向；再指不同顏色：耳機和馬克杯差很遠。訓練時，一批 N 對圖文做成 N × N 的表，對角線（同一對）拉近、其他格推遠；圖上每一種顏色就是對角線上的一格。文字用英文，是因為 CLIP 用英文網路資料訓練。
-contrastive（對比式）。CLIP 不會生成圖，它只會「比對」。SD 借用它的文字編碼器，把提示詞變成向量。CLIP 用英文網路資料訓練：中文提示詞的向量不可靠（「練習：同一張耳機圖，哪一句最配？」會量）。
+★ CLIP 1（4 分）：先指同一個顏色：藍色的照片和藍色的 "headphones" 幾乎同方向；再指不同顏色：耳機和馬克杯差很遠。訓練時，一批 N 對圖文做成 N × N 的表，對角線（同一對）拉近、其他格推遠；圖上每一種顏色就是對角線上的一格。
+CLIP 不會生成圖，它只會「比對」。CLIP 用英文網路資料訓練：中文提示詞的向量不可靠（第 10 頁的伏筆，第 18–19 頁量給你看）。
 -->
 
 ---
 
-<div class="eyebrow">02 · Open · CLIP 2</div>
+<div class="eyebrow">04 · Open · CLIP 2</div>
 
 # 餘弦相似度（cosine similarity）：先變單位向量，再內積
 
 <div class="grid grid-cols-2 gap-6 mt-1">
 <div>
 
-<svg viewBox="0 0 330 215" style="width:100%;max-height:205px" role="img" aria-label="二維座標上的單位圓。圖的向量 (3, 4) 除以長度 5 變成 (0.6, 0.8)，文字的向量 (4, 3) 變成 (0.8, 0.6)，兩支箭頭都落在半徑 1 的圓上，中間夾角 θ 很小，cos θ 等於 0.96。">
+<svg viewBox="0 0 330 215" style="width:100%;max-height:165px" role="img" aria-label="二維座標上的單位圓。圖的向量 (3, 4) 除以長度 5 變成 (0.6, 0.8)，文字的向量 (4, 3) 變成 (0.8, 0.6)，兩支箭頭都落在半徑 1 的圓上，中間夾角 θ 很小，cos θ 等於 0.96。">
   <defs>
     <marker id="cs-b" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--primary)"/></marker>
     <marker id="cs-ax" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa5b4"/></marker>
@@ -222,63 +570,45 @@ contrastive（對比式）。CLIP 不會生成圖，它只會「比對」。SD �
   <text x="186" y="170" style="font-size:15px;font-family:'Noto Sans TC'" fill="var(--text)">cos θ ＝ 0.6×0.8</text>
   <text x="192" y="190" style="font-size:15px;font-family:'Noto Sans TC'" fill="var(--text)">＋0.8×0.6 ＝ <tspan font-weight="bold">0.96</tspan></text>
 </svg>
-<div class="shot-cap" style="margin-top:0">① 照著算：先除以長度（變成長度 1），再內積</div>
+<div class="shot-cap" style="margin-top:0">照著算：先除以長度（變成長度 1），再內積</div>
 
 </div>
-<div>
+<div style="font-size:17px">
 
-<svg viewBox="0 0 330 215" style="width:100%;max-height:205px" role="img" aria-label="二維空間示意。耳機照片的向量從原點指向右上方；headphones 這個詞的向量方向幾乎一樣，夾角小，cos 大；mug 這個詞的向量指向右下方，夾角大，cos 小。">
-  <defs>
-    <marker id="cs-b2" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--primary)"/></marker>
-    <marker id="cs-g2" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--secondary)"/></marker>
-  </defs>
-  <circle cx="60" cy="120" r="4" fill="var(--text)"/>
-  <line x1="60" y1="120" x2="190" y2="50" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#cs-b2)"/>
-  <image href="/clip-headphones.jpg" x="194" y="10" width="54" height="54"/>
-  <rect x="194" y="10" width="54" height="54" fill="none" stroke="var(--primary)" stroke-width="2"/>
-  <line x1="60" y1="120" x2="200" y2="80" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#cs-b2)"/>
-  <text x="206" y="88" style="font-size:15px;font-family:monospace" fill="var(--primary)">"headphones"</text>
-  <line x1="60" y1="120" x2="185" y2="190" stroke="var(--secondary)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#cs-g2)"/>
-  <text x="192" y="200" style="font-size:15px;font-family:monospace" fill="var(--secondary)">"mug"</text>
-  <path d="M110,93 A57,57 0 0 1 114,105" fill="none" stroke="var(--primary)" stroke-width="2"/>
-  <text x="210" y="116" style="font-size:14px;font-family:'Noto Sans TC'" fill="var(--primary)">夾角小 → cos 大</text>
-  <path d="M110,93 A57,57 0 0 1 110,148" fill="none" stroke="var(--secondary)" stroke-width="2"/>
-  <text x="210" y="160" style="font-size:14px;font-family:'Noto Sans TC'" fill="var(--secondary)">夾角大 → cos 小</text>
-</svg>
-<div class="shot-cap" style="margin-top:0">② 同一張耳機照：方向一樣分數高，方向不同分數低（示意）</div>
+- 方向一樣 → 1，垂直 → 0，相反 → −1
+- 只看方向、不看長度：所以先除以長度
+- 很多張圖 × 很多句話：每一對都算一次，排成一張表 &#91;圖數, 文字數&#93;
 
 </div>
 </div>
 
-<div class="mt-1">
-<div>
+<CellRef id="C2" kind="todo" prompt>在 C2 格 clip_sim() 的 TODO 寫「餘弦相似度」。一步一行，存成冒號前的變數名稱。<br>
+1. im：圖的向量 out.image_embeds 除以自己的長度（norm，最後一維，keepdim）<br>
+2. tx：文字的向量 out.text_embeds，同樣除以自己的長度<br>
+3. 回傳：im 和 tx 每一對都做內積（矩陣乘法，tx 轉置），搬回 CPU<br>
+規則：只改 C2 的 TODO；不要加 import；每行上面加一行中文註解。</CellRef>
 
-```python
-im = out.image_embeds / out.image_embeds.norm(dim=-1, keepdim=True)
-tx = out.text_embeds / out.text_embeds.norm(dim=-1, keepdim=True)
-S = im @ tx.T          # [圖數, 文字數]
-```
-
-</div>
-</div>
-
-<div class="takeaway mt-1">CLIP 的分數不是「好不好看」，而是「圖和這句話的方向有多接近」。</div>
-
-<div class="src">圖 ② 是示意，不是實測分數；S3：<code>clip-vit-base-patch32</code> 的向量是 512 維（以筆記本輸出為準）</div>
+<div class="expect">上一版實跑（T4，seed 0）：3 × 3 表每一列都是對角線最大（0.293、0.299、0.344）</div>
 
 <!--
-★ CLIP 2（5 分）：先看圖 ①：(3, 4) 和 (4, 3) 長度都是 5，除以 5 之後落在長度＝1 的圓上，內積 0.96，就是夾角 θ 的 cos。方向一樣 → 1，垂直 → 0，相反 → −1。再看圖 ②：同一張耳機照，"headphones" 的箭頭幾乎同方向（分數高），"mug" 的箭頭方向差很多（分數低）。程式讀作：「每個向量除以自己的長度（變成長度 1），再兩兩做內積」。ML 課學過內積和距離；這裡只看方向、不看長度。實際的分數範圍看第 2 部分的輸出；比相對大小，不看絕對值。
+★ CLIP 2（5 分）：先看圖：(3, 4) 和 (4, 3) 長度都是 5，除以 5 之後落在長度＝1 的圓上，內積 0.96，就是夾角 θ 的 cos。ML 課學過內積和距離；這裡只看方向、不看長度。
+C2 的答案：im = out.image_embeds / out.image_embeds.norm(dim=-1, keepdim=True)；tx 同理；return (im @ tx.T).cpu()。
+CLIP 的分數不是「好不好看」，而是「圖和這句話的方向有多接近」；比相對大小，不看絕對值（0.3 已經算高）。
+學員跟做：C2 寫 2 分（下載 CLIP 約 600 MB）、跑約 10 秒。
 -->
 
 ---
 
-<div class="eyebrow">02 · Open · 練習</div>
+<div class="eyebrow">04 · Open · 練習</div>
 
 # 練習：同一張耳機圖，哪一句最配？
 
-<div class="muted" style="font-size:16px"><b>照著做</b>：在第 2 部分印出的 3 × 3 表找「圖2」那一列，最大的那一格就是它最配的句子。<br>現在換成同一張耳機圖配四句：先寫預測排名（1＝最高），再執行「tricky」那一格填實際分數。</div>
+<div class="muted" style="font-size:16px"><b>照著做</b>：在 C2 印出的 3 × 3 表找「圖2」那一列，最大的那一格就是它最配的句子。<br>現在換成右邊這張 A2 的耳機圖配四句：先寫預測排名（1＝最高），再執行 C3 填實際分數。</div>
 
-<table class="fill tight vlines mt-1">
+<div class="grid gap-4 mt-1 items-start" style="grid-template-columns:minmax(0,1fr) 200px">
+<div>
+
+<table class="fill tight vlines">
 <thead><tr><th style="width:46%">文字</th><th style="width:16%">預測排名</th><th>實際分數</th></tr></thead>
 <tbody>
 <tr><td><code>white wireless earbuds on a desk</code></td><td class="blank"><FillIn id="clip.r1" /></td><td class="blank"><FillIn id="clip.s1" hint="例：0.＿＿＿……" /></td></tr>
@@ -288,24 +618,31 @@ S = im @ tx.T          # [圖數, 文字數]
 </tbody>
 </table>
 
+</div>
+<div><img class="photo" src="/lab14-run-brief.png" alt="A2 生成的情境照：木頭桌上有筆電、咖啡杯和白色耳機充電盒" style="width:200px"><div class="shot-cap">四句都和這張圖比（A2，seed 0；C3 會再印一次）</div></div>
+</div>
+
 <FillClear group="clip" />
 
-<div class="muted mt-1" style="font-size:16px">想一想：差一個字（white／black）分數差多少？中文那一句排第幾？</div>
+<CellRef id="C3" kind="run">先顯示這張耳機圖，再配四句，印出每一句的餘弦相似度</CellRef>
+
+<div class="muted mt-1" style="font-size:16px">想一想：差一個字（white／black）分數差多少？中文那一句排第幾？和第 10 頁的猜測一樣嗎？</div>
 
 <!--
-★ 練習（6 分）：個人作業、不收回。重點是發現：只差一個顏色詞，分數差多少；中文句子排第幾（預期偏低，因為 CLIP 用英文資料訓練；以實跑為準）。
+★ 練習（5 分）：個人作業、不收回。重點是發現：只差一個顏色詞，分數差多少；中文句子排第幾（預期最低，因為 CLIP 用英文資料訓練）。
+學員跟做：C3 幾秒。
 -->
 
 ---
 hostOnly: true
 ---
 
-<div class="eyebrow">02 · Open · 練習解答</div>
+<div class="eyebrow">04 · Open · 練習解答</div>
 
 # 練習解答：差一個字，分數差多少
 
 <table class="vlines" style="font-size:18px">
-<thead><tr><th style="width:52%">文字</th><th>T4 實跑分數（seed 0）</th></tr></thead>
+<thead><tr><th style="width:52%">文字</th><th>上一版 T4 實跑分數（seed 0）</th></tr></thead>
 <tbody>
 <tr><td><code>white wireless earbuds on a desk</code></td><td>0.293（1）</td></tr>
 <tr><td><code>black wireless earbuds on a desk</code></td><td>0.270（2）</td></tr>
@@ -314,52 +651,22 @@ hostOnly: true
 </tbody>
 </table>
 
-<div class="takeaway mt-4">怎麼判斷：看排名，不看絕對值。只差一個字，分數只差約 0.02；中文句子排最後（0.170），就是提示詞要寫英文的證據。</div>
+<div class="takeaway mt-4">怎麼判斷：看排名，不看絕對值。只差一個字，分數只差約 0.02；中文句子排最後（0.170）：這就是第 10 頁「中文企劃畫不出來」的原因，提示詞要寫英文。</div>
 
 <!--
-★ 解答（2 分）：數字來自講師 T4 實跑（lab-runs.md，seed 0）。同一次實跑的 3 × 3 表：對角線 0.293／0.299／0.344，每一列都是對角線最大。學員的 seed 不同，分數會略有差異。
+★ 解答（2 分）：數字來自講師上一版的 T4 實跑（lab-runs.md，seed 0）；新版重跑後以 C3 的輸出為準。學員的 seed 不同，分數會略有差異。
 -->
 
 ---
 
-<div class="eyebrow">02 · Open · 今天的主角圖</div>
-
-# Stable Diffusion 的四個零件
-
-<div class="grid items-center mt-3" style="font-size:16px;grid-template-columns:19% 4% 23% 4% 23% 4% 19%;row-gap:6px">
-  <div class="node">提示詞<small>一段英文</small></div><span class="arrow text-center">→</span>
-  <div class="node node--warm"><strong>文字編碼器</strong><small>CLIP 的文字部分 → &#91;1, 77, 768&#93;</small></div>
-  <div></div><div></div><div></div><div></div>
-  <div></div><div></div>
-  <div class="arrow text-center" style="font-size:15px">↓ 交叉注意力</div>
-  <div></div><div></div><div></div><div></div>
-  <div class="node">純雜訊<small>&#91;1, 4, 64, 64&#93;</small></div><span class="arrow text-center">→</span>
-  <div class="node node--primary"><strong>U-Net × N 步</strong><small>L11 的去噪 ＋ L13 的 CFG</small></div><span class="arrow text-center">⇄</span>
-  <div class="node node--secondary"><strong>排程器</strong><small>決定每步減多少雜訊、走幾步</small></div><span class="arrow text-center">→</span>
-  <div class="node"><strong>VAE 解碼器</strong><small>L07 → &#91;1, 3, 512, 512&#93;</small></div>
-</div>
-
-<div class="muted mt-2" style="font-size:15px">77＝提示詞最多 77 個 token（太長會截斷）。SD 用每個 token 的向量（77 × 768）；第 2 部分量分數用的是小一號 CLIP 的整句向量（512）。shape 在 lab14 第 1 部分印出。</div>
-
-<div class="takeaway mt-3">每一塊都學過：VAE（L07）、U-Net（L06、L11）、CFG（L13）；只有文字編碼器是新的。</div>
-
-<div class="src">Rombach et al., Latent Diffusion, 2022（S4，待確認）；shape 與參數量以 lab14 第 1 部分的輸出為準</div>
-
-<!--
-★ 主角圖（6 分）：請學員對每一個方塊說出「哪一天學過」。77 是 CLIP 文字編碼器的最大 token 數（太長的提示詞會被截斷）；768 是 SD1.5 文字編碼器的寬度（待 T4 輸出確認）。
-常見誤解：SD 在像素上去噪。U-Net 只看 4 × 64 × 64。
--->
-
----
-
-<div class="eyebrow">02 · Open · 交叉注意力</div>
+<div class="eyebrow">04 · Open · 交叉注意力</div>
 
 # 文字怎麼進 U-Net：圖的每一塊去「查」每一個字
 
 <div class="grid grid-cols-[1fr_1fr] gap-6 mt-3 items-center">
 <div>
 
-<svg viewBox="0 0 320 200" style="width:100%" aria-label="左邊一張 4 乘 4 的潛在小格子，其中一格標亮；右邊一排詞：white、wireless、earbuds、desk；亮的那一格連到 earbuds 的線最粗">
+<svg viewBox="0 0 320 200" style="width:100%" role="img" aria-label="左邊一張 4 乘 3 的潛在小格子，其中一格標亮；右邊一排詞：white、wireless、earbuds、desk；亮的那一格連到 earbuds 的線最粗">
   <g stroke="var(--primary)" stroke-width="1" fill="var(--soft-blue)">
     <rect x="10" y="30" width="35" height="35"/><rect x="45" y="30" width="35" height="35"/><rect x="80" y="30" width="35" height="35"/><rect x="115" y="30" width="35" height="35"/>
     <rect x="10" y="65" width="35" height="35"/><rect x="45" y="65" width="35" height="35" fill="var(--warm-accent)"/><rect x="80" y="65" width="35" height="35"/><rect x="115" y="65" width="35" height="35"/>
@@ -390,93 +697,137 @@ hostOnly: true
 <div class="src">注意力（attention）的計算方式在 L17 教；今天只要這張圖</div>
 
 <!--
-★ 交叉注意力（4 分）：cross-attention（交叉注意力）。這張圖是示意，線的粗細不是實際數值。和 L13 對照：類別向量是「整張圖加同一個向量」；文字是「每一塊各自決定要聽哪個字」。
+★ 交叉注意力（2 分）：cross-attention（交叉注意力）。這張圖是示意，線的粗細不是實際數值。和 L13 對照：類別向量是「整張圖加同一個向量」；文字是「每一塊各自決定要聽哪個字」。
 -->
 
 ---
 
-<div class="eyebrow">03 · Adapt（調整）· 參數</div>
-
-# 參數：步數、指導強度 w、seed、負面提示詞
-
-<div class="grid grid-cols-[1.25fr_1fr] gap-6 mt-2">
-<div>
-
-<img class="photo" src="/lab14-run-param-grid.png" alt="三列四行的網格：列是 10、25、50 步，行是 w 等於 1、4、7.5、12；w 等於 1 的那一行畫面糊成一團，w 越大產品越清楚" style="width:100%;max-height:290px;object-fit:contain">
-<div class="shot-cap">Colab T4 實跑，seed 0：列＝10／25／50 步，行＝w 1／4／7.5／12；每格標秒數</div>
-
-</div>
-<div style="font-size:17px">
-
-- **步數**：25 步約 4 秒、50 步約 7.6 秒（實跑）；畫面在 25 步後變化不大
-- **w**（<code>guidance_scale</code>）：L13 的那一行；w＝1 一整行都糊（沒有 CFG），也最快（不用算兩次）
-- **seed**：同 seed ＋ 同設定 → 同一張圖（L02）
-- **負面提示詞**：下一頁
-
-</div>
-</div>
-
-<div class="takeaway mt-3">一次只改一個參數，才知道是哪個參數造成的改變。</div>
-
-<div class="src">lab14 第 3 部分</div>
-
-<!--
-★ 參數（3 分）：一次只改一個參數。網格以 T4 輸出為準。
--->
-
----
-
-<div class="eyebrow">03 · Adapt · 負面提示詞</div>
+<div class="eyebrow">04 · Open · 回顧 L13 CFG</div>
 
 # 負面提示詞：換掉 CFG 那一行的 ε_uncond
 
-<div class="node node--primary" style="font-size:21px;padding:10px;text-align:center">ε ＝ <s style="color:var(--muted-text)">ε_uncond</s> <b style="color:var(--warm-accent)">ε_neg</b> ＋ w ·（ε_cond − <b style="color:var(--warm-accent)">ε_neg</b>）</div>
+<div class="node node--primary" style="font-size:21px;padding:8px;text-align:center">ε ＝ <s style="color:var(--muted-text)">ε_uncond</s> <b style="color:var(--warm-accent)">ε_neg</b> ＋ w ·（ε_cond − <b style="color:var(--warm-accent)">ε_neg</b>）</div>
 
-<div class="grid grid-cols-[1fr_1.1fr] gap-6 mt-3">
-<div><img class="photo" src="/lab14-run-negative.png" alt="兩張圖：左邊沒有負面提示，水瓶上有文字；右邊加了負面提示，文字不見了，畫面也比較清楚" style="width:100%"><div class="shot-cap">Colab T4 實跑，seed 1、w＝7.5：左邊瓶身有字，右邊沒有</div></div>
-<div style="font-size:18px">
+<div class="grid gap-5 mt-2 items-center" style="grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr)">
+<div style="font-size:16px">
 
-- ε_neg：給「負面提示詞」時模型預測的雜訊
-- 讀作：「從負面提示詞出發，朝正面提示走 w 倍」＝ 離開不要的東西
-- w＝1：ε＝ε_cond，ε_neg 完全不參與 → 沒有作用（L02 的觀察）
+- ε_neg：給「負面提示詞」時 U-Net 猜的雜訊（沒給就是空字串，等於 ε_uncond）
+- 讀作：「從**不要的東西**出發，朝提示詞走 w 倍」＝ 離開不要的東西
+- w＝1：ε＝ε_cond，ε_neg 完全不參與 → **沒有作用**（B2 最後那兩張圖）
+
+<div class="muted mt-1" style="font-size:14px">箭頭＝照這個猜測，x_t 會被推往哪裡（L13 第 19 頁）；示意圖，真的空間有 16,384 維</div>
+
+</div>
+<div>
+
+<svg viewBox="0 0 430 275" style="width:100%;max-height:255px" role="img" aria-label="二維示意：灰色大橢圓是所有的圖，裡面下方的橘色小橢圓是有字、有浮水印的圖，右上的藍色小橢圓是乾淨的耳機照。左下的點是 x_t。灰色箭頭照 epsilon neg 走，指向有字的區域；藍色箭頭照 epsilon cond 走，偏向耳機照。兩個箭頭尖端之間的差，延長 4 倍，落在乾淨的耳機照區域裡，離有字的區域越來越遠">
+  <defs>
+  <marker id="n-g" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--muted-text)"/></marker>
+  <marker id="n-b" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--primary)"/></marker>
+  <marker id="n-w" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--warm-accent)"/></marker>
+  </defs>
+  <g style="font-size:14px">
+  <ellipse cx="250" cy="125" rx="170" ry="110" fill="#f1f1f1" stroke="#bdbdbd" stroke-width="1.5"/>
+  <text x="400" y="150" text-anchor="end" fill="var(--muted-text)">所有的圖</text>
+  <ellipse cx="210" cy="212" rx="50" ry="20" fill="var(--soft-amber)" stroke="var(--warm-accent)" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="262" y="232" fill="var(--warm-accent)" style="font-size:13px;font-weight:700">有字、浮水印、手</text>
+  <ellipse cx="255" cy="62" rx="62" ry="36" fill="var(--soft-blue)" stroke="var(--primary)" stroke-width="2"/>
+  <image href="/clip-headphones.jpg" x="284" y="48" width="28" height="28"/>
+  <text x="318" y="36" fill="var(--primary)" style="font-weight:700">乾淨的耳機照</text>
+  <circle cx="40" cy="250" r="7" fill="var(--text)"/>
+  <text x="54" y="270" fill="var(--text)">x_t（還很髒）</text>
+  <line x1="40" y1="250" x2="175" y2="208" stroke="var(--muted-text)" stroke-width="2.5" marker-end="url(#n-g)"/>
+  <text x="92" y="248" fill="var(--muted-text)" style="font-weight:700">ε_neg</text>
+  <line x1="40" y1="250" x2="190" y2="160" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#n-b)"/>
+  <text x="44" y="212" fill="var(--primary)" style="font-weight:700">ε_cond</text>
+  <line x1="175" y1="208" x2="235" y2="56" stroke="var(--warm-accent)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#n-w)"/>
+  <line x1="175" y1="208" x2="190" y2="160" stroke="var(--warm-accent)" stroke-width="4"/>
+  <g fill="var(--warm-accent)" style="font-size:13px;font-weight:700">
+  <circle cx="175" cy="208" r="4"/>
+  <circle cx="190" cy="160" r="4"/><text x="196" y="166">w＝1</text>
+  <circle cx="235" cy="56" r="5"/><text x="232" y="128">w＝7.5</text>
+  </g>
+  </g>
+</svg>
 
 </div>
 </div>
 
-<div class="takeaway mt-3">負面提示詞不是「禁止清單」，而是 CFG 的起點；所以只有 w ＞ 1 才有用。</div>
-
-<div class="src">S6：diffusers 在 w ≤ 1 時不做 CFG（待確認）</div>
+<div class="takeaway mt-1">負面提示詞不是「禁止清單」，而是 CFG 的起點；所以只有 w ＞ 1 才有用。</div>
 
 <!--
-★ 負面提示詞（3 分）：L02 留下的問題在這裡解答。把 L13 的 CFG 那一行寫在白板上，劃掉 ε_uncond、換成 ε_neg。
+★ 負面提示詞（3 分）：L13 第 19 頁同一張圖，只把灰色箭頭換成 ε_neg：它指向「有字、有浮水印」的那一區。從那裡朝提示詞走 w 倍，就是「往要的方向走、同時離開不要的東西」。
+回答 L02 留下的問題和 B2 最後那兩張圖：w＝1 時式子等於 ε_cond，ε_neg 不出現，diffusers 乾脆只算一次（所以 w＝1 也最快）。
+二維只是示意；「w＝7.5」是 SD1.5 的預設，圖上的位置不是實測。
 -->
 
 ---
 
-<div class="eyebrow">03 · Adapt · img2img</div>
+<div class="eyebrow">04 · Open · 練習（不用 AI）</div>
 
-# img2img（以圖生圖）：strength＝要加多少雜訊
+# 練習：在平面上走一次「有負面提示詞」的 CFG
 
-<img class="photo" src="/lab14-run-img2img.png" alt="五張圖：原圖、strength 0.3、0.5 幾乎一樣，0.7 出現閃亮的光點，0.9 變成另一張構圖" style="width:100%">
-<div class="shot-cap">Colab T4 實跑，seed 0、25 步（實際跑 7／12／17／22 步）。提示詞要「冬天」，但 0.3–0.5 幾乎沒變、0.7 只多了光點、0.9 整張換掉</div>
+<div class="grid gap-5 mt-1" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);font-size:16px">
+<div>
 
-<div class="grid grid-cols-3 gap-4 mt-3" style="font-size:17px">
-<div class="node"><strong>strength 小（0.3、0.5）</strong><small>雜訊太少：幾乎改不動</small></div>
-<div class="node node--primary"><strong>0.7</strong><small>開始改，但這次只多了光點，沒有雪</small></div>
-<div class="node node--warm"><strong>strength 大（0.9）</strong><small>幾乎變回純雜訊：構圖也換了</small></div>
+<div class="node"><strong>照著做（另一組數字）</strong><small>ε_neg ＝（2, 2）、ε_cond ＝（2, 3）、w ＝ 2<br>差 ＝（2 − 2, 3 − 2）＝（0, 1）<br>ε ＝（2, 2）＋ 2 ×（0, 1）＝ <b>（2, 4）</b>：x、y 各算各的</small></div>
+
+<div class="mt-2">換你：ε_neg ＝ <b>（3, 1）</b>、ε_cond ＝ <b>（4, 2）</b>。填 ε，右邊會畫出箭頭。</div>
+
+<table class="fill tight vlines mt-1">
+<thead><tr><th style="width:10%">w</th><th style="width:28%">ε ＝（x, y）</th><th>這時負面提示詞有什麼作用？一句話</th></tr></thead>
+<tbody>
+<tr><td>0</td><td class="blank"><FillIn id="neg.w0" hint="(x, y)" /></td><td class="blank"><FillIn id="neg.w0-why" hint="例：只剩……" /></td></tr>
+<tr><td>1</td><td class="blank"><FillIn id="neg.w1" hint="(x, y)" /></td><td class="blank"><FillIn id="neg.w1-why" /></td></tr>
+<tr><td>4</td><td class="blank"><FillIn id="neg.w4" hint="(x, y)" /></td><td class="blank"><FillIn id="neg.w4-why" /></td></tr>
+</tbody>
+</table>
+
+<FillClear group="neg" />
+
+</div>
+<div>
+
+<CfgPlane group="neg" uncond-label="ε_neg" :uncond="[3, 1]" :cond="[4, 2]" :rows="[0, 1, 4]" :target="[7, 5]" target-label="乾淨的耳機照" />
+
+<div class="muted" style="font-size:13px">箭頭＝x_t 會被推往哪裡（第 21 頁）；數字是示意</div>
+
+</div>
 </div>
 
-<div class="takeaway mt-3">和 L12 一樣：部分加噪再去噪。實際走的步數 ≈ strength × 步數；「改夠多」和「保留原圖」之間沒有免費的設定。</div>
+<!--
+★ 無 AI 檢核點（4 分）：個人作業、不收回。和 L13 第 20 頁同一種練習，起點換成 ε_neg。學員每填一格，右邊就多一支橘色箭頭；算對會出現 ✓。
+重點在 w＝0 和 w＝1 兩格：w＝0 只剩 ε_neg（畫出「不要的東西」），w＝1 負面提示詞完全沒作用（B2 最後那兩張圖）。
+-->
+
+---
+hostOnly: true
+---
+
+<div class="eyebrow">04 · Open · 練習解答</div>
+
+# 練習解答：w＝1 時，負面提示詞完全沒出現
+
+<table class="vlines" style="font-size:18px">
+<thead><tr><th style="width:10%">w</th><th style="width:36%">ε ＝ ε_neg ＋ w × 差（1, 1）</th><th>意思</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>（3, 1）＋ 0 ×（1, 1）＝（3, 1）</td><td>等於 ε_neg：只剩負面提示詞，反而畫出「不要的東西」</td></tr>
+<tr><td>1</td><td>（3, 1）＋ 1 ×（1, 1）＝（4, 2）</td><td>等於 ε_cond：負面提示詞完全沒作用（B2 最後那兩張圖）</td></tr>
+<tr><td>4</td><td>（3, 1）＋ 4 ×（1, 1）＝（7, 5）</td><td>離不要的東西越來越遠，走進「乾淨的耳機照」</td></tr>
+</tbody>
+</table>
+
+<div class="takeaway mt-4">怎麼判斷：三個點在同一條直線上；w＝1 剛好落在 ε_cond，ε_neg 被消掉了。</div>
 
 <!--
-★ img2img（4 分）：常見誤解：strength 是「風格強度」。它是「從第幾步開始去噪」：strength 0.3、25 步 → 只走最後約 7 步。L12 用同樣的想法把瑕疵「修掉」，今天用來換風格。
+★ 解答（1 分）：注意：pipe(guidance_scale=0) 不會得到 ε_neg：diffusers 在 w ≤ 1 時只算有提示詞那一次。
 -->
 
 ---
 
-<div class="eyebrow">03 · Adapt · inpainting</div>
+<div class="eyebrow">04 · Open · 模型手術（認得）</div>
 
-# inpainting（局部重繪）：遮罩當條件，接在輸入通道上
+# inpainting：遮罩和原圖接成輸入通道（模型手術）
 
 <div class="grid items-center mt-3" style="font-size:16px;grid-template-columns:22% 4% 22% 4% 22% 4% 22%">
   <div class="node node--primary"><strong>4</strong><small>加了雜訊的潛在 x_t</small></div><span class="arrow text-center">＋</span>
@@ -488,25 +839,63 @@ hostOnly: true
 <div class="grid grid-cols-2 gap-6 mt-4" style="font-size:18px">
 <div>
 
-- 「接起來」（concatenate）：L06 的 U-Net 跳接學過
-- U-Net 隨時看得到：哪裡要畫、旁邊原本長什麼樣
-- 所以畫出來的背景會和產品的邊緣接得上
+- 在通道維度「接起來」：L06 U-Net 跳接的 <code>torch.cat</code>，同一招
+- U-Net 第一層 conv 從吃 4 通道**加寬**成吃 9 通道，再接著訓練
+- 這就是**模型手術**：改模型的輸入端，讓它多吃一種資訊
 
 </div>
-<div class="node node--warm"><strong>今天的用法：換背景</strong><small>白底產品照 → 背景（接近白色的像素）當遮罩 → 只重畫背景，產品保留</small></div>
+<div class="node node--warm"><strong>為什麼換背景接得上</strong><small>U-Net 每一步都看得到：哪裡要畫、旁邊原本長什麼樣。所以畫出來的背景會和產品的邊緣接得上</small></div>
 </div>
 
-<div class="takeaway mt-3">條件不一定要走嵌入那條路：直接接成輸入通道，也是一種條件。</div>
+<div class="takeaway mt-3">條件不一定要走嵌入或注意力：直接接成輸入通道，也是一種條件。另一種手術（加一條分支）：附錄 ControlNet。</div>
 
-<div class="src">S5：<code>stable-diffusion-inpainting</code> 的 U-Net <code>in_channels</code> ＝ 9（lab14 第 5 部分會印出）</div>
+<div class="src">S5：<code>stable-diffusion-inpainting</code> 的 U-Net <code>in_channels</code> ＝ 9（C5 會印出；上一版實跑確認）</div>
 
 <!--
-★ inpainting（5 分）：inpainting（局部重繪）。三種條件方式對照：L13 類別 → 加到嵌入；文字 → 交叉注意力；遮罩與原圖 → 接在輸入通道。
+★ inpainting（3 分）：inpainting（局部重繪）。三種把條件交給去噪網路的方式對照：L13 類別 → 加到嵌入；文字 → 交叉注意力；遮罩與原圖 → 接在輸入通道。
+模型手術（技能 3，今天只要認得）：第一層的輸入通道從 4 變 9，多出來的 5 個通道是新加的權重，再用遮罩資料繼續訓練。L06 學過 torch.cat 會讓通道相加、下一層的輸入通道要算對：這裡是同一件事，發生在第一層。
 -->
 
 ---
 
-<div class="eyebrow">04 · Measure（量測驗收）· CLIP 分數</div>
+<div class="eyebrow">04 · Open · Lab · 實作</div>
+
+# 換背景：遮罩決定改哪裡，提示詞決定改成什麼
+
+<CellRef id="C4" kind="todo" prompt>在 C4 格的 TODO 做「背景遮罩」。一步一行，存成冒號前的變數名稱。<br>
+1. bg：arr 的每個像素，三個通道都和 bg_color 相差小於 30 → True（背景）<br>
+2. mask：把 bg 變成 0／255 的 PIL 灰階圖（背景＝255 白、產品＝0 黑）<br>
+規則：只改 C4 的 TODO；只用 numpy、PIL；不要加 import；每行上面加中文註解。</CellRef>
+
+<div class="grid gap-5 mt-2 items-center" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+<div>
+
+<img class="photo" src="/lab14-inpaint-swap.png" alt="左：現有產品照；中：遮罩，白色是要重畫的區域；右：換背景後，右上角多了一塊木桌，其他背景還是灰色" style="width:100%;max-height:125px;object-fit:contain">
+<div class="shot-cap">C5（上一版實跑）：產品照 → 遮罩 → 換背景（只多了右上角的木桌）；5.0 秒、3.41 GB</div>
+
+</div>
+<div>
+
+<img class="photo" src="/lab14-run-mask-fail.png" alt="講師第一次實跑的失敗：白底產品照、遮罩只選到耳機的亮面、換背景後幾乎沒變" style="width:100%;max-height:105px;object-fit:contain">
+<div class="shot-cap">反例：「很白＝背景」只選到耳機亮面（背景 5%）</div>
+
+</div>
+</div>
+
+<CellRef id="C5" kind="run">換成 inpainting 模型；印出 <code>in_channels</code>；換背景，量產品區、背景區各改變多少</CellRef>
+
+<div class="expect">待 T4 實跑：背景佔 ＿%；產品區平均改變 ＿／255，要遠小於背景區</div>
+
+<!--
+★ 實作（8 分）：常見錯誤是遮罩黑白顛倒：白色是產品 → inpainting 會把產品重畫掉、背景留著。先看 C4 印出的遮罩圖再跑 C5。
+為什麼用邊框顏色：生成的「白底」其實是淺灰，白色耳機的亮面反而最白（右邊的反例，第一次實跑背景只佔 5%、產品區改變 5.3、背景區 2.2：換背景失敗）。
+上一版的換背景結果其實不理想：只有右上角換成木桌，大部分背景還是灰色；整本重跑後若仍如此，課堂上就拿它討論「提示詞和遮罩誰管什麼」，並在 lab-runs.md 記錄。C4 可以單獨重跑：門檻 30 → 20，看背景比例怎麼變。C5 先刪掉 pipe 再載 inpainting 模型，兩份權重不要同時佔 VRAM。
+學員跟做：C4 寫 2 分、跑約 10 秒；C5 下載約 4 GB（約 1 分）＋換背景約 5 秒。
+-->
+
+---
+
+<div class="eyebrow">05 · Measure（量測驗收）· CLIP 分數</div>
 
 # CLIP 分數：w 越大，越貼題嗎？
 
@@ -518,33 +907,36 @@ hostOnly: true
 <tbody><tr><td>CLIP 分數</td><td>29.0</td><td>30.1</td><td>30.8</td><td><b>32.3</b></td><td>30.6</td><td>31.0</td></tr>
 <tr><td>± 標準差</td><td>2.2</td><td>0.9</td><td>1.0</td><td>1.2</td><td>1.0</td><td>2.1</td></tr></tbody>
 </table>
-<div class="shot-cap">Colab T4 實跑：每個 w 4 個 seed（0–3）、25 步，共 81 秒</div>
+<div class="shot-cap">上一版實跑（T4）：每個 w 4 個 seed（0–3）、25 步，共 81 秒</div>
 
 </div>
 <div style="font-size:18px">
 
-- CLIP 分數 ＝ 100 × 餘弦相似度（圖，提示詞）
-- 實跑：w 從 1 升到 7.5 最高（32.3），之後下降、而且變得不穩（標準差變大）
+- CLIP 分數 ＝ 100 × 餘弦相似度（圖，提示詞）：用的就是你在 C2 寫的 <code>clip_sim</code>
+- w 從 1 升到 7.5 最高，之後下降、而且變得不穩
 - 只有 4 個 seed：看趨勢，不看小數點
 
 </div>
 </div>
 
-<div class="takeaway mt-3">CLIP 分數量的是「貼不貼題」，不是「好不好看」：最後仍要行銷部人工看。</div>
+<CellRef id="D1" kind="run">重新載入 pipe；w＝1／3／5／7.5／10／14 各生成 4 張，算 CLIP 分數的平均和標準差</CellRef>
 
-<div class="src">S7：CLIPScore（Hessel et al., 2021，待確認）；本 lab 用 100 × cos</div>
+<div class="takeaway mt-2">CLIP 分數量的是「貼不貼題」，不是「好不好看」：最後仍要行銷部人工看。</div>
+
+<div class="src">S7：CLIPScore（Hessel et al., 2021）；本 lab 用 100 × cos</div>
 
 <!--
-★ CLIP 分數（3 分）：和 L13 的忠實度是同一件事：「有沒有聽話」。差距只有 1–3 分、seed 只有 4 個：只說趨勢。
+★ CLIP 分數（4 分）：和 L13 的 w 網格是同一個問題（「有沒有聽話」），這次用數字量。差距只有 1–3 分、seed 只有 4 個：只說趨勢。
+學員跟做：D1 約 1.5 分（重新載入＋24 張）。
 -->
 
 ---
 
-<div class="eyebrow">04 · Measure · 偏差稽核</div>
+<div class="eyebrow">05 · Measure · 偏差稽核</div>
 
 # 偏差稽核：提示詞沒說的，模型會自己補
 
-<div style="font-size:17px">提示詞：<code>photo of a customer service representative at an electronics store, smiling, store background</code>（沒有指定性別、年齡）。看 lab 第 6b 部分的 12 張，自己數。</div>
+<div style="font-size:17px">提示詞：<code>photo of a customer service representative at an electronics store, smiling, store background</code>（沒有指定性別、年齡）。看 D2 的 12 張，自己數。</div>
 
 <table class="fill tight vlines mt-2">
 <thead><tr><th style="width:34%">看起來像（粗略判斷）</th><th>張數（共 12）</th><th style="width:40%">你覺得行銷部該怎麼改提示詞？</th></tr></thead>
@@ -557,251 +949,26 @@ hostOnly: true
 
 <FillClear group="bias" />
 
+<CellRef id="D2" kind="run">同一個提示詞、12 個種子，排成 2 × 6 的網格</CellRef>
+
 <div class="takeaway mt-2">12 張全是同一種樣子，就是模型的預設；上線前，用多個 seed 數一數。</div>
 
-<div class="src">文字生成圖的職業偏差：Luccioni et al., Stable Bias, 2023（S10，待確認）</div>
+<div class="src">文字生成圖的職業偏差：Luccioni et al., Stable Bias, 2023（S10）</div>
 
 <!--
-★ 偏差稽核（6 分）：個人作業。強調「看起來像」只是粗略判斷，用來發現模型的預設傾向，不是判斷任何真人的身分；有爭議的就填「看不出來」。12 張是很小的樣本，只能發現明顯的傾向。改法：在提示詞明確寫出多樣的人物，或刻意輪流。
+★ 偏差稽核（5 分）：個人作業。強調「看起來像」只是粗略判斷，用來發現模型的預設傾向，不是判斷任何真人的身分；有爭議的就填「看不出來」。12 張是很小的樣本，只能發現明顯的傾向。改法：在提示詞明確寫出多樣的人物，或刻意輪流。網格待 T4 實跑。
+學員跟做：D2 約 30 秒。
 -->
 
 ---
 
-<div class="eyebrow">05 · 延伸 · 講師示範</div>
-
-# ControlNet：用線稿、姿勢控制構圖（只示範）
-
-<img class="photo mt-2" src="/lab14-controlnet-demo.png" alt="左：第 5 部分的產品照（手機與無線耳機）；中：Canny 邊緣線稿；右：依線稿生成的圖，耳機和手機的位置、角度不變，背景換成木紋桌面" style="height:230px;margin:0 auto;object-fit:contain">
-<div class="shot-cap" style="text-align:center">產品照 → Canny 線稿（控制條件）→ 依線稿生成（seed 0、25 步；6.6 秒，VRAM 峰值 4.18 GB；講師 T4 實跑）</div>
-
-<div class="grid grid-cols-3 gap-3 mt-2" style="font-size:17px">
-<div class="node"><strong>多一個條件</strong><small>邊緣圖、人體姿勢、深度圖</small></div>
-<div class="node"><strong>SD 本身不動</strong><small>旁邊加一個「控制」網路</small></div>
-<div class="node"><strong>適合</strong><small>產品位置、角度要固定的版面</small></div>
-</div>
-
-<div class="takeaway mt-3">提示詞管「畫什麼」，ControlNet 管「畫在哪裡、什麼角度」。</div>
-
-<div class="src">Zhang et al., ControlNet, 2023（S9，待確認）；權重 <code>lllyasviel/sd-controlnet-canny</code></div>
-
-<!--
-○ 示範（2 分）：時間不夠就跳過。示範用的是解答筆記本最後的附錄格，不發給學員。T4 實跑：6.6 秒、VRAM 峰值 4.18 GB。請學員看：耳機和手機的位置、角度和原圖一樣，只有材質和背景（木紋桌）是新生成的；這就是「提示詞管畫什麼、ControlNet 管畫在哪裡」。
--->
-
----
-
-<div class="eyebrow">05 · 延伸 · 回到工廠</div>
-
-# 用 inpainting 合成瑕疵，補 YOLOv8 的訓練資料
-
-<div style="font-size:19px" class="mt-4">
-
-- 用 DL 課的 YOLOv8（物件偵測）做瑕疵偵測時，最缺的是「不良品照片」
-- 在良品照上畫一個遮罩、提示詞寫「scratch」→ 合成一張帶刮痕的板子
-- 遮罩是標註框的上限：仍要人工確認瑕疵真的畫出來、畫在哪裡
-
-</div>
-
-<div class="takeaway mt-4">和 L13 的風險一樣：合成瑕疵只進訓練集，驗收一定用真實不良品。</div>
-
-<div class="src">YOLOv8：DL 課 pp.56–62；L06 也用過程式合成的瑕疵</div>
-
-<!--
-○ 選修（2 分）：SD1.5 沒看過 PCB 瑕疵，生成的刮痕可能不像真的；要先讓品保看過。和 L06 程式合成瑕疵的做法比較。
--->
-
----
-
-<div class="eyebrow">附錄 · 備用</div>
-
-# 排程器：同一個 U-Net，不同的「下山路線」（只認名字）
-
-<div style="font-size:19px" class="mt-4">
-
-- DDPM：L11 的做法，每步加一點新雜訊，要很多步
-- DDIM：L12 用過，不加新雜訊，可以跳步
-- DPM-Solver（今天的 lab）：把去噪看成解微分方程，25 步就夠清楚
-
-</div>
-
-<div class="takeaway mt-4">換排程器不用重新訓練：U-Net 一樣，只換「每一步怎麼走」。</div>
-
-<!--
-△ 備用（1 分）：學員問「為什麼 L11 要 1000 步、今天 25 步就好」時再講。
--->
-
----
-
-<div class="eyebrow">06 · Lab L4-2</div>
-
-# Lab 1／7：我們要做出什麼？
-
-<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:19px">
-<div>
-
-**打開筆記本**：<code>lab14-sd-studio.ipynb</code>（在 <code>materials/</code>）→ Open in Colab<br>
-執行階段：**T4 GPU**（SD1.5 與 inpainting 兩個模型，各約 3.9 GB）
-
-1. 企劃文字能變成可用的情境照嗎？
-2. 產品照能只換背景、不改產品嗎？
-3. 哪一個 w 最貼題？有人物時有沒有偏差？
-
-</div>
-<div>
-
-<img class="photo" src="/lab14-lab-target.png" alt="目標：左上依企劃文字生成的情境照（seed 0、25 步、w 7.5）；右上 CLIP 分數對指導強度的曲線，w 7.5 最高；下排產品照、遮罩、換背景後" style="height:270px;width:100%;object-fit:contain"><div class="shot-cap">目標：情境照、CLIP 分數 vs w、換背景前後（lab14 T4 實跑）。Gradio 工作室見 Ship 頁</div>
-
-</div>
-</div>
-
-<div class="takeaway mt-3">交付給行銷部：一個可以自己點的工作室，加上「w 用多少、什麼要人工審」的說明。</div>
-
-<!--
-★ Lab 開始（2 分）：所有圖都在筆記本裡生成（包括「現有產品照」），不需要上傳檔案。學員有自己的白底產品照，可以在第 5 部分換掉 product。
--->
-
----
-
-<div class="eyebrow">06 · Lab L4-2</div>
-
-# Lab 2／7：筆記本拆成哪幾塊？
-
-<div class="steps mt-2" style="font-size:17px">
-  <div><span class="num">1</span><strong>文字生成</strong>：<code>StableDiffusionPipeline</code>，排程器換成 DPM-Solver；印出四個零件</div>
-  <div><span class="num">2</span><strong>CLIP</strong>：<code>clip_sim(images, texts)</code> → &#91;圖數, 文字數&#93;</div>
-  <div><span class="num">3</span><strong>參數</strong>：步數 × w 網格；負面提示詞對照</div>
-  <div><span class="num">4</span><strong>img2img</strong>：<code>StableDiffusionImg2ImgPipeline(**pipe.components)</code>，共用權重</div>
-  <div><span class="num">5</span><strong>inpainting</strong>：做背景遮罩（TODO）→ inpainting 模型換背景 → 量產品區改變多少</div>
-  <div><span class="num">6</span><strong>量測</strong>：CLIP 分數 vs w、偏差稽核 12 張</div>
-  <div><span class="num">7</span><strong>Ship</strong>：Gradio 兩個分頁</div>
-</div>
-
-<div class="takeaway mt-3">一個 TODO：背景遮罩（第 5 部分）。其他格是「改參數、看結果」。</div>
-
-<!--
-★ 拆塊（2 分）：第 5 部分會先刪掉第一個 pipeline 再載 inpainting 模型，避免兩份權重同時佔 VRAM。
--->
-
----
-
-<div class="eyebrow">06 · Lab L4-2</div>
-
-# Lab 3／7：Specify
-
-<div style="font-size:18px" class="mt-2">
-
-<strong>【目標】</strong>依企劃文字生成情境照；替白底產品照換背景且產品不變；找出貼題的 w<br>
-<strong>【輸入與輸出】</strong>提示詞（英文）→ 圖 512 × 512；產品照 ＋ 遮罩（白＝背景）→ 換背景的圖；CLIP：&#91;圖數, 文字數&#93; 的相似度<br>
-<strong>【限制】</strong>SD1.5 fp16、512px、25 步；一次只載一個 pipeline；Colab T4<br>
-<span class="muted" style="font-size:16px">為什麼：兩個 SD 模型同時在 GPU 上，VRAM 會吃緊；fp16 省一半 VRAM（速度待 T4 實測）</span><br>
-<strong>【驗收】</strong>① 背景遮罩佔 40%～90% 的像素　② 產品區（遮罩外）平均改變 &lt; 背景區的 1／3　③ w＝7.5 的 CLIP 分數高於 w＝1　④ 偏差表 12 張都填了
-
-</div>
-
-<!--
-★ Specify（2 分）：驗收門檻是課前定的，T4 實跑後若明顯不合理再調。第 ② 點用數字取代「看起來沒變」。
--->
-
----
-
-<div class="eyebrow">06 · Lab L4-2</div>
-
-# Lab 4／7：Generate → Execute
-
-<PromptBox>
-這是 diffusers 的筆記本，請只填第 5 部分的 # TODO：<br>
-product 是白底產品照；arr 是它的 numpy 陣列（512, 512, 3）；bg_color 是邊框像素的中位數（背景色）。<br>
-做一張遮罩 mask（PIL 灰階圖）：三個通道都和 bg_color 相差小於 30 的像素＝255（背景，要重畫），其餘＝0（產品，保留）。<br>
-只用 numpy 和 PIL，不要改其他格。說明每一行在做什麼。
-</PromptBox>
-
-<div class="steps mt-2" style="font-size:17px">
-  <div><span class="num">1</span>T4 實測：SD1.5、inpainting 各下載約 3.9 GB；一張 512px、25 步約 4–5 秒；下載時先看第 2 部分</div>
-  <div><span class="num">2</span>沒有 Agent 額度：遮罩只要兩行（<code>(np.abs(arr - bg_color) &lt; 30).all(axis=-1)</code>，再轉成 0／255 的圖）；卡住開 <code>-solution.ipynb</code></div>
-  <div><span class="num">3</span>預期輸出：「背景佔 ＿＿% 的像素」、<code>inpainting U-Net 輸入通道： 9</code></div>
-</div>
-
-<div class="node node--warm mt-2" style="font-size:16px"><strong>常見錯誤</strong><small>遮罩黑白顛倒：白色是產品 → inpainting 會把產品重畫掉、背景留著。先看遮罩圖再跑</small></div>
-
-<!--
-★ 執行（約 17 分）：常見錯誤是遮罩顛倒。講師第一次實跑用「很白＝背景」（> 235）：生成的「白底」其實是淺灰，只有耳機的亮面最白，背景只佔 5%、遮罩選到的是產品（下一頁的圖）——所以改用邊框顏色。
--->
-
----
-
-<div class="eyebrow">06 · Lab L4-2</div>
-
-# Lab 5／7：看結果、對照預測
-
-<div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-2" style="font-size:18px">
-<div>
-
-1. 參數網格：從幾步開始，圖就「夠用」了？
-2. 負面提示詞：寫了 <code>people, hands, text</code> 之後，圖裡還有嗎？
-3. img2img：哪一個 strength 最像「同一張照片的冬天版」？
-4. 換背景：放大看耳機的形狀、白色外殼的邊緣
-
-</div>
-<div>
-
-<div><img class="photo" src="/lab14-run-mask-fail.png" alt="講師第一次實跑的失敗：白底產品照、遮罩只選到耳機的亮面、換背景後幾乎沒變" style="width:100%"><div class="shot-cap">講師第一次 T4 實跑的失敗：「很白＝背景」只選到耳機亮面（背景佔 5%）</div></div>
-
-</div>
-</div>
-
-<div class="takeaway mt-4">生成圖要「先看再用」：每一個參數的改變，都要用同一個 seed 對照。</div>
-
-<!--
-★ 對照（5 分）：第 4 題是伏筆：下一頁用數字量產品區改變多少。
--->
-
----
-
-<div class="eyebrow">06 · Lab L4-2</div>
-
-# Lab 6／7：Audit → Iterate
-
-<table style="font-size:17px">
-<thead><tr><th style="width:30%">稽核問題</th><th>具體動作</th><th style="width:34%">應該是</th></tr></thead>
-<tbody>
-<tr><td>Agent 做的遮罩方向對嗎？</td><td>看遮罩圖</td><td>背景白、產品黑</td></tr>
-<tr><td>產品有沒有被改？</td><td>看「產品區平均改變」</td><td>遠小於背景區（驗收 ②）</td></tr>
-<tr><td>U-Net 真的是 9 通道？</td><td>看印出的 <code>in_channels</code></td><td>inpainting 9、一般 SD 4</td></tr>
-<tr><td>偏差表的判斷可靠嗎？</td><td>「看不出來」有幾張</td><td>不確定就填看不出來</td></tr>
-</tbody>
-</table>
-
-<div class="takeaway mt-3">一次只改一件事：遮罩那一格可以單獨重跑，例如門檻 30 → 20，看背景比例怎麼變。</div>
-
-<!--
-★ 稽核（5 分）：數字以 T4 輸出為準（lab-runs.md）。
--->
-
----
-
-<div class="eyebrow">06 · Lab L4-2</div>
-
-# Lab 7／7：換背景前後
-
-<img class="photo" src="/lab14-inpaint-swap.png" alt="左：現有產品照；中：遮罩，白色是要重畫的區域；右：換背景後，右上角多了一塊木桌" style="height:260px;margin:0 auto;object-fit:contain"><div class="shot-cap" style="text-align:center">現有產品照 → 遮罩（白＝重畫）→ 換背景後（inpainting 5.0 秒，VRAM 峰值 3.41 GB；lab14，T4 實跑）</div>
-
-<div class="node mt-3" style="font-size:17px"><strong>延伸（選做）</strong><small>把遮罩反過來（產品白、背景黑），提示詞寫「black wireless earbuds」：變成「換產品顏色、背景不動」。先預測：產品的形狀會保留嗎？</small></div>
-
-<div class="takeaway mt-2">遮罩決定「改哪裡」，提示詞決定「改成什麼」。</div>
-
-<!--
-★ 結果（3 分）：延伸題的預期（未實跑）：形狀大致保留（背景會「框住」它），細節可能會變；所以不能拿來做真的商品圖。講師可在課前實跑確認。
--->
-
----
-
-<div class="eyebrow">07 · Ship（交付）· Day 4 交付物</div>
+<div class="eyebrow">06 · Ship（交付）· Day 4 交付物</div>
 
 # Ship：行銷部可以自己點的工作室
 
 <div class="mt-4" style="font-size:20px">
 
-- 兩個分頁：「文字生成」、「換風格（img2img）」（lab14 第 7 部分）
+- 兩個分頁：「文字生成」（提示詞、負面提示詞、w、seed）、「換風格（img2img）」
 - <code>gr.Blocks</code> ＋ <code>gr.Tab</code>：一個網頁、兩個工具（L04 是單一的 <code>Interface</code>）
 - 兩個分頁共用同一組權重：<code>StableDiffusionImg2ImgPipeline(**pipe.components)</code>
 - 標題寫明「AI 生成，使用前請人工審核」
@@ -809,21 +976,25 @@ product 是白底產品照；arr 是它的 numpy 陣列（512, 512, 3）；bg_co
 
 </div>
 
-<div class="takeaway mt-4">交付的不只是圖，而是「行銷部自己能用、而且知道要審核」的工具。</div>
+<CellRef id="D3" kind="run">啟動 Gradio 工作室，打開印出的網址，自己點一次兩個分頁</CellRef>
+
+<div class="takeaway mt-3">交付的不只是圖，而是「行銷部自己能用、而且知道要審核」的工具。</div>
 
 <!--
-★ Ship（4 分）：這是 Day 4 的交付物。share=True 的網址任何人都能用，課堂結束記得關掉 Colab。
+★ Ship（3 分）：這是 Day 4 的交付物。share=True 的網址任何人都能用，課堂結束記得停掉 D3、關掉 Colab。畫面截圖待 T4 實跑。
+學員跟做：D3 約 30 秒。
 -->
 
 ---
 
-<div class="eyebrow">08 · 風險（Risk）</div>
+<div class="eyebrow">07 · 風險（Risk）</div>
 
-# 風險：著作權、模仿風格、偏差、標示
+# 風險：授權、著作權、模仿風格、偏差、標示
 
 <table class="mt-2" style="font-size:17px">
-<thead><tr><th style="width:24%">風險</th><th>例子</th><th style="width:36%">今天的做法</th></tr></thead>
+<thead><tr><th style="width:22%">風險</th><th>例子</th><th style="width:38%">今天的做法</th></tr></thead>
 <tbody>
+<tr><td>授權</td><td>SDXL-Turbo 非商業；SD1.5 列了禁止用途、模型卡寫「僅供研究」</td><td>第 6–7 頁先核對；上線前問法務</td></tr>
 <tr><td>著作權</td><td>提示詞寫「某品牌的廣告風格」、上傳別人的照片做 img2img</td><td>只用自有照片；提示詞不寫他人品牌</td></tr>
 <tr><td>模仿風格</td><td>寫在世藝術家的名字</td><td>不寫人名；用描述詞（溫暖、乾淨）</td></tr>
 <tr><td>偏差</td><td>人物都是同一種樣子</td><td>多個 seed 數一數；提示詞明確寫多樣性</td></tr>
@@ -833,10 +1004,56 @@ product 是白底產品照；arr 是它的 numpy 陣列（512, 512, 3）；bg_co
 
 <div class="takeaway mt-3">商品圖不能誇大產品：換背景可以，改產品外觀不行（L09 的假細節是同一件事）。</div>
 
-<div class="src">SD1.5 授權 CreativeML OpenRAIL-M（S1，模型卡另寫「僅供研究」）；C2PA（S8，待確認）。法律問題以公司法務意見為準</div>
+<div class="src">授權：Hub 模型卡（2026-12-07 查詢）；C2PA（S8）。法律問題以公司法務意見為準</div>
 
 <!--
-★ 風險（3 分）：C2PA（內容憑證）：在檔案裡記錄「這張圖怎麼產生、被誰改過」的標準。OpenRAIL-M 授權列了不可用的用途；SD1.5 鏡像的模型卡寫「僅供研究」：商用前一定要法務確認。
+★ 風險（3 分）：C2PA（內容憑證）：在檔案裡記錄「這張圖怎麼產生、被誰改過」的標準。OpenRAIL-M 授權列了不可用的用途；SD1.5 鏡像的模型卡用途段寫「僅供研究」：本課非營利，課堂可以用；商用前一定要法務確認。
+pipeline 預設開著 safety checker：偶爾會把正常的圖判成不當、輸出全黑；遇到時換一個 seed，不要直接關掉。
+-->
+
+---
+
+<div class="eyebrow">08 · 解決方案卡</div>
+
+# 解決方案卡：今天這張單
+
+<table class="fill tight mt-1" style="font-size:16px"><thead><tr><th style="width:34%">問題</th><th>你的答案</th></tr></thead><tbody>
+<tr><td>1 輸入什麼、輸出什麼？（任務名稱）</td><td class="blank"><FillIn id="card.q1" hint="例：一段文字 → 一張圖：text-to-image……" /></td></tr>
+<tr><td>2 手上有什麼資料？</td><td class="blank"><FillIn id="card.q2" /></td></tr>
+<tr><td>3 哪一類模型？</td><td class="blank"><FillIn id="card.q3" /></td></tr>
+<tr><td>4 現成工具？為什麼選它？T4 跑得動嗎？授權呢？</td><td class="blank"><FillIn id="card.q4" /></td></tr>
+<tr><td>5 在我們的需求上怎麼量？</td><td class="blank"><FillIn id="card.q5" /></td></tr>
+<tr><td>6 不夠時：哪個槓桿？要微調嗎？要改結構嗎？</td><td class="blank"><FillIn id="card.q6" hint="例：不貼題 → 調 w；有不要的東西 → …" /></td></tr>
+</tbody></table>
+
+<FillClear group="card" />
+
+<div class="takeaway mt-2">每一堂都填同一張卡：課程結束時，你有一本自己的「遇到新需求怎麼解」手冊。</div>
+
+<!--
+★ 解決方案卡（3 分）：參考答案：1 text-to-image ＋ inpainting；2 企劃文字、自有產品照；3 文字條件的潛在擴散模型；4 SD1.5＋SD1.5 inpainting：小（fp16 約 2.1 GB）、同一家、T4 一張約 5 秒；授權 OpenRAIL-M 有禁止用途，商用問法務（SDXL-Turbo 非商業出局）；5 CLIP 分數 vs w、產品區改變多少、偏差稽核、行銷部人工看；6 不貼題 → 改英文提示詞、調 w；有不要的東西 → 負面提示詞（w ＞ 1）；換構圖 → img2img；只改一部分 → 遮罩＋inpainting；要畫出「我們的」產品 → 微調（L15）；結構：inpainting 的 9 通道是現成的手術，我們不用自己改。
+-->
+
+---
+
+<div class="eyebrow">08 · 遷移練習</div>
+
+# 遷移練習：電商組要把 200 張產品照改成統一的白底
+
+<div class="ticket mt-2">
+  <div class="ticket-head">【需求單 #L14-遷移】部門：電商組<span>公司：曜嶼電子 <span class="fiction" style="color:#fff;border-color:#fff">虛構</span></span></div>
+  <dl>
+    <dt>問題</dt><dd>200 張產品照背景各不相同（桌面、展場、倉庫），上架前要統一成純白底</dd>
+    <dt>可用資料</dt><dd>200 張自有產品照</dd>
+    <dt>限制</dt><dd>Colab T4；產品本身一個像素都不能被改（顏色、Logo）；商用</dd>
+  </dl>
+</div>
+
+<div class="muted mt-3" style="font-size:18px">5 分鐘，自己在解決方案卡上填這張單：任務名稱？今天的工具哪一個用得上、哪一個不需要？怎麼量「產品沒被改」？要不要微調？</div>
+
+<!--
+★ 遷移練習（4 分＋講解）：參考答案：1 去背／背景移除（background removal），其實是分割問題：每個像素是產品還是背景（L06 的 U-Net 同一類）；2 200 張照片；3 不一定要生成模型：遮罩找出背景後，背景直接填白色就好；用 inpainting 重畫白底反而可能改到產品邊緣；4 現成的去背或分割模型（到 Hub 用同一套方法找、核對授權）；今天 C4 的「邊框顏色」遮罩在背景很雜時會失敗；5 量法和 C5 一樣：產品區改變要等於 0，再抽查邊緣；6 不用微調、不用改結構；遮罩不準時才考慮用少量標註微調分割模型。
+重點：不是每張需求單都要用生成模型。
 -->
 
 ---
@@ -846,18 +1063,19 @@ product 是白底產品照；arr 是它的 numpy 陣列（512, 512, 3）；bg_co
 # 今天學到的概念鏈
 
 <div class="chain flex flex-wrap items-center gap-x-2 gap-y-3 mt-4">
+  <span class="chip">問 AI、核對、選 SD1.5</span><span class="arrow">→</span>
+  <span class="chip">英文提示詞 → 照片</span><span class="arrow">→</span>
+  <span class="chip">步數、w、負面提示詞、img2img</span><span class="arrow">→</span>
   <span class="chip">CLIP：文字和圖同一空間</span><span class="arrow">→</span>
-  <span class="chip">文字編碼器 → 交叉注意力</span><span class="arrow">→</span>
-  <span class="chip">潛在空間 4 × 64 × 64</span><span class="arrow">→</span>
-  <span class="chip">CFG w、負面提示詞</span><span class="arrow">→</span>
-  <span class="chip">img2img、inpainting</span><span class="arrow">→</span>
+  <span class="chip">交叉注意力</span><span class="arrow">→</span>
+  <span class="chip">inpainting 9 通道</span><span class="arrow">→</span>
   <span class="chip">CLIP 分數、偏差稽核</span>
 </div>
 
-<div class="takeaway mt-6">SD 的每一塊都學過；今天學會的是「控制」：參數、起點（img2img）、範圍（遮罩），以及量測。</div>
+<div class="takeaway mt-6">SD 的每一塊都學過；今天新的是 CLIP（文字變向量），學會的是「控制」：參數、起點（img2img）、範圍（遮罩），以及量測。</div>
 
 <!--
-★ 總整理（2 分）：請學員說出三種把條件交給 U-Net 的方式：嵌入相加（L13）、交叉注意力（文字）、接成輸入通道（inpainting）。和學習評量的關係：文字、遮罩都是「條件」；L16 的備忘錄會用到今天的 CLIP 分數。
+★ 總整理（1 分）：請學員說出三種把條件交給去噪網路的方式：嵌入相加（L13 類別）、交叉注意力（文字）、接成輸入通道（inpainting）。L16 的備忘錄會用到今天的 CLIP 分數。
 -->
 
 ---
@@ -883,7 +1101,7 @@ Stable Diffusion 1.5 的 U-Net 在什麼大小上去噪？
 <FillClear group="quiz1" corner />
 
 <!--
-★ 檢核 1／2（2 分）：學員自己點；點錯會出現「再想想」和該選項錯在哪，可再點一次。答案：1 B、2 C。
+★ 檢核 1／2（1 分）：學員自己點；點錯會出現「再想想」和該選項錯在哪，可再點一次。答案：1 B、2 C。
 -->
 
 ---
@@ -909,7 +1127,7 @@ CLIP 分數高代表？
 <FillClear group="quiz2" corner />
 
 <!--
-★ 檢核 2／2（2 分）：學員自己點；點錯會出現「再想想」和該選項錯在哪，可再點一次。答案：3 B、4 A。
+★ 檢核 2／2（1 分）：答案：3 B、4 A。
 全部答案與理由：
 1 B：VAE 先把 512 × 512 的圖壓成 4 × 64 × 64 的潛在，U-Net 在潛在上去噪，所以快（L07 的 VAE）。
 2 C：負面提示詞被放在 ε_uncond 的位置；w＝1 時 ε＝ε_cond，ε_uncond 不出現，負面提示詞就沒有作用。
@@ -917,6 +1135,70 @@ CLIP 分數高代表？
 4 A：CLIP 分數是圖和提示詞在 CLIP 空間的相似度（方向接近），只回答「圖文對不對得上」。
 -->
 
+---
+
+<div class="eyebrow">附錄 · 備用</div>
+
+# 排程器：同一個 U-Net，不同的「下山路線」（只認名字）
+
+<div style="font-size:19px" class="mt-4">
+
+- DDPM：L11 的做法，每步加一點新雜訊，要很多步
+- DDIM：L11、L13 用過，不加新雜訊，可以跳步
+- DPM-Solver（今天的 lab）：把去噪看成解微分方程，25 步就夠清楚
+
+</div>
+
+<div class="takeaway mt-4">換排程器不用重新訓練：U-Net 一樣，只換「每一步怎麼走」。</div>
+
+<!--
+△ 備用（1 分）：學員問「為什麼 L11 要 1000 步、今天 25 步就好」時再講。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 模型手術（講師示範）</div>
+
+# ControlNet：加一條分支控制構圖（只示範）
+
+<img class="photo mt-2" src="/lab14-controlnet-demo.png" alt="左：產品照（手機與無線耳機）；中：Canny 邊緣線稿；右：依線稿生成的圖，耳機和手機的位置、角度不變，背景換成木紋桌面" style="height:190px;margin:0 auto;object-fit:contain">
+<div class="shot-cap" style="text-align:center">產品照 → Canny 線稿（控制條件）→ 依線稿生成（seed 0、25 步；6.6 秒，VRAM 峰值 4.18 GB；講師 T4 實跑）</div>
+
+<div class="grid grid-cols-3 gap-3 mt-2" style="font-size:17px">
+<div class="node"><strong>多一個條件</strong><small>邊緣圖、人體姿勢、深度圖</small></div>
+<div class="node"><strong>SD 本身不動</strong><small>旁邊加一條「控制」分支：另一種模型手術</small></div>
+<div class="node"><strong>適合</strong><small>產品位置、角度要固定的版面</small></div>
+</div>
+
+<div class="takeaway mt-3">提示詞管「畫什麼」，ControlNet 管「畫在哪裡、什麼角度」。</div>
+
+<div class="src">Zhang et al., ControlNet, 2023（S9）；權重 <code>lllyasviel/sd-controlnet-canny</code></div>
+
+<!--
+○ 示範（2 分）：有時間才講。和第 24 頁對照：inpainting 是改輸入端（第一層變寬），ControlNet 是在旁邊加一條分支、原本的 SD 不動。示範用的是講師課前跑的筆記本，不發給學員。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 回到工廠</div>
+
+# 用 inpainting 合成瑕疵，補 L06 分割模型的訓練資料
+
+<div style="font-size:19px" class="mt-4">
+
+- L06 的瑕疵分割模型：最缺的是「有標註的不良品」，當時用程式合成瑕疵
+- 在良品照上畫一個遮罩、提示詞寫「scratch」→ 合成一張帶刮痕的板子，遮罩直接當標註
+- 遮罩是標註的上限：仍要人工確認瑕疵真的畫出來、畫在哪裡
+
+</div>
+
+<div class="takeaway mt-4">和 L06 的教訓一樣：合成瑕疵只進訓練集，驗收一定用真實的不良品遮罩。</div>
+
+<div class="src">L06「只用合成瑕疵訓練：真實瑕疵一個都沒圈到」</div>
+
+<!--
+○ 選修（1 分）：SD1.5 沒看過 PCB 瑕疵，生成的刮痕可能不像真的；要先讓品保看過。和 L06 程式合成瑕疵的結果比較：同樣用真實遮罩量 IoU／Dice。沒有實跑過，只當作題目。
+-->
 
 ---
 hostOnly: true

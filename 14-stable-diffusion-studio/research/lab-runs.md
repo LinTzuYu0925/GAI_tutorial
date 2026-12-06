@@ -32,3 +32,19 @@
 - 第 5 部分：換背景 5.0 秒，VRAM 峰值 3.41 GB；輸出圖和投影片上的 `lab14-inpaint-swap.png` 逐像素相同（seed 固定）。
 - 附錄（講師示範，不發給學員）：ControlNet Canny（`lllyasviel/sd-controlnet-canny`）＋SD1.5，UniPC 25 步、seed 0：6.6 秒，VRAM 峰值 4.18 GB；圖 `public/lab14-controlnet-demo.png`。耳機、手機的位置和角度保留，背景變成木紋桌。
 - Gradio（第 7 部分）有執行，沒有截圖；Ship 頁改成不放截圖。
+
+## 改版（2026-12-07）：跟做筆記本
+
+- `lab14-sd-studio.py` 改成跟做格式（S1、A1–A3、B1–B3、C1–C5、D1–D3）；`py2nb.py` 建出 26 格，解答版語法檢查通過；`check-cells.mjs` 15／15 對齊。
+- 和上一版的差別：
+  - 新的格：A3（中文 vs 英文，印 token 數）、B2 的 w＝1 對照（兩張圖並排，標題寫最大差異）、C5 的產品區／背景區稽核。
+  - 留著預設的安全檢查器（上一版是關掉的）。
+  - 遮罩用「和邊框中位數顏色相差 < 30」＋中值濾波。
+- 上一版的輸出（2026-11-25／26）留在 git HEAD 的解答筆記本，投影片標「上一版實跑」引用。
+- **本機沒有實跑**；新版的數字都還沒有。
+
+### 第 4 次（新版，待執行）
+
+- [ ] Colab T4 從頭跑 `lab14-sd-studio-solution.ipynb`，跑完先 commit 解答筆記本的輸出。
+- [ ] 要記錄：A1 下載與載入時間、A2 秒數與 VRAM 峰值、A3 token 數、B2 w＝1 的像素差、C2 3 × 3 表、C5 背景佔比與兩區各改變多少、D1 CLIP 分數表、D2 偏差網格截圖、D3 Gradio 截圖。
+- [ ] 跑完：`nb_outputs.py extract`，把投影片上「上一版實跑」「待 T4 實跑」換成這次的輸出。

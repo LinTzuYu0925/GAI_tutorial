@@ -16,3 +16,6 @@
 | S10 | 文字生成圖模型對職業提示詞有性別、膚色偏差 | Luccioni et al., *Stable Bias: Analyzing Societal Representations in Diffusion Models*, NeurIPS 2023 Datasets & Benchmarks | 待確認 | 2026-11-25 |
 | S11 | ControlNet Canny 權重（講師示範用） | Hugging Face `lllyasviel/sd-controlnet-canny`（model card，授權 OpenRAIL） | 待確認 | 2026-11-26 |
 | S12 | CLIP 3 維示意圖、餘弦示意圖的縮圖 `clip-headphones.jpg`、`clip-backpack.jpg`、`clip-mug.jpg` | L22 `materials/data/catalog/` 的 c0_2、c6_0、c7_0（SD1.5 生成的虛構商品照，creativeml-openrail-m，見 L22 S3），縮成 112 px | 已確認（來源與授權） | 2026-11-27 |
+| S13 | `StableDiffusionPipeline` 的用法：`from_pretrained`、`torch_dtype`、`negative_prompt`、`guidance_scale`、`num_inference_steps`、`generator` | diffusers 文件：Text-to-image（https://huggingface.co/docs/diffusers/using-diffusers/conditional_image_generation） | 待確認（2026-12-07 改版時沒有重讀；筆記本以 diffusers 0.43.0 實跑為準） | 2026-12-07 |
+| S14 | 第 6–7、29 頁的授權與大小：SDXL base 授權 OpenRAIL++、fp16 約 6.9 GB、inpainting 版 `diffusers/stable-diffusion-xl-1.0-inpainting-0.1`；SDXL-Turbo 授權 `sai-nc-community`（非商業，商用要向 Stability 申請）、沒有官方 inpainting 版；SD1.5 鏡像 creativeml-openrail-m、fp16 約 2.1 GB；原 runwayml repo 已下架 | Hugging Face Hub API（`/api/models/<id>` 的 license 標籤與檔案大小）、各模型卡 | 已確認 | 2026-12-07 |
+| S15 | 第 5–6 頁「AI 的推薦」：SDXL 1.0 base（1024 px）與 SDXL-Turbo（512 px、1–4 步） | 講師 2026-12-07 用第 5 頁的提示詞實問 ChatGPT，回答貼在對話中；投影片只摘要，不逐字引用 | 已記錄 | 2026-12-07 |

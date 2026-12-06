@@ -2,6 +2,40 @@
 
 投影片上的數字、圖片、VRAM 和時間都要來自這裡記錄的執行。
 
+## 2026-12-06 第二次：DDPM → DDIM 改版後整本 T4 實跑（正式紀錄）
+
+- 筆記本：`materials/lab11-ddpm-solution.ipynb`（改版後 15 格：S1、A1–A4、B1、C1–C5、D1–D4），`jupyter nbconvert --execute` 在 Colab T4 從頭跑完，無錯誤；輸出抽到 `materials/outputs/`。同一天稍早那次（舊版 16 格）的筆記本和輸出移到 `materials/outputs/run-2026-12-06/`。
+- 環境：Tesla T4（可用 15.5／15.6 GB）、torch 2.14.1、diffusers 0.43.0、Python 3.13.16；seed 0。
+- A1 `google/ddpm-cifar10-32` 一次一張（seed 0、1、2）× 1000 步：22.5／20.3／21.1 秒，VRAM 0.17 GB；存到 `generated/`。
+- A2 去噪途中的畫面（t＝999、800、600、400、200、100、50、0）：t＝999～400 看起來都是雜訊，t＝200 隱約有形狀，t＝100 以後看得出是一隻青蛙。
+- A3 同一個種子 4 張，`num_inference_steps` 1000／250／100／50／20／10：24.45／6.38／2.43／1.21／0.49／0.26 秒。1000、250 清楚；100 還看得出；50 雜點多；20、10 幾乎全是彩色雜點。
+- 2026-12-07 更新：講師把 A3 的 `N_LIST` 改成 `[10, 20, 50, 100, 250, 1000]`（學生版只給 `[10, 1000]`，學員自己加中間的步數）。上面的 A3 數字和圖是改之前（1000 → 10 的順序）跑的；解答筆記本的 A3 輸出已清空，`materials/outputs/A3.*` 保留原紀錄。投影片的 `lab11-run-steps_knob_wide.png` 是同一張圖，六格重新排成 10 → 1000。下次 T4 實跑時重跑 A3。
+- A4 unet 參數 35,746,307；DDPMScheduler、訓練步數 1000、β 0.0001 → 0.02 linear。
+- B1 sab／s1mab：t0 1.000／0.010；t50 0.985／0.173；t100 0.946／0.324；t250 0.722／0.692；t500 0.279／0.960；t750 0.057／0.998；t999 0.006／1.000。
+- C1 參數 1,981,921。C2 2 個 epoch：loss 0.1197（23 秒）→ 0.0550（45 秒），VRAM 1.22 GB。
+- C4 講師檢查點 64 張 × 1000 步 6.4 秒、VRAM 0.52 GB。**同一個起點不加 z（`add_z=False`）：8 張全部是一片黑**（`sample_rows.png` 第三排）。投影片只說「DDPM 的這一步要和 z 一起用」，不推廣成「不加 z 一定全黑」。
+- C5 自己的迴圈 vs `pipe(...)`（4 張 × 1000 步）最大差異 0.0。
+- D1 DDIM 50 站的停靠站與草稿（`pred_original_sample`）：顯示 t＝980、880、780、580、380、0；草稿從色塊慢慢變成一匹馬。
+- D2 同一個種子 8 張：DDPM 1000 步 36.11 秒；DDIM 250／50／20 步 9.05／1.82／0.76 秒。DDIM 三排幾乎一樣（eta＝0、同一個起點）；DDPM 那排是不同的圖。
+- D3 小模型 DDIM（clip_sample=False）64 張：50 步 0.31 秒、20 步 0.13 秒（DDPM 1000 步 6.4 秒）。
+- D4 `results.json`、`lab11_outputs.zip`。
+- 投影片使用：`public/lab11-run-try_seeds.png`（A1）、`-rev-t*.png`（A2）、`-steps_knob_wide.png`（A3）、`-forward_strip.png`（B1）、`-time_embedding.png`（C1）、`-loss.png`（C2）、`-sample_rows.png`、`-ddpm-row16.png`（C4）、`-ddim_drafts.png`（D1）、`-ddim_pretrained.png`（D2）、`-small_ddim_grids.png`（D3）。`lab09-run-dcgan-epoch20.png` 從 lab09 的講師實跑輸出裁切。
+
+## 2026-12-06 第一次：舊版 16 格整本 T4 實跑（已被上面取代；輸出在 `outputs/run-2026-12-06/`）
+
+- 筆記本：`materials/lab11-ddpm-solution.ipynb`（新版 16 格，`jupyter nbconvert --execute` 在 Colab T4 從頭跑完，無錯誤）；輸出抽到 `materials/outputs/`（舊版輸出移到 `outputs/run-2026-11-25/`）。
+- 環境：Tesla T4（可用 15.5／15.6 GB）、torch 2.14.1+cu130、diffusers 0.43.0、Python 3.13.16；seed 0。
+- A1 `google/ddpm-cifar10-32` 16 張 × 1000 步 60.7 秒、VRAM 0.34 GB；unet 參數 35,746,307；排程 1000 步、β 0.0001 → 0.02 linear。
+- A2 DDIM（預設 clip_sample=True）1000／250／50／20 步：60.23／15.04／3.01／1.21 秒；1000 步 clip_sample=False 60.58 秒。網格：預設 1000 步那一列前 7 張左右內容變了，clip_sample=False 那一列和 250／50 步同一批。
+- B1／B2 同舊版（固定公式）；t＝259 起雜訊比例大於原圖。C1 參數 1,981,921。
+- C2 2 個 epoch：loss 0.1196（24 秒）→ 0.0549（49 秒），VRAM 1.22 GB。
+- C4 講師檢查點 64 張 × 1000 步 6.6 秒、VRAM 0.52 GB。`mine_vs_ckpt` 圖的版面太扁（16 張排一列、每張很小），不上投影片；待修 C4 的畫圖程式後重跑。
+- C5 自己的迴圈 vs `pipe(...)`（4 張 × 1000 步）最大差異 0.0。
+- D1 兩兩距離：真實 22.90、DDPM 17.42；衣物佔畫面 42.7%／22.5%；分類器（1 個 epoch）測試準確率 86.3%；64 張 DDPM 出現 9 類（各類 6、12、2、7、0、5、10、15、5、2：Coat 0），真圖 10 類。2026-11-25 的實跑是 10 類（Coat 2）：分類器每次訓練略不同。
+- D2 小模型 DDIM 250 步兩兩距離：clip_sample=True 36.73（全是雜訊）、False 18.77；DDIM 50 步（False）64 張 0.32 秒、距離 18.65；20 步 0.13 秒、17.56。
+- D3 最近鄰：生成圖中位數 6.55（最小 4.38），測試圖中位數 5.89。
+- 投影片使用：`public/lab11-run-try_pretrained.png`（A1）、`-samples.png`（C4）、`-class_counts.png`（D1）、`-audit_clip.png`（D2）、`-nearest.png`（D3）都換成這次的輸出。
+
 ## 本機 CPU 煙霧測試（2026-11-25，不是 T4 實跑；數字不上投影片）
 
 - 環境：torch 2.15.0+cpu、diffusers 0.43.0、Python 3.14.9；用 runlab（去掉 `%pip`）。

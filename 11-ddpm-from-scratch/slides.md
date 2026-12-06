@@ -1,9 +1,9 @@
 ---
 theme: default
-title: GAN 一直畫一樣的圖？從零寫一個擴散模型
+title: GAN 一直畫一樣的圖？先用現成的擴散模型
 info: |
   生成式AI原理 · L11
-  行銷部嫌 GAN 的型錄縮圖變化不夠。把圖一步一步弄髒，再訓練網路一步一步「猜出雜訊、扣掉雜訊」：從零寫一個小 DDPM，和 L09 的 DCGAN 比多樣性與速度。
+  行銷部嫌 GAN 的型錄縮圖變化不夠。先用現成的 DDPM 生成、調步數，再打開它：模型怎麼一步一步去噪、怎麼學會猜雜訊；寫出訓練與取樣的關鍵幾行，最後用 DDIM 解決「太慢」。
 colorSchema: light
 fonts:
   provider: none
@@ -21,21 +21,21 @@ class: cover
 
 <div class="eyebrow">生成式AI原理 · L11</div>
 
-# GAN 一直畫一樣的圖？從零寫一個擴散模型
+# GAN 一直畫一樣的圖？先用現成的擴散模型
 
-<p class="subtitle">先把圖弄髒，再學會一步一步擦乾淨：自己寫一個小 DDPM，和 L09 的 GAN 比一比</p>
+<p class="subtitle">先生成、調步數；再打開它，看懂它怎麼去噪、怎麼學；最後用 DDIM 變快</p>
 
 <div class="chain flex flex-wrap items-center gap-x-2 gap-y-3 mt-8">
-  <span class="chip">多樣性不夠</span><span class="arrow">→</span>
-  <span class="chip">往前加噪</span><span class="arrow">→</span>
-  <span class="chip">預測雜訊</span><span class="arrow">→</span>
-  <span class="chip">U-Net ＋ 時間</span><span class="arrow">→</span>
-  <span class="chip">走 1000 步回來</span><span class="arrow">→</span>
-  <span class="chip">生成三難第二列</span>
+  <span class="chip">現成 DDPM 生成</span><span class="arrow">→</span>
+  <span class="chip">一步一步去噪</span><span class="arrow">→</span>
+  <span class="chip">猜雜訊、扣掉</span><span class="arrow">→</span>
+  <span class="chip">怎麼學會猜</span><span class="arrow">→</span>
+  <span class="chip">DDIM 跳著走</span><span class="arrow">→</span>
+  <span class="chip">和 GAN 並排比</span>
 </div>
 
 <!--
-★ 開場（2 分）：L09 的 GAN 一次就畫完，很快；今天的擴散模型要走很多步，慢，但多樣性好。今天要用自己的數字說「好多少、慢多少」。
+★ 開場（2 分）：今天的故事線：DDPM 是地基（往前加噪、往回去噪、網路學猜雜訊）→ 1000 步太慢 → DDIM 跳著走 → 之後 L13 的 DiT、L14 的 Stable Diffusion 都是同一個地基上蓋的。順序和業界一樣：先用現成的跑起來，再打開它。
 -->
 
 ---
@@ -49,15 +49,15 @@ class: cover
   <dl>
     <dt>問題</dt><dd>GAN 生成器畫出來的圖常常差不多（L09 學過的 mode collapse），要不要改用擴散模型？</dd>
     <dt>現況痛點</dt><dd>型錄縮圖缺乏變化，設計師要一張一張手動挑</dd>
-    <dt>成功指標（KPI）</dt><dd>樣本多樣性不低於 DCGAN（用 L09 同一個量法）；記下取樣時間和步數的關係</dd>
+    <dt>成功指標（KPI）</dt><dd>和 L09 的 DCGAN 並排比，變化看得出比較多；記下畫一批要幾秒</dd>
     <dt>可用資料</dt><dd>Fashion-MNIST（和 L09 一樣，代替商品縮圖）</dd>
-    <dt>限制與法規</dt><dd>Colab T4；32 × 32 小圖、小模型；生成圖不能是訓練圖的翻版</dd>
-    <dt>為何現有工具不夠</dt><dd>GAN 的多樣性沒有保證：L09 要另外量，才知道有沒有崩塌</dd>
+    <dt>限制與法規</dt><dd>Colab T4；32 × 32 小圖、小模型</dd>
+    <dt>為何現有工具不夠</dt><dd>GAN 的多樣性沒有保證：沒有任何一項損失在要求「畫得多樣」</dd>
   </dl>
 </div>
 
 <!--
-★ 需求單（2 分）：今天的問題是「要不要換工具」。答案不是「擴散比較新所以比較好」，而是拿 L09 同一個量法、同一份資料比出來。
+★ 需求單（2 分）：今天的問題是「要不要換工具」。答案不是「擴散比較新所以比較好」，而是用同一份資料並排比出來，也要說清楚代價（慢）。
 -->
 
 ---
@@ -66,14 +66,14 @@ class: cover
 
 # 今天結束時，你能夠……
 
-1. **畫出**往前加噪的一排圖：x₀ → x_t → x_T
-2. **讀懂**「一行跳到第 t 步」的公式，說出每個符號
-3. **說明**訓練時網路在猜什麼：**雜訊**，不是原圖
-4. **讀懂**時間嵌入，**寫出**訓練迴圈和 1000 步的取樣迴圈（Colab T4）
-5. **把擴散模型放上生成三難**：用自己量到的多樣性和秒數
+1. **使用**現成的 DDPM：用種子生成、存圖，改步數，說出步數對時間和畫質的影響
+2. **說明**生成的一步：Noise Predicter 猜出雜訊 → 扣掉 → 再加回一點新的雜訊 z
+3. **說明**它怎麼學：往前加噪出題目，損失＝猜的雜訊和真的雜訊的 MSE；t 告訴網路「現在多髒」
+4. **寫出**關鍵幾行：訓練的一步、取樣的一步；再把現成模型的零件**自己串成迴圈**
+5. **說明** DDIM 怎麼少走幾步，並把擴散模型放上生成三難
 
 <!--
-★ 目標（2 分）。不教：分數匹配（score matching）與 ELBO 的推導（△ 附錄只認名字）、條件式生成（L13）、潛在擴散／Stable Diffusion（L14）。
+★ 目標（2 分）。第 4 個目標的「自己串迴圈」是 L13 的預演：L13 會在同一個迴圈裡多寫一行。不教：分數匹配與 ELBO 的推導（△ 附錄只認名字）、條件式生成（L13）、潛在擴散／Stable Diffusion（L13、L14）。
 -->
 
 ---
@@ -101,25 +101,24 @@ class: cover
 |---|---|
 | 品質 | 看得出衣物 |
 | 速度 | 一次前向就畫完 |
-| 多樣性 | 這次**沒有**崩塌：兩兩距離 22.08（真圖 22.90） |
+| 多樣性 | 這次沒有崩塌，但**沒有保證** |
 
-<div class="muted mt-2" style="font-size:16px">但 GAN 沒有任何一項損失在要求「畫得多樣」：換資料、換參數，就可能崩塌（L09 第 16 頁）。</div>
+<div class="muted mt-2" style="font-size:16px">GAN 沒有任何一項損失在要求「畫得多樣」：換資料、換參數，就可能崩塌（L09 第 16 頁）。</div>
 
 </div>
 </div>
 
-<div class="takeaway mt-2">換工具之前先定好量法：今天用 L09 同一個「兩兩距離」，和 DCGAN 比。</div>
+<div class="takeaway mt-2">今天的量法：同一份資料，DCGAN 和擴散模型的網格並排比；再記下各要幾秒。</div>
 
-<div class="src">DCGAN 數字：lab09 講師 Colab T4 實跑（SEED 0，20 epochs）；生成三難：Xiao et al., ICLR 2022（S3）</div>
+<div class="src">DCGAN：lab09 講師 Colab T4 實跑（SEED 0，20 epochs）；生成三難：Xiao et al., ICLR 2022（S3）</div>
 
 <!--
-★ Frame（4 分）：誠實面對 L09 的結果：我們那次沒有崩塌。行銷部的抱怨來自真實商品圖（更複雜的資料、更大的模型），GAN 在那裡比較容易崩塌；Xiao et al. 也寫 GAN「mode coverage 差」。所以今天不是要證明 GAN 一定崩塌，而是看擴散模型的多樣性有沒有「保證」得比較好，代價是什麼。
-兩兩距離：32 張圖兩兩之間的平均像素距離，越小代表越常畫同樣的東西（L09 第 16 頁）。
+★ Frame（3 分）：誠實面對 L09 的結果：我們那次沒有崩塌。行銷部的抱怨來自真實商品圖（更複雜的資料、更大的模型），GAN 在那裡比較容易崩塌；Xiao et al. 也寫 GAN「mode coverage 差」。所以今天不是要證明 GAN 一定崩塌，而是看擴散模型為什麼比較有保證、代價是什麼。
 -->
 
 ---
 
-<div class="eyebrow">01 · Try · Lab L3-3 · 跟著做</div>
+<div class="eyebrow">01 · Lab L3-3 · 跟著做</div>
 
 # 跟著投影片，一格一格做
 
@@ -131,696 +130,634 @@ class: cover
 2. 執行階段類型 → **T4 GPU**
 3. 找格子左上角的 `# ▶ 代號`
 
-**今天要回答**：比 DCGAN 多樣嗎？1000 步要幾秒？生成的圖是新的，還是背下來的？
+**今天要回答**：現成的擴散模型怎麼用？它怎麼一步一步畫出來、怎麼學會的？1000 步太慢，怎麼辦？
 
 </div>
 <div>
 
 **Specify**
-- 【目標】小 DDPM 畫 64 張衣物，和 DCGAN 比多樣性與速度
-- 【限制】T4；32 × 32；不改模型、排程和 epochs；網路預測的是雜訊
-- 【驗收】每頁的「實跑」方塊；多樣性要三個證據：網格、兩兩距離（DCGAN 22.08）、類別數
+- 【目標】現成 DDPM 生成、調步數；小 DDPM 畫衣物，和 DCGAN 並排比
+- 【限制】T4；32 × 32；網路預測的是雜訊
+- 【驗收】每頁的「實跑」方塊；自己的迴圈＝pipeline（差異 0.0）
 
 </div>
 </div>
 
-<div class="muted mt-1" style="font-size:16px">「寫」的格只有 C1、C2：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
+<div class="muted mt-1" style="font-size:16px">「寫」的格只有 C2、C4、C5：複製提示框給 AI agent，寫完逐行讀懂；卡住開 <code>-solution.ipynb</code>。</div>
 
 <CellRef id="S1" kind="run">環境：確認印出 <code>GPU: Tesla T4</code></CellRef>
 
-<div class="expect">實跑（Colab T4，2026-11-25，materials/outputs/S1）：<code>GPU: Tesla T4 | 可用 VRAM 15.5 / 15.6 GB</code></div>
+<div class="expect">實跑（Colab T4，2026-12-06，materials/outputs/S1）：<code>GPU: Tesla T4 | 可用 VRAM 15.5 / 15.6 GB</code></div>
 
 <!--
-★ 開始（4 分）：先確認每位學員都看到 T4，再講兩個「寫」的格（C1 訓練、C2 取樣）。跟著做的規則：一頁一格，做完再翻頁。
-限制的理由：大家設定一樣，才能和隔壁、和 L09 的 DCGAN 比。驗收的 22.08 是 L09 講師實跑的數字；多樣性故意要三個證據：講師第一次實跑發現，只看兩兩距離會誤判（圖比較細、比較暗，距離也會變小）。
-講師 T4：整本約 11 分鐘，其中 C1 訓練 470 秒（research/lab-runs.md 第二次實跑）。沒有 GPU → S1 的 EPOCHS＝1、TRAIN_SUBSET＝5000、TRY_STEPS＝50；斷線 → USE_CKPT＝True 下載講師的檢查點。
+★ 開始（4 分）：先確認每位學員都看到 T4，再講三個「寫」的格（C2 訓練的一步、C4 取樣的一步、C5 自己串迴圈）。提示框的寫法：每一步先寫白話、箭頭後面才是程式，先讀懂白話再交給 agent。
+沒有 GPU → S1 的 EPOCHS＝1、TRAIN_SUBSET＝5000、TRY_STEPS＝50。
 學員跟做：S1 約 2 分（pip install diffusers）。
 -->
 
 ---
 
-<div class="eyebrow">01 · Try（先看結果）</div>
+<div class="eyebrow">02 · Find（找工具）</div>
 
-# 現成的擴散模型：16 張都不一樣，但要走 1000 步
+# Hub 上的「無條件生成」：每個模型在畫什麼？
 
-<div class="grid grid-cols-[1.4fr_1fr] gap-6 mt-2">
+<div class="grid grid-cols-[1.25fr_1fr] gap-5 mt-1">
 <div>
 
-<img class="photo" src="/lab11-run-try_pretrained.png" alt="google/ddpm-cifar10-32 生成的 16 張 32×32 小照片：青蛙、馬、汽車、卡車、船、狗、鹿等，沒有兩張一樣" style="width:100%;max-height:230px;object-fit:contain">
-<div class="shot-cap">16 張都不一樣：青蛙、馬、汽車、卡車、船、狗……（講師 T4 實跑，seed 0）</div>
+<img class="photo" src="/hub-unconditional-task.png" alt="Hugging Face 模型頁：左邊 Tasks 選了 Unconditional Image Generation，右邊依下載數排序：Comfy-Org/RelayVSR、google/ddpm-cifar10-32、google/ncsnpp-celebahq-256、google/ddpm-celebahq-256、CompVis/ldm-celebahq-256、google/ncsnpp-ffhq-256、google/ddpm-ema-celebahq-256" style="width:100%;max-height:290px;object-fit:contain">
+<div class="shot-cap">左邊 Tasks 選 <strong>Unconditional Image Generation</strong>，排序 Most downloads（2026-12-06 截圖）</div>
 
 </div>
-<div style="font-size:18px">
+<div>
 
-- 擴散模型（diffusion model）：DDPM 論文作者在 CIFAR-10 上訓練的
-- 一行就能用：<code>DDPMPipeline.from_pretrained(...)</code>
-- 16 張 × 1000 步：T4 上 **57.2 秒**
-
-</div>
-</div>
-
-<div class="takeaway mt-2">先猜：同一個網路要跑 1000 次才畫完一張，會比 GAN 慢幾倍？</div>
-
-<CellRef id="A1" kind="run">下載現成 DDPM，畫 16 張、計時；等待時先寫下你的猜測</CellRef>
-
-<div class="expect">實跑（Colab T4，2026-11-25，materials/outputs/A1）：<code>16 張 × 1000 步：57.2 秒</code>（只有 HF_TOKEN 的提示，不是錯誤）</div>
-
-<div class="src">google/ddpm-cifar10-32，Apache-2.0（S4）；Ho et al., DDPM, NeurIPS 2020（S1）</div>
-
-<!--
-★ Try（5 分）：學員一起跑 A1。問學員：「16 張裡有長得一樣的嗎？」再問：「GAN 畫 16 張要多久？」（一次前向，幾乎是瞬間）。DDPM（Denoising Diffusion Probabilistic Models，去噪擴散機率模型）是論文名稱，今天就叫它 DDPM。
-A1 會印出「unauthenticated requests，請設 HF_TOKEN」：只是提示，不用處理。
-學員跟做：A1 約 2 分（下載＋57 秒取樣）。
--->
-
----
-
-<div class="eyebrow">02 · Open（打開黑盒子）· 往前加噪</div>
-
-# 先把圖弄髒：一步加一點雜訊，加 1000 步
-
-<img class="photo mt-1" src="/lab11-run-forward_strip.png" alt="一隻短靴在 t＝0、50、100、250、500、750、999 加噪後的樣子；t＝500 起已經看不出短靴" style="width:100%;max-height:145px;object-fit:contain">
-<div class="shot-cap">同一隻短靴，t＝0 → 999（A2 的輸出，講師 T4 實跑）</div>
-
-<div class="grid grid-cols-3 gap-4 mt-2" style="font-size:17px">
-<div class="node"><strong>x₀</strong><small>原圖（t＝0）</small></div>
-<div class="node node--warm"><strong>x_t</strong><small>第 t 步：原圖 ＋ 一些雜訊</small></div>
-<div class="node"><strong>x_T</strong><small>T＝1000 步後：幾乎是純雜訊</small></div>
-</div>
-
-<div class="takeaway mt-2">弄髒很簡單，不用學；要學的是反過來：從雜訊一步一步擦回衣服。</div>
-
-<CellRef id="A2" kind="run">下載 Fashion-MNIST，把第 0 張短靴加噪到 7 個 t，印出兩個比例</CellRef>
-
-<div class="expect">實跑（Colab T4，2026-11-25，materials/outputs/A2）：<code>訓練圖 60000 張；一張 (1, 32, 32)</code>＋上面這排圖</div>
-
-<div class="src">往前加噪（forward process）：Ho et al., 2020 §2（S1）；DL 課 pp.85–87 介紹過概念，沒有寫程式</div>
-
-<!--
-★ 往前加噪（4 分）：forward process（往前加噪）。DL 課 pp.85–87 看過「加噪、去噪」的示意圖；今天第一次寫成程式。強調：往前這一半沒有任何參數，是固定公式；整個模型只學「往回」那一半。
-上面那排圖就是 A2 的輸出；A2 裡的 q_sample 就是第 9 頁那一行公式。
-學員跟做：A2 約 1 分（下載約 30 MB）。
--->
-
----
-
-<div class="eyebrow">02 · Open · 往回走</div>
-
-# 往回走：把剛才的過程倒過來看
-
-<img class="photo mt-1" src="/lab11-forward_strip-reversed.png" alt="同一隻短靴的七張圖，順序倒過來：從 t＝999 的純雜訊，到 750、500、250、100、50，最後 t＝0 的清楚短靴" style="width:100%;max-height:175px;object-fit:contain">
-<div class="shot-cap">就是上一頁那七張圖，順序倒過來（往前加噪的圖左右對調，沒有重新生成）</div>
-
-<div class="grid grid-cols-2 gap-5 mt-3" style="font-size:18px">
-<div class="node"><strong>往前（forward）：每一步，有人灑了一把雜訊</strong><small>靴子一步比一步髒。這一半是固定的規則，不用學</small></div>
-<div class="node node--primary"><strong>往回（backward）：猜剛才灑了什麼雜訊，把它擦掉</strong><small>每一步都不是「憑空畫一張圖」，只是「猜出那把雜訊、擦掉一點」。擦 1000 次，靴子就回來了</small></div>
-</div>
-
-<div class="takeaway mt-3">把加噪的影片倒著播，就是生成。模型只需要學：「現在這張髒圖，剛才被灑了什麼雜訊？」</div>
-
-<div class="src">Ho et al., 2020 §2（S1）；倒序圖由上一頁的 A2 輸出重新排列</div>
-
-<!--
-★ 往回走（4 分）：科普講法。想像有一段影片：一隻乾淨的靴子，每過一格就被灑一把沙（雜訊），1000 格後只剩一堆沙。生成就是把這段影片倒著播：每一格，我們要知道「剛才灑下去的是哪些沙」，才能把它拿掉。
-重點：模型猜的是「雜訊」不是「乾淨的圖」（第 14 頁會用圖解釋）。起點是一堆全新的、隨機的沙（純雜訊），所以每次畫出的靴子都不一樣。
-倒序圖是上一頁同一張圖的七格重新排列，不是模型從頭生成的；真正的生成過程在取樣那頁（C2）。
--->
-
----
-
-<div class="eyebrow">02 · Open · 一行跳到第 t 步</div>
-
-# 不用真的加 250 次：一行直接算出第 t 步
-
-<div style="font-size:24px" class="mt-2 text-center">
-
-$$x_t = \sqrt{\bar\alpha_t}\; x_0 \;+\; \sqrt{1-\bar\alpha_t}\;\varepsilon$$
-
-</div>
-
-<table class="mt-2" style="font-size:17px">
-<thead><tr><th style="width:24%">符號</th><th>讀作</th></tr></thead>
+<table class="tight" style="font-size:15px">
+<thead><tr><th>模型</th><th>畫什麼</th></tr></thead>
 <tbody>
-<tr><td>x₀、x_t</td><td>原圖；第 t 步的髒圖（t 從 0 到 999）</td></tr>
-<tr><td>ε（epsilon）</td><td>一張和圖一樣大的隨機雜訊（標準常態，<code>torch.randn_like(x0)</code>）</td></tr>
-<tr><td>ᾱ_t（alpha bar）</td><td>到第 t 步為止，原圖還「留下」多少：t＝0 時是 1，越後面越接近 0</td></tr>
-<tr><td>例：t＝250</td><td>√ᾱ ＝ 0.72、√(1−ᾱ) ＝ 0.69 → x₂₅₀ ＝ 0.72 × 短靴 ＋ 0.69 × 雜訊</td></tr>
+<tr><td><strong>ddpm-cifar10-32</strong></td><td>32 × 32 小照片（飛機、車、動物）</td></tr>
+<tr><td>ddpm-celebahq／church／bedroom／cat-256</td><td>256 × 256 名人臉、教堂、臥室、貓</td></tr>
+<tr><td>ncsnpp-*</td><td>同一家的另一種擴散模型（分數模型）</td></tr>
+<tr><td>ldm-celebahq-256</td><td>在壓縮後的小圖上做擴散（L13、L14 的做法）</td></tr>
+<tr><td>RelayVSR</td><td>影片放大，標籤放錯了：不是這個任務</td></tr>
 </tbody>
 </table>
 
-```python
-x_t = sqrt_ab[t] * x0 + sqrt_1mab[t] * eps     # 原圖乘一個數，加上雜訊乘一個數
-```
+</div>
+</div>
 
-<div class="takeaway mt-2">第 t 步的髒圖 ＝ 原圖「打幾折」＋ 雜訊「放多少」：訓練時可以隨便挑一個 t，一行做出題目。</div>
+<div class="takeaway mt-2">這些是 2020 年的研究權重。今天用 <code>ddpm-cifar10-32</code>：小、快，只為了看懂機制；能用在商品上的後代是 L13 的 DiT、L14 的 Stable Diffusion。</div>
+
+<div class="src">Hub 截圖與 API（2026-12-06）；google/ddpm-*：Apache-2.0；Ho et al., 2020（S1）</div>
 
 <!--
-★ 一行公式（5 分）：這是今天唯一要讀懂的公式。讀法：「原圖乘上根號 alpha bar，加上雜訊乘上根號一減 alpha bar」。兩個係數的平方加起來是 1：圖越淡，雜訊越濃。
-例子 0.72、0.69 由固定的排程公式算出（A2 印出來的表，任何機器都一樣）。
-為什麼能一行跳：每一步加的都是常態雜訊，很多個常態雜訊加起來還是一個常態雜訊（Ho et al. 式 4）。不用推導。
+★ Find（4 分）：任務名稱是 unconditional image generation（不給任何條件，直接生成圖）。這個選項在 Hub 左邊 Tasks 的 Computer Vision 底下，有時要按「+ more」才看得到；直接在搜尋框打字只會找模型名稱，找不到（講師自己試過）。
+一句話帶過每個模型就好。RelayVSR 是故意留著的：任務標籤是上傳的人自己填的，下載數第一名也可能放錯分類，要點進模型卡看。
+256 的權重：講師可行性實跑，1 張 × 1000 步就要 132.8 秒（research/lab-runs.md），16 張約半小時，所以今天不用。
 -->
 
 ---
 
-<div class="eyebrow">02 · Open · 雜訊排程</div>
+<div class="eyebrow">03 · Try（先用現成的）</div>
 
-# 雜訊排程：每一步加多少，事先定好
+# 一次畫一張：換一個種子，就是另一張圖
 
 <div class="grid grid-cols-[1.3fr_1fr] gap-6 mt-2">
 <div>
 
-<img class="photo" src="/lab11-run-schedule.png" alt="線性排程：藍線 √ᾱ_t 從 1 降到 0，橘線 √(1−ᾱ_t) 從 0 升到 1，兩線在 t 約 259 交叉；綠色虛線 β_t 線性上升" style="width:100%;max-height:250px;object-fit:contain">
-<div class="shot-cap">藍：原圖佔多少；橘：雜訊佔多少；綠虛線：β_t（A3 的輸出）</div>
+<img class="photo" src="/lab11-run-try_seeds.png" alt="三張 32×32 生成圖：seed 0 是一隻青蛙、seed 1 是一隻白色的動物、seed 2 是草地上的馬；每張約 20 秒" style="width:100%;max-height:230px;object-fit:contain">
+<div class="shot-cap">seed 0、1、2，各 1000 步（A1 的輸出，講師 T4 實跑）</div>
 
 </div>
 <div style="font-size:18px">
 
-- β_t（beta）：第 t 步**加**的雜訊量，從 0.0001 線性增加到 0.02
-- ᾱ_t：把每一步「留下的 1 − β」全部乘起來 → 越乘越小
-- t＝259 之後，雜訊就比原圖多
-
-```python
-betas = torch.linspace(1e-4, 0.02, 1000)
-alpha_bar = torch.cumprod(1 - betas, 0)
-```
+- 載入：<code>DDPMPipeline.from_pretrained(MODEL_ID)</code>
+- 每張圖存成 <code>generated/seed0.png</code>…；想存到雲端硬碟，照 A1 上方說明改 <code>SAVE_DIR</code>
+- **種子決定起點的那張雜訊**：同一個種子 → 同一張圖；換種子 → 換一張
+- 一張 1000 步：T4 約 **20 秒**
 
 </div>
 </div>
 
-<div class="takeaway mt-2">排程是寫死的兩行：β_t 越來越大，ᾱ_t 就越來越小。</div>
+<CellRef id="A1" kind="run">一次畫一張，<code>SEEDS = [0, 1, 2]</code>；每張存成 PNG。再改成你自己的種子跑一次</CellRef>
 
-<CellRef id="A3" kind="run">畫出排程的三條線，找出雜訊開始多於原圖的 t</CellRef>
+<div class="expect">實跑（Colab T4，2026-12-06，materials/outputs/A1）：<code>seed 0：1000 步 22.5 秒</code>、seed 1 20.3 秒、seed 2 21.1 秒；VRAM 0.17 GB（HF_TOKEN 的提示不是錯誤）</div>
 
-<div class="expect">實跑（Colab T4，2026-11-25，materials/outputs/A3）：<code>從 t＝259 開始，雜訊的比例就大於原圖</code>＝左圖</div>
-
-<div class="src">線性排程 β₁＝10⁻⁴ 到 β_T＝0.02、T＝1000：Ho et al., 2020 §4（S1）</div>
+<div class="src">google/ddpm-cifar10-32，Apache-2.0（S4）；Ho et al., DDPM, NeurIPS 2020（S1）</div>
 
 <!--
-★ 排程（3 分）：noise schedule（雜訊排程）。cumprod 讀作「累乘」：第 t 個數＝前面全部乘起來。t＝259 是 A3 印出來的交叉點（固定公式，任何機器都一樣）。
-學員跟做：A3 不到 1 分。
+★ Try（5 分）：請學員把種子改成自己的生日之類的數字，再跑一次，和隔壁比：種子一樣，圖就一樣。種子這件事等一下會用到：模型一開始要「抽一張雜訊」當起點，種子就是決定那張雜訊的號碼。
+DDPM（Denoising Diffusion Probabilistic Models，去噪擴散機率模型）是論文名稱，今天就叫它 DDPM。
+A1 會印出「unauthenticated requests，請設 HF_TOKEN」：只是提示，不用處理。
+學員跟做：A1 約 2 分（下載＋三張各 20 秒）。
 -->
 
 ---
 
-<div class="eyebrow">02 · Open · 練習</div>
+<div class="eyebrow">03 · Try · 它怎麼畫出來的？</div>
 
-# 練習：第幾步就認不出來了？
+# 從一張純雜訊開始，一步一步去噪
 
-<div class="muted" style="font-size:17px">不用 AI。① 先在「先猜」欄寫「看得出／看不出」② 在 A4 改 <code>t</code>、執行 ③ 填 √ᾱ_t（圖的標題上有）。第一列已填好。</div>
+<div class="flex items-center justify-between mt-4" style="font-size:15px">
+  <div class="text-center"><img src="/lab11-run-rev-t999.png" style="width:118px;image-rendering:pixelated" alt="t＝999：純雜訊"><div>t＝999</div></div>
+  <div class="node node--primary" style="width:9%;padding:6px 2px">去噪<small>×399</small></div>
+  <div class="text-center"><img src="/lab11-run-rev-t600.png" style="width:118px;image-rendering:pixelated" alt="t＝600：還是雜訊"><div>t＝600</div></div>
+  <div class="node node--primary" style="width:9%;padding:6px 2px">去噪<small>×400</small></div>
+  <div class="text-center"><img src="/lab11-run-rev-t200.png" style="width:118px;image-rendering:pixelated" alt="t＝200：隱約有形狀"><div>t＝200</div></div>
+  <div class="node node--primary" style="width:9%;padding:6px 2px">去噪<small>×150</small></div>
+  <div class="text-center"><img src="/lab11-run-rev-t50.png" style="width:118px;image-rendering:pixelated" alt="t＝50：看得出一隻青蛙，還有雜點"><div>t＝50</div></div>
+  <div class="node node--primary" style="width:9%;padding:6px 2px">去噪<small>×50</small></div>
+  <div class="text-center"><img src="/lab11-run-rev-t0.png" style="width:118px;image-rendering:pixelated" alt="t＝0：清楚的青蛙"><div>t＝0</div></div>
+</div>
+<div class="shot-cap mt-2">seed 0 那一張的途中（A2 的輸出，講師 T4 實跑）：每個藍色方塊是「去噪」做很多次</div>
 
-<table class="fill tight vlines mt-1">
-<thead><tr><th style="width:12%">t</th><th style="width:30%">先猜：看得出是短靴嗎？</th><th style="width:28%">執行後：看得出嗎？</th><th>√ᾱ_t（原圖佔）</th></tr></thead>
-<tbody>
-<tr><td>50</td><td>看得出</td><td>看得出，有一點雜點</td><td>0.985</td></tr>
-<tr><td>150</td><td class="blank"><FillIn id="strip.p150" /></td><td class="blank"><FillIn id="strip.r150" /></td><td class="blank"><FillIn id="strip.a150" /></td></tr>
-<tr><td>300</td><td class="blank"><FillIn id="strip.p300" /></td><td class="blank"><FillIn id="strip.r300" /></td><td class="blank"><FillIn id="strip.a300" /></td></tr>
-<tr><td>400</td><td class="blank"><FillIn id="strip.p400" /></td><td class="blank"><FillIn id="strip.r400" /></td><td class="blank"><FillIn id="strip.a400" /></td></tr>
-<tr><td colspan="2">「已經認不出來」的最小 t 大約是？</td><td class="blank" colspan="2"><FillIn id="strip.first" hint="例：t＝……，√ᾱ 大約……" /></td></tr>
-</tbody>
-</table>
+<div class="grid grid-cols-2 gap-5 mt-3" style="font-size:18px">
+<div class="node"><strong>每一次「去噪」</strong><small>看著現在這張圖，去掉一點雜訊：圖就清楚一點點</small></div>
+<div class="node node--warm"><strong>一共 1000 次</strong><small>t 從 999 數到 0；前面幾百步看起來都還是雜訊，最後一兩百步圖才出來</small></div>
+</div>
 
-<FillClear group="strip" />
-
-<CellRef id="A4" kind="run">改第一行的 <code>t</code>（0～999），再執行；一個 t 填一列</CellRef>
+<CellRef id="A2" kind="run">同一個種子，把途中 7 個 t 的圖記下來＝上面這排（怎麼記的不用看懂，C5 你會自己寫這個迴圈）</CellRef>
 
 <!--
-★ 無 AI 檢核點（6 分）：個人作業，不收回。讓學員自己發現：1000 步裡，後面好幾百步其實「已經看不出來」。這會在取樣頁的迴圈用到：取樣時前面幾百步，網路是在「從一片雜訊裡決定要畫什麼」。
-A4 用的是 A2 的同一隻短靴、同一組雜訊，所以每個人在同一個 t 看到的圖一樣，只有「看不看得出」的判斷不同。
-學員跟做：A4 約 5 分（含填表）。
+★ 往回走（4 分）：reverse process（往回去噪）。這就是生成：從純雜訊開始，一次去掉一點，1000 次之後是一張圖。問學員：「t＝600 和 t＝999 看起來差不多，那前面 400 步在做什麼？」（雜訊裡的大結構在慢慢成形，只是人眼還看不出來）。
+「去噪」方塊裡面是什麼，第 11 頁打開。
+學員跟做：A2 約 30 秒。
+-->
+
+---
+
+<div class="eyebrow">04 · Adapt（調旋鈕）· 步數</div>
+
+# 步數是一個旋鈕：少走幾步，會怎樣？
+
+<img class="photo mt-1" src="/lab11-run-steps_knob_wide.png" alt="六組各 4 張圖，N 從 10 到 1000：N＝10、20 幾乎全是彩色雜點；N＝50 很多雜點；N＝100 還看得出卡車和馬；N＝250、1000 是清楚的青蛙、馬、汽車、卡車" style="width:100%;max-height:135px;object-fit:contain">
+<div class="shot-cap">同一個種子，只改 <code>num_inference_steps</code>（講師 T4 實跑；左到右重新排成 10 → 1000）</div>
+
+<table class="tight mt-2" style="font-size:16px">
+<thead><tr><th style="width:16%">N（步數）</th><th>10</th><th>20</th><th>50</th><th>100</th><th>250</th><th>1000</th></tr></thead>
+<tbody>
+<tr><td>4 張的秒數</td><td>0.26</td><td class="blank"><FillIn id="knob.s20" /></td><td class="blank"><FillIn id="knob.s50" /></td><td class="blank"><FillIn id="knob.s100" /></td><td class="blank"><FillIn id="knob.s250" /></td><td>24.45</td></tr>
+<tr><td>看得出來？</td><td class="blank"><FillIn id="knob.10" /></td><td class="blank"><FillIn id="knob.20" /></td><td class="blank"><FillIn id="knob.50" /></td><td class="blank"><FillIn id="knob.100" /></td><td class="blank"><FillIn id="knob.250" /></td><td class="blank"><FillIn id="knob.1000" /></td></tr>
+</tbody></table>
+
+<table class="fill tight mt-1" style="font-size:16px"><tbody>
+<tr><td style="width:42%">從 N＝多少開始，看得出是一張真的照片？</td><td class="blank"><FillIn id="knob.ans" /></td></tr>
+</tbody></table>
+
+<FillClear group="knob" />
+
+<CellRef id="A3" kind="run">筆記本只給 <code>N_LIST = [10, 1000]</code>：在中間加上你想試的步數（例如 20、50、100、250），跑完把秒數填進上表</CellRef>
+
+<!--
+重點：時間和步數成正比；但 DDPM 少走幾步，圖會變成雜點。第 20 頁的 DDIM 解決這件事。
+★ 步數（6 分，含練習）：學員自己在 N_LIST 中間加步數、跑 A3，把秒數和「看得出來嗎」填進表，不用 AI。表上 10、1000 的秒數和上圖是講師實跑（2026-12-06，materials/outputs/A3；當時是 1000 → 10 的順序，圖重新排成 10 → 1000），講師的其他秒數：20 步 0.49、50 步 1.21、100 步 2.43、250 步 6.38；學員的會差一點。注意：每一排的圖不一樣，因為步數不同，中間抽的隨機雜訊順序也不同。
+答案在下一頁（hostOnly）。這頁留一個伏筆：DDPM 少走幾步會壞，第 20 頁換 DDIM 走 20 步卻是清楚的。
+學員跟做：A3 約 40 秒。
 -->
 
 ---
 hostOnly: true
 ---
 
-<div class="eyebrow">02 · Open · 練習解答</div>
+<div class="eyebrow">04 · Adapt · 練習解答</div>
 
-# 練習解答：一半的步數還沒走完，短靴就不見了
+# 練習解答：100～250 步開始看得出來
 
-<table class="vlines" style="font-size:18px">
-<thead><tr><th style="width:12%">t</th><th style="width:40%">看得出是短靴嗎？</th><th>√ᾱ_t（原圖佔）</th></tr></thead>
+<div class="grid grid-cols-2 gap-6 mt-3" style="font-size:19px">
+<div>
+
+- **1000、250 步**：清楚（青蛙、馬、汽車、卡車）
+- **100 步**：看得出卡車、馬，雜點變多
+- **50 步**：輪廓還在，雜點很多
+- **20、10 步**：幾乎都是彩色雜點
+
+</div>
+<div>
+
+- 時間：1000 步 24.45 秒 → 10 步 0.26 秒，和步數成正比
+- 答案落在 100～250 都算對：「看得出來」每個人標準不同
+- 下一個問題：每一步到底在做什麼，為什麼不能一次跳很大步？
+
+</div>
+</div>
+
+<div class="src">講師 T4 實跑 2026-12-06（materials/outputs/A3）</div>
+
+<!--
+★ 解答（2 分）：學員的答案只要說得出理由就對。重點是第二欄最後一行：把學員帶到下一頁「打開去噪方塊」。
+-->
+
+---
+
+<div class="eyebrow">05 · Open（打開黑盒子）· 去噪的一步</div>
+
+# 一個「去噪」方塊裡面：猜雜訊、扣掉、再加回一點 z
+
+<div class="grid grid-cols-[1.5fr_1fr] gap-5 mt-1 items-center">
+<div>
+
+<DenoiseStep />
+
+</div>
+<div class="flex flex-col gap-2" style="font-size:16px">
+<div class="node node--primary"><strong>1 猜</strong><small>Noise Predicter 看 x_t 和 t，輸出「這張圖裡的雜訊長這樣」</small></div>
+<div class="node"><strong>2 扣掉</strong><small>猜到的雜訊 × c₁，從 x_t 扣掉，再 ÷ c₂：圖清楚一點</small></div>
+<div class="node node--warm"><strong>3 加回一點 z</strong><small>新的隨機雜訊 × c₃ 加回去（最後一步不加）。少了它會怎樣？C4 寫完就看得到</small></div>
+<div class="muted" style="font-size:14px">c₁、c₂、c₃ 是跟著 t 變的係數：誰算的？下一頁</div>
+</div>
+</div>
+
+<div class="takeaway mt-2">網路不直接畫圖：它只猜雜訊。圖是「扣掉雜訊」一步一步算出來的。</div>
+
+<div class="src">圖中的照片是 A2 途中的真實輸出，雜訊方塊是示意；Ho et al., 2020 Algorithm 2（S1）</div>
+
+<!--
+★ 去噪的一步（5 分）：從左到右讀：x_t 往下送進藍色的 Noise Predicter（還有 t，現在是第幾步）；它輸出一張雜訊（不是貓、不是青蛙）；雜訊乘上 c₁、從 x_t 扣掉，再除以 c₂，得到稍微乾淨的圖；稍微乾淨的圖和乘上 c₃ 的新雜訊 z 一起進「＋」，得到 x_{t−1}。這就是第 8 頁每個方塊裡做一次的事。
+三個係數不用背：c₁＝betas[t]／sqrt_1mab[t]、c₂＝√alphas[t]、c₃＝√betas[t]，C4 的提示框會給；下一頁說它們是排程器算的。
+z 為什麼要加：先讓學員猜。C4 會實際跑一次「不加 z」：講師實跑 8 張全部變成一片黑（第 18 頁）。
+常見誤解：網路直接吐出乾淨的圖。DDPM 論文發現預測雜訊的樣本比較好（S1 §3.4）。
+-->
+
+---
+
+<div class="eyebrow">05 · Open · 組成</div>
+
+# 打開 pipeline：一個 Noise Predicter＋一個排程器
+
+<div class="grid grid-cols-[1.5fr_1fr] gap-5 mt-1 items-center">
+<div>
+
+<DenoiseStep scheduler />
+
+</div>
+<div style="font-size:17px">
+
+- `print(pipe)`：只有 `unet` 和 `scheduler` 兩塊
+- `unet`＝上一頁的 Noise Predicter：3,574 萬個參數，要訓練的是它
+- `scheduler`＝那三個係數 c₁ c₂ c₃ 的規則：**沒有參數**，跟著 t 算出來
+- pipeline 就是從純雜訊開始，把這張圖重複 1000 次
+
+</div>
+</div>
+
+<CellRef id="A4" kind="run"><code>print(pipe)</code>；印出 unet 的參數量和排程器的設定</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-12-06，materials/outputs/A4）：<code>unet 參數 35,746,307</code>；<code>排程器： DDPMScheduler | 訓練步數 1000 | β 0.0001 → 0.02 linear</code></div>
+
+<!--
+★ 組成（3 分）：和上一頁同一張圖，只是標出哪一塊是哪個零件：藍色的 unet 猜雜訊；綠色的 scheduler 不猜任何東西，只負責 c₁、c₂、c₃。用 A4 印出的東西對照圖。接下來換成自己的小 U-Net（Fashion-MNIST），看它怎麼學會猜雜訊；最後在 C5 把現成的這兩塊自己串起來。β（beta）0.0001 → 0.02 是「每一步加多少雜訊」的設定，等一下 B1 用同一組數字，不用背。換成自己的小模型，是因為要和 L09 的 DCGAN 用同一份資料比；現成模型最後在 C5 回來。
+學員跟做：A4 幾秒。
+-->
+
+---
+
+<div class="eyebrow">05 · Open · 往前加噪</div>
+
+# Noise Predicter 怎麼知道要猜什麼？先自己出題目
+
+<img class="photo mt-1" src="/lab11-run-forward_strip.png" alt="一隻短靴在 t＝0、50、100、250、500、750、999 加噪後的樣子；t＝500 起已經看不出短靴" style="width:100%;max-height:110px;object-fit:contain">
+<div class="shot-cap">同一隻短靴，t＝0 → 999（B1 的輸出，講師 T4 實跑）</div>
+
+<div class="grid grid-cols-[1.2fr_1fr] gap-5 mt-1" style="font-size:17px">
+<div>
+
+- **往前加噪**：拿一張乾淨的圖，一步加一小把雜訊，加 1000 步
+- 很多小把雜訊加起來＝一次加一大把，大小事先算得出來 → **可以一次跳到第 t 步**：
+
+<div class="node node--primary mt-1" style="font-size:18px">x_t ＝ <code>sab[t]</code> × 原圖 ＋ <code>s1mab[t]</code> × 雜訊</div>
+
+</div>
+<div>
+
+<table class="tight" style="font-size:14px">
+<thead><tr><th>t</th><th>0</th><th>250</th><th>500</th><th>999</th></tr></thead>
 <tbody>
-<tr><td>150</td><td>多數人看得出：雜點變多</td><td>0.887</td></tr>
-<tr><td>300</td><td>勉強看得出輪廓（各人判斷）</td><td>0.628</td></tr>
-<tr><td>400</td><td>多數人已看不出</td><td>0.440</td></tr>
-<tr><td colspan="2">「已經認不出來」的最小 t</td><td>約 300～450（各人判斷）；參考：t＝259 起雜訊多於原圖</td></tr>
+<tr><td>sab（原圖留下）</td><td>1.000</td><td>0.722</td><td>0.279</td><td>0.006</td></tr>
+<tr><td>s1mab（雜訊佔）</td><td>0.010</td><td>0.692</td><td>0.960</td><td>1.000</td></tr>
 </tbody>
 </table>
 
-<div class="takeaway mt-4">還不到第 500 步就認不出來：線性排程的後半段幾乎都是雜訊。</div>
+</div>
+</div>
+
+<div class="takeaway mt-2">雜訊是我們自己加的，所以「正確答案」已知：這就是給 Noise Predicter 的考題。</div>
+
+<CellRef id="B1" kind="run">換成自己的小資料：下載 Fashion-MNIST，把第 0 張短靴一次跳到 7 個 t，印出兩個比例</CellRef>
 
 <!--
-★ 解答（2 分）：√ᾱ 是固定公式算出的，每個人一樣（0.887、0.628、0.440 由線性排程直接算出）。「看得出嗎」每個人判斷不同，t 落在 300～450 之間都合理。練習故意不用第 7 頁圖上已有的 t（250、500、750）。延伸（不考）：Nichol & Dhariwal（2021）指出線性排程「太快把資訊破壞掉」，改用 cosine 排程（S5）。
--->
-
----
-codeCopy: false
-class: code-locked
----
-
-<div class="eyebrow">02 · Open · 訓練</div>
-
-# 訓練：給網路一張髒圖，叫它猜「加了什麼雜訊」
-
-<div class="grid grid-cols-[1.15fr_1fr] gap-6 mt-2">
-<div>
-
-```python
-t   = torch.randint(0, T, (B,))       # 每張圖隨機挑一個步數
-eps = torch.randn_like(x0)            # 隨機雜訊（正確答案）
-x_t = sab[t].view(-1,1,1,1)*x0 + s1mab[t].view(-1,1,1,1)*eps  # 一行做出題目
-eps_hat = model(x_t, t)               # 網路猜雜訊
-loss = F.mse_loss(eps_hat, eps)       # 猜得多準？MSE
-opt.zero_grad(); loss.backward(); opt.step()
-```
-
-</div>
-<div style="font-size:18px">
-
-- 題目和答案都是**程式自己出的**：不用標註
-- 損失就是 DL 課的 **MSE**：每個像素「猜的雜訊 − 真的雜訊」的平方，再平均
-- 最後一行和 L03 的訓練迴圈一模一樣
-
-</div>
-</div>
-
-<div class="takeaway mt-3">擴散模型的訓練＝一個很普通的迴歸問題：輸入髒圖和 t，輸出雜訊。</div>
-
-<div class="src">預測雜訊與簡化損失 L_simple：Ho et al., 2020 §3.2、§3.4 式 14（S1）</div>
-
-<!--
-★ 訓練（5 分）：逐行用中文讀。強調第一行：每張圖的 t 都不一樣，同一個 batch 裡有乾淨的、也有幾乎全是雜訊的，網路要全部都會。最後一行就是 L03 的三行，學員已經寫過。
-這頁的程式是 C1 的解答，鎖住不能複製；C1 在網路介紹完之後才寫（第 18 頁），學員要用提示框請 agent 寫，再對照這頁逐行讀懂。
+來源：往前加噪（forward process）：Ho et al., 2020 §2（S1）；DL 課 pp.85–87 介紹過概念，沒有寫程式。
+★ 往前加噪（5 分）：forward process（往前加噪）。這一半沒有任何參數，是固定公式。「一次跳到第 t 步」的白話理由：很多小把隨機雜訊加起來，還是一把隨機雜訊，只是比較大把，而且大小算得出來（sab、s1mab 就是那兩個比例）。這樣訓練時不用真的加 250 次，一行就做出第 250 步的題目。
+sab、s1mab 是程式裡的變數名稱（sqrt alpha bar、sqrt one minus alpha bar），不用記全名。
+學員跟做：B1 約 1 分（下載約 30 MB）。
 -->
 
 ---
 
-<div class="eyebrow">02 · Open · 常見誤解</div>
+<div class="eyebrow">05 · Open · 訓練</div>
 
-# 網路猜的是「雜訊」，不是「乾淨的圖」
+# 訓練：考 Noise Predicter「第 t 步加了什麼雜訊」
 
-<img class="photo mt-1" src="/remove-one-noise.png" alt="去噪方塊示意：左邊是髒圖（一隻貓，蓋著雜訊）和步數 999，一起進入 Noise Predicter；它輸出一張純雜訊圖，從髒圖扣掉（減號）之後，右邊得到雜訊少了一點的貓" style="width:100%;max-height:150px;object-fit:contain">
-<div class="shot-cap">一個「去噪」方塊：髒圖＋步數 → <strong>Noise Predicter</strong> 猜出雜訊 → 用髒圖<strong>扣掉</strong>它 → 稍微乾淨的圖</div>
-
-<div class="grid grid-cols-2 gap-5 mt-2" style="font-size:17px">
-<div class="node node--warm"><strong>常見誤解</strong><small>「model(x_t, t) 會直接吐出一張乾淨的衣服」→ 寫成 <code>F.mse_loss(model(x_t, t), x0)</code></small></div>
-<div class="node node--primary"><strong>DDPM 的做法</strong><small>model(x_t, t) 吐出 ε̂：「這張圖裡的雜訊長這樣」。乾淨的圖是用 x_t <strong>扣掉</strong> ε̂ 算出來的</small></div>
-</div>
-
-<div class="takeaway mt-2">每一步只扣掉一點點，要扣 1000 次；而且<strong>取樣時每步扣完還會再灑回一小把新的隨機雜訊</strong>（取樣頁會看到，DDIM 也會提到）。</div>
-
-<div class="src">Ho et al., 2020 §3.2（S1）；示意圖：轉載（S11，僅供教學引用）</div>
-
-<!--
-★ 誤解（4 分）：先看圖，從左讀到右：髒圖和「999」（現在是第幾步）一起送進綠色的 Noise Predicter；它不輸出貓，輸出一張雜訊；再用原本的髒圖減掉這張雜訊，得到「雜訊少一點的貓」。
-這是 lab 最常見的錯誤（第 25 頁的稽核會再查一次）。「也可以預測 x₀ 嗎？」可以，有的論文這樣做，但 DDPM 論文發現預測雜訊的樣本品質比較好（S1 §3.4）。今天統一預測雜訊。
-★ 伏筆：去噪時每一步還會「加回」一點隨機雜訊。學員常以為「去噪＝只減不加」，之後談 DDIM（把它拿掉）、CFG 時會一再回頭用到，所以在這裡先說一次，取樣頁再看程式。
-圖上的貓照片是示意圖，不是我們模型的輸出。
--->
-
----
-
-<div class="eyebrow">02 · Open · 去噪網路</div>
-
-# 去噪網路就是 L06 的 U-Net，多一個輸入 t
-
-<div class="flex items-center justify-center gap-2" style="font-size:15px">
-  <div class="node" style="width:22%">髒圖 x_t ＋ 步數 t</div><span class="arrow">→</span>
-  <div class="node node--primary" style="width:30%"><strong>Noise Predicter＝U-Net</strong><small>上一頁圖裡的綠色方塊</small></div><span class="arrow">→</span>
-  <div class="node" style="width:15%">ε̂<small>預測的雜訊</small></div><span class="arrow">→</span>
-  <div class="node" style="width:22%">x_t − ε̂<small>稍微乾淨的圖</small></div>
-</div>
-
-<div class="flex items-center justify-center gap-2 mt-3" style="font-size:17px">
-  <div class="node" style="width:15%">x_t<small class="nw">&#91;B,1,32,32&#93;</small></div><span class="arrow">→</span>
-  <div class="node node--primary" style="width:17%"><strong>往下</strong><small>三次池化，32 → 4</small></div><span class="arrow">→</span>
-  <div class="node node--warm" style="width:15%"><strong>瓶頸</strong><small class="nw">&#91;B,256,4,4&#93;</small></div><span class="arrow">→</span>
-  <div class="node node--secondary" style="width:17%"><strong>往上</strong><small>三次放大，4 → 32</small></div><span class="arrow">→</span>
-  <div class="node" style="width:15%">ε̂<small class="nw">&#91;B,1,32,32&#93;</small></div>
-</div>
-
-<svg viewBox="0 0 900 70" style="width:100%;height:52px" aria-label="跳接箭頭從往下那一側連到往上那一側">
-  <path d="M250,8 C330,60 570,60 650,8" fill="none" stroke="var(--primary)" stroke-width="3" marker-end="url(#sk11)"/>
-  <defs><marker id="sk11" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--primary)"/></marker></defs>
-  <text x="450" y="64" text-anchor="middle" style="font-size:18px" fill="var(--primary)">跳接：和 L06 一樣，用 torch.cat 接起來</text>
+<svg viewBox="0 0 700 302" style="width:100%;max-height:255px" role="img" aria-label="上排：x_{t-1} 加上題目雜訊 eps 變成 x_t；下排：同一張 x_t 和 t 送進 Noise Predicter，輸出預測雜訊 eps_pred；兩張雜訊上下比 MSE">
+  <defs><marker id="tr-arr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="var(--muted-text)"/></marker></defs>
+  <g style="font-size:15px" fill="var(--text)">
+    <text x="22" y="72" text-anchor="middle" style="font-size:22px">…</text>
+    <line x1="40" y1="65" x2="82" y2="65" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#tr-arr)"/>
+    <image href="/lab11-train-xtm1.png" x="88" y="20" width="90" height="90"/>
+    <text x="133" y="130" text-anchor="middle">x<tspan dy="4" style="font-size:11px">t−1</tspan></text>
+    <line x1="182" y1="65" x2="220" y2="65" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#tr-arr)"/>
+    <rect x="226" y="14" width="124" height="102" rx="10" fill="var(--soft-amber)" stroke="var(--warm-accent)" stroke-width="2"/>
+    <text x="244" y="74" text-anchor="middle" style="font-size:26px;font-weight:700" fill="var(--warm-accent)">＋</text>
+    <image href="/noise-gray-eps.png" x="266" y="30" width="70" height="70" style="image-rendering:pixelated"/>
+    <text x="288" y="134" text-anchor="middle" fill="var(--warm-accent)" style="font-weight:700">題目：雜訊 eps</text>
+    <line x1="354" y1="65" x2="394" y2="65" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#tr-arr)"/>
+    <image href="/lab11-train-xt.png" x="400" y="20" width="90" height="90"/>
+    <text x="445" y="130" text-anchor="middle">x_t</text>
+    <line x1="494" y1="65" x2="534" y2="65" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#tr-arr)"/>
+    <text x="556" y="72" text-anchor="middle" style="font-size:22px">…</text>
+    <line x1="288" y1="142" x2="288" y2="186" stroke="var(--secondary)" stroke-width="3" stroke-dasharray="6 4"/>
+    <text x="276" y="160" text-anchor="end" fill="var(--secondary)" style="font-weight:700">loss ＝ MSE(eps_pred, eps)</text>
+    <text x="276" y="180" text-anchor="end" style="font-size:13px" fill="var(--muted-text)">兩張雜訊，每個像素差多少</text>
+    <image href="/noise-gray-pred.png" x="253" y="190" width="70" height="70" style="image-rendering:pixelated"/>
+    <text x="288" y="282" text-anchor="middle" fill="var(--primary)" style="font-weight:700">預測：eps_pred</text>
+    <rect x="372" y="193" width="140" height="64" rx="10" fill="var(--soft-blue)" stroke="var(--primary)" stroke-width="2"/>
+    <text x="442" y="220" text-anchor="middle" style="font-weight:700">Noise Predicter</text>
+    <text x="442" y="243" text-anchor="middle" style="font-size:13px" fill="var(--muted-text)">看 x_t 和 t</text>
+    <line x1="372" y1="225" x2="329" y2="225" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#tr-arr)"/>
+    <image href="/lab11-train-xt.png" x="560" y="190" width="70" height="70"/>
+    <text x="595" y="282" text-anchor="middle">同一張 x_t</text>
+    <line x1="556" y1="225" x2="518" y2="225" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#tr-arr)"/>
+    <line x1="470" y1="136" x2="568" y2="184" stroke="var(--muted-text)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#tr-arr)"/>
+    <text x="684" y="230" text-anchor="middle" style="font-weight:700">t</text>
+    <path d="M684,240 L684,296 L442,296 L442,262" fill="none" stroke="var(--muted-text)" stroke-width="2" marker-end="url(#tr-arr)"/>
+  </g>
 </svg>
+<div class="shot-cap">題目和答案都是程式自己出的（不用標註）；每張圖隨機挑一個 t。短靴取自 B1 的輸出（t＝50、100），雜訊方塊是示意</div>
 
-<div class="grid grid-cols-2 gap-6 mt-1" style="font-size:18px">
-<div class="node"><strong>L06 U-Net</strong><small>PCB 影像 → 每個像素「是不是瑕疵」&#91;B,1,H,W&#93;</small></div>
-<div class="node node--primary"><strong>今天的 TinyUNet</strong><small>髒圖 x_t ＋ 步數 t → 每個像素「雜訊是多少」&#91;B,1,32,32&#93;；參數約 198 萬</small></div>
-</div>
+<div class="takeaway mt-1">訓練＝很普通的迴歸：輸入髒圖和 t，輸出雜訊，損失是 DL 課的 MSE。</div>
 
-<div class="takeaway" style="margin-top:2px;font-size:20px">上一頁的 Noise Predicter 就是這個 U-Net；只差要告訴它「現在第幾步」。</div>
+<CellRef id="C1" kind="read">小 U-Net 已經寫好：執行後對照 shape，x_t 和 out 都是 <code>(8, 1, 32, 32)</code></CellRef>
 
-<div class="src">L06 第 6 頁（同一張圖）；Ho et al., 2020 §4 用 U-Net 當去噪網路（S1）</div>
+<div class="expect">實跑（Colab T4，materials/outputs/C1）：<code>參數 1,981,921</code>；out 和 x_t 一樣大</div>
 
 <!--
-★ U-Net（4 分）：先指著最上面一排：這就是上一頁圖的「去噪」方塊，綠色的 Noise Predicter 現在打開來看，裡面就是 L06 的 U-Net。直接拿 L06 的主角圖。學員應該能自己說出 shape：32 → 16 → 8 → 4。參數 1,981,921 是 TinyUNet 的架構固定值（下一頁 B1 印出）。
+★ 訓練（5 分）：上排是我們自己出題：在 x_{t−1} 上再加一把雜訊 eps，得到 x_t（實際寫程式時用第 13 頁的式子，從乾淨圖一次跳到 x_t）。下排是考試：同一張 x_t 和 t 交給 Noise Predicter，它交出 eps_pred。上下兩張雜訊比 MSE，就是損失。對應下一頁提示框的五步。強調網路猜的是雜訊、不是乾淨的圖（常見誤解：F.mse_loss(model(x_t, t), x0)）。
+C1 先跑過就好，網路的細節（t 怎麼進去）第 16–17 頁再看。
+學員跟做：C1 幾秒。
 -->
-
 
 ---
 
-<div class="eyebrow">02 · Open · 時間嵌入</div>
+<div class="eyebrow">05 · Open · Lab L3-3 · 部分實作</div>
 
-# 時間嵌入：讓網路知道「現在有多髒」
+# 寫 C2：訓練的一步，只訓練 2 個 epoch
 
-<div class="grid grid-cols-[1.25fr_1fr] gap-6 mt-2">
+<CellRef id="C2" kind="todo" prompt>在 C2 格的 TODO 寫「訓練的一步」：出一題考題，看模型猜得多準。一步一行，存成冒號前的變數名稱。<br>
+1. t：每張圖隨機挑一個步數，0～T−1 的整數（torch.randint，放在 device 上）<br>
+2. eps：和 x0 一樣大的隨機雜訊（torch.randn_like）<br>
+3. x_t：照第 13 頁的式子把 eps 一次加進 x0：sab[t] × x0 ＋ s1mab[t] × eps（sab[t]、s1mab[t] 先 .view(-1, 1, 1, 1)，才能和整張圖相乘）<br>
+4. eps_pred：把 x_t 和 t 交給 model，猜第 t 步加了什麼雜訊<br>
+5. loss：eps_pred 和 eps 的 MSE（F.mse_loss）<br>
+規則：只改 C2 的 TODO；只用上面的變數名稱；不要加 import；每行上面加一行中文註解，寫這個變數的意思和 shape（B＝128）。</CellRef>
+
+<div class="muted mt-1" style="font-size:16px">對的話：loss 一路往下（不像 L09 的 GAN 亂跳）。注意第 3 步：雜訊的比例 <code>s1mab&#91;t&#93;</code> 跟著 t 變，下一頁會用到。</div>
+
+<CellRef id="C3" kind="run">載入講師用<strong>同一份程式</strong>訓練 20 個 epoch 的檢查點（4 MB）；你的 2-epoch 模型留著，等一下一起畫</CellRef>
+
+<div class="expect">實跑（Colab T4，2026-12-06，materials/outputs/C2）：<code>epoch 1 loss 0.1197 (23s)</code>、<code>epoch 2 loss 0.0550 (45s)</code>；訓練 VRAM 峰值 1.22 GB</div>
+
+<!--
+★ 寫 C2（7 分，含 C3）：先請學員把提示框的白話部分讀一遍（蓋住箭頭後面），能說出每一步在做什麼，再交給 agent。B1、C1 要先跑過（sab、model 在那裡）。只訓練 2 個 epoch：目的是看到「猜雜訊的 MSE」往下走；要訓練到好用需要 20 個 epoch（約 8 分鐘），所以 C3 載入講師用同一份程式訓練好的檢查點。課後想自己訓練：附錄（EPOCHS＝20、USE_CKPT＝False）。
+最常見錯誤：拿 x0 當答案；model(x0, t)（把乾淨圖丟進去）。這兩個講師沒有實跑，不要描述得太肯定。t 少了 device＝device → RuntimeError（裝置不一致）。
+學員跟做：C2 寫約 4 分、跑約 45 秒；C3 幾秒。
+-->
+
+---
+
+<div class="eyebrow">05 · Open · 時間嵌入</div>
+
+# 為什麼要把 t 告訴網路？同一張髒圖，雜訊的份量不一樣
+
+<div class="grid grid-cols-[1.2fr_1fr] gap-6 mt-2">
 <div>
 
-<img class="photo" src="/lab11-run-time_embedding.png" alt="時間嵌入熱圖：橫軸 t 從 0 到 999，縱軸 64 個維度；每一半的上方幾維紅藍快速交替，下方幾維幾乎不變" style="width:100%;max-height:190px;object-fit:contain">
-<div class="shot-cap">每一直行＝一個 t 的 64 個數：上方幾維變得快、下方幾維變得慢（B2 的輸出）</div>
-
-```python
-h = self.conv1(x)
-h = h + self.time(temb)[:, :, None, None]   # 每個通道加一個數
-```
+<img class="photo" src="/lab11-run-time_embedding.png" alt="時間嵌入熱圖：橫軸 t 從 0 到 999，縱軸 64 個維度；每一半的上方幾維紅藍快速交替，下方幾維幾乎不變" style="width:100%;max-height:200px;object-fit:contain">
+<div class="shot-cap">每一直行＝一個 t 變成的 64 個數（C1 的輸出）</div>
 
 </div>
 <div style="font-size:18px">
 
-- t＝50 的圖只要擦一點；t＝900 的圖幾乎要重畫：**同一個網路，要做不同的事**
-- 把 t 變成一條 64 個數的向量：不同頻率的 sin、cos（**時間嵌入**，time embedding）
-- 每一個區塊都把它加進特徵圖
+- C2 第 3 步：雜訊佔多少是 <code>s1mab&#91;t&#93;</code>，**跟著 t 變**
+- t＝50：只要擦一點；t＝900：幾乎要重畫 → **網路要知道現在第幾步，才知道要猜多大的雜訊**
+- t 先變成一條 64 個數的向量（**時間嵌入**，time embedding）：不同頻率的 sin、cos
+- 相近的 t → 相近的向量
 
 </div>
 </div>
 
-<div class="takeaway mt-2">t 不能只當一個數字丟進去：變成 sin／cos 向量，相近的 t 得到相近的向量。</div>
+<div class="takeaway mt-2">t 告訴 U-Net「現在有多髒、該去掉多少」：同一個網路，靠 t 做不同份量的事。</div>
 
 <div class="src">Ho et al., 2020 §4：Transformer 的 sinusoidal position embedding（S1）；L18 的 Transformer 會再看到它</div>
 
 <!--
-★ 時間嵌入（4 分）：embedding（嵌入）：把一個東西變成一串數字。這個 sin／cos 的做法來自 Transformer 的「位置編碼」，L18 會再看到，到時候說「L11 看過」。[:, :, None, None] 讀作「多兩個長度 1 的維度，好加到每個像素上」。
+★ 時間嵌入（4 分）：embedding（嵌入）：把一個東西變成一串數字。接著 C2 第 3 步講：雜訊的比例 s1mab[t] 跟著 t 變，所以網路不知道 t 就不知道該猜多大的雜訊。為什麼不直接丟一個數字 t？一個數字太單薄，變成很多個不同頻率的 sin、cos，網路比較容易分辨「t＝100 和 t＝110 很像、和 t＝900 很不像」。這個做法來自 Transformer 的位置編碼，L18 會說「L11 看過」。
 -->
 
 ---
 
-<div class="eyebrow">02 · Open · Lab L3-3 · 去噪網路</div>
+<div class="eyebrow">05 · Open · 去噪網路</div>
 
-# 跑 B1、B2：TinyUNet 的 shape 對得上嗎？
+# Noise Predicter＝L06 的 U-Net：t 加進每個區塊
 
-<div class="grid grid-cols-[1.35fr_1fr] gap-6 mt-1">
-<div>
-
-<table style="font-size:16px">
-<thead><tr><th>B1 印出的</th><th>shape</th><th>對照</th></tr></thead>
-<tbody>
-<tr><td>x_t</td><td class="nw"><code>(8, 1, 32, 32)</code></td><td>8 張髒圖</td></tr>
-<tr><td>time_embedding</td><td class="nw"><code>(8, 64)</code></td><td>64 維</td></tr>
-<tr><td>e1 → e2 → e3</td><td>32 → 16 → 8</td><td>往下</td></tr>
-<tr><td>b（瓶頸）</td><td class="nw"><code>(8, 256, 4, 4)</code></td><td>第 15 頁</td></tr>
-<tr><td>out＝預測的雜訊</td><td class="nw"><code>(8, 1, 32, 32)</code></td><td>和 x_t 一樣大</td></tr>
-</tbody>
-</table>
-
-</div>
-<div style="font-size:18px">
-
-- 「看」的格：讀懂再執行，不用寫
-- <code>Block.forward</code>：時間加進特徵圖的那一行（上一頁）
-- <code>TinyUNet.forward</code>：三個 <code>torch.cat</code>＝L06 的跳接
-
-</div>
+<div class="flex items-center justify-center gap-2 mt-2" style="font-size:17px">
+  <div class="node" style="width:15%">x_t<small class="nw">&#91;B,1,32,32&#93;</small></div><span class="arrow">→</span>
+  <div class="node node--primary" style="width:17%"><strong>往下</strong><small>三次池化，32 → 4</small></div><span class="arrow">→</span>
+  <div class="node node--warm" style="width:15%"><strong>瓶頸</strong><small class="nw">&#91;B,256,4,4&#93;</small></div><span class="arrow">→</span>
+  <div class="node node--secondary" style="width:17%"><strong>往上</strong><small>三次放大，4 → 32</small></div><span class="arrow">→</span>
+  <div class="node" style="width:15%">eps_pred<small class="nw">&#91;B,1,32,32&#93;</small></div>
 </div>
 
-<CellRef id="B1" kind="read"><code>time_embedding</code>、<code>Block</code>、<code>TinyUNet</code>；執行後對照左表</CellRef>
-<CellRef id="B2" kind="run">把 t＝0～999 的時間嵌入畫成熱圖＝上一頁的圖</CellRef>
-
-<div class="expect">實跑（Colab T4，2026-11-25，materials/outputs/B1）＝左表；<code>參數 1,981,921</code></div>
-
-<!--
-★ 對照 shape（3 分）：驗收第一項：out 和 x_t 一樣大，網路才能「逐像素」回答雜訊是多少。左表是 B1 實跑印出的（materials/outputs/B1），任何機器都一樣（架構固定）。
-問學員：time_embedding 只有 [8, 64]，怎麼加到 [8, 32, 32, 32] 的特徵圖上？（self.time 先變成 [8, 32]，再補兩個長度 1 的維度）。
-學員跟做：B1 讀 2 分、跑幾秒；B2 不到 1 分。
--->
-
----
-
-<div class="eyebrow">02 · Open · Lab L3-3 · 訓練</div>
-
-# 寫 C1：訓練迴圈，跑 20 個 epoch
-
-<div class="muted" style="font-size:17px">第 13 頁的四行就是 C1 的 TODO：出題（t、ε、x_t），再叫網路猜雜訊、算 MSE。</div>
-
-<CellRef id="C1" kind="todo" prompt>在 C1 格訓練迴圈的 TODO 寫四行：t = torch.randint(0, T, (len(x0),), device=device)；eps = torch.randn_like(x0)；x_t = sab[t].view(-1, 1, 1, 1) * x0 + s1mab[t].view(-1, 1, 1, 1) * eps；loss = F.mse_loss(model(x_t, t), eps)。只改 C1 的 TODO，逐行用中文註解每個變數的 shape（B＝128）和它是公式裡的哪個符號。</CellRef>
-
-<table class="mt-1" style="font-size:17px">
-<thead><tr><th style="width:18%">看輸出的哪裡</th><th>應該是</th></tr></thead>
-<tbody>
-<tr><td>loss</td><td>epoch 1 約 0.12，之後一路往下、慢慢變平（不像 L09 的 GAN 亂跳）</td></tr>
-<tr><td>時間</td><td>T4 每個 epoch 約 23 秒；整段約 8 分鐘</td></tr>
-</tbody>
-</table>
-
-<div class="node node--warm mt-2" style="font-size:15px"><strong>常見錯誤</strong><small><code>F.mse_loss(model(x_t, t), x0)</code>：網路改學「猜原圖」，C2 的取樣公式就對不上（示意，未實測）</small></div>
-
-<div class="expect">實跑（Colab T4，2026-11-25，materials/outputs/C1）：<code>epoch  1  loss 0.1196  (23s)</code> … <code>epoch 20  loss 0.0334  (470s)</code>；<code>訓練 VRAM 峰值 1.07 GB</code></div>
-
-<!--
-★ 寫 C1（4 分）＋等待訓練（約 8 分）：A2、B1 要先跑過（sab、model 在那裡）。按下執行後，**先翻下兩頁講取樣、寫 C2**，C1 跑完再跑 C2。
-最常見錯誤就是第 14 頁的誤解（拿 x0 當答案）。第二常見：model(x0, t)（把乾淨圖丟進去）：網路沒看到雜訊，學不到要猜什麼。這兩個錯誤講師都沒有實跑，結果長怎樣不要描述得太肯定，請學員自己看 loss 和樣本。
-t 少了 device＝device → RuntimeError（裝置不一致），這是好的提醒。
-學員跟做：C1 寫約 4 分；跑 470 秒（講師 T4），和下一頁重疊。
--->
-
----
-codeCopy: false
-class: code-locked
----
-
-<div class="eyebrow">02 · Open · 取樣</div>
-
-# 取樣：從純雜訊出發，走 1000 步回來
+<svg viewBox="0 0 900 60" style="width:100%;height:46px" aria-label="跳接箭頭從往下那一側連到往上那一側">
+  <path d="M250,6 C330,52 570,52 650,6" fill="none" stroke="var(--primary)" stroke-width="3" marker-end="url(#sk11)"/>
+  <defs><marker id="sk11" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--primary)"/></marker></defs>
+  <text x="450" y="56" text-anchor="middle" style="font-size:17px" fill="var(--primary)">跳接：和 L06 一樣，用 torch.cat 接起來</text>
+</svg>
 
 ```python
-x = torch.randn(n, 1, 32, 32)              # x_T：純雜訊
-for t in reversed(range(1000)):            # 999, 998, …, 0
-    eps_hat = model(x, torch.full((n,), t))  # 猜這張圖的雜訊
-    mean = (x - betas[t]/sqrt_1mab[t]*eps_hat) / alphas[t].sqrt()
-    x = mean + betas[t].sqrt()*torch.randn_like(x) if t > 0 else mean
+h = self.conv1(x)                            # 特徵圖 [B, C, H, W]
+h = h + self.time(temb)[:, :, None, None]    # t → 每個通道一個數，加到每個像素
 ```
 
-<div class="grid grid-cols-[1fr_1.15fr] gap-5 mt-2 items-center">
-<div style="font-size:17px">
-
-- 第 4 行：**扣掉一點**猜到的雜訊，再除以 √α_t（α_t ＝ 1 − β_t）
-- 第 5 行：最後一步以外，**再灑回一小把新的隨機雜訊**（前面說過會出現的那一行）
-- 起點雜訊不同 → 畫出不同的衣服
-
+<div class="flex justify-center gap-3 mt-2" style="font-size:16px">
+<div class="node" style="width:31%">t 的向量經過一層 Linear<small>變成<strong>每個通道一個數</strong></small></div>
+<div class="node node--primary" style="width:31%">這個數<strong>加</strong>到那個通道的每個像素<small>不是接在圖片旁邊（不是 concat）</small></div>
+<div class="node" style="width:31%">每個區塊都加一次<small>現成的 <code>pipe.unet</code> 也是這樣</small></div>
 </div>
+
+<div class="takeaway mt-2">U-Net 本體和 L06 一樣；多出來的只有一件事：每個區塊都把「現在第幾步」加進特徵圖。</div>
+
+<div class="src">L06 第 6 頁；Ho et al., 2020 §4 用 U-Net 當去噪網路（S1）；diffusers <code>UNet2DModel</code> 的 ResNet 區塊同樣把時間向量加進特徵圖</div>
+
+<!--
+★ U-Net（4 分）：學員應該能自己說出 shape：32 → 16 → 8 → 4。[:, :, None, None] 讀作「多兩個長度 1 的維度，好加到每個像素上」。參數 1,981,921（C1 印出）。現成模型的 unet 有 3,574 萬個參數，是同一種想法的大版本。
+-->
+
+---
+
+<div class="eyebrow">05 · Open · Lab L3-3 · 取樣</div>
+
+# 寫 C4：取樣的一步＝第 11 頁那張圖
+
+<CellRef id="C4" kind="todo" prompt>在 C4 格 sample() 的 TODO 寫「取樣的一步」：第 11 頁那張圖。一步一行，存成冒號前的變數名稱。<br>
+1. eps_pred：把 x 和 tt 交給 net，猜這張圖的雜訊<br>
+2. x：扣掉猜到的雜訊再除：(x − c₁ × eps_pred) ÷ c₂，其中 c₁ ＝ betas[t] / sqrt_1mab[t]、c₂ ＝ alphas[t].sqrt()<br>
+3. x：只有 t > 0 而且 add_z 為 True 時，加回 c₃ × z：c₃ ＝ betas[t].sqrt()，z 是和 x 一樣大的新雜訊（torch.randn，傳 device=device、generator=g）<br>
+規則：只改 C4 的 TODO；只用上面的變數名稱；不要加 import；每行上面加一行中文註解，說明這行是第 11 頁的「猜」「扣掉」還是「加回 z」。</CellRef>
+
+<div class="grid grid-cols-[1.35fr_1fr] gap-5 mt-2">
 <div>
 
-<img class="photo" src="/lab11-run-reverse_strip_rows12.png" alt="兩張樣本從 t＝999 的純雜訊，經過 750、500、250、100，到 t＝0 變成一雙球鞋和一隻短靴" style="width:100%;max-height:185px;object-fit:contain">
-<div class="shot-cap">兩張樣本：t＝999 → 0（C2 的輸出，seed 0，講師 T4 實跑）</div>
+<img class="photo" src="/lab11-run-sample_rows.png" alt="三排各 8 張：你的 2 個 epoch 已經畫得出鞋子、褲子，但粗糙；講師檢查點加 z 是清楚的鞋子、褲子；同一個起點不加 z，8 張全部是一片黑" style="width:100%;max-height:150px;object-fit:contain">
+<div class="shot-cap">上：你的 2 epochs；中：講師檢查點；下：<strong>不加 z</strong></div>
+
+</div>
+<div style="font-size:16px">
+
+- 2 個 epoch：粗糙，但已經是衣物
+- **不加 z：8 張全黑**，只扣不加
+- z 是刻意加的，不是「沒去乾淨」
+
+<div class="expect" style="font-size:15px">實跑（T4，C4）：講師檢查點 <code>64 張 × 1000 步：6.4 秒</code>、VRAM 0.52 GB</div>
 
 </div>
 </div>
-
-<div class="takeaway mt-2">1000 步＝網路跑 1000 次：這就是擴散模型慢的原因。</div>
-
-<div class="src">Ho et al., 2020 Algorithm 2（σ_t² ＝ β_t）（S1）</div>
 
 <!--
-★ 取樣（5 分）：sampling（取樣）。不用背係數，讀法是「扣掉一小部分雜訊，再加一點新的隨機」。為什麼要加回雜訊？它不是「去噪沒去乾淨」，是刻意的：每一步都留一點隨機性，結果才會多樣；DDIM（D1）把它拿掉，可以跳著走。
-這頁的程式是 C2 的解答，鎖住不能複製；下一頁用提示框寫。
+★ 寫 C4（7 分）：提示框的三步就是第 11 頁的三個方塊。係數（betas、sqrt_1mab、alphas）是排程器的規則，不用背。
+不加 z 的那一排是講師實跑的結果：DDPM 的每一步是設計成「扣一點、再加一點」一起用的，拿掉加的那一半，圖一路被扣成全黑（這份資料的背景是黑的）。不要延伸成「不加 z 一定全黑」：換一種走法（DDIM，第 20 頁）就可以不加 z，因為它扣的方式不一樣。
+學員跟做：C4 寫約 3 分、跑約 10 秒。
 -->
 
 ---
 
-<div class="eyebrow">02 · Open · Lab L3-3 · 取樣</div>
+<div class="eyebrow">05 · Open · 預演 L13</div>
 
-# 寫 C2：取樣的一步，扣掉雜訊、再灑回一點
+# 自己串迴圈：結果要和 pipeline 一模一樣
 
-<div class="muted" style="font-size:17px">上一頁第 4、5 行就是 C2 的 TODO。C1 還在訓練也可以先寫；<strong>C1 跑完再執行 C2</strong>。</div>
+```python
+x = randn_tensor((n, 3, 32, 32), generator=g, device=device)  # 起點：純雜訊
+for t in scheduler.timesteps:                        # 999, 998, …, 0（set_timesteps 設好）
+    eps_pred = unet(x, t).sample                     # 猜       ← 你寫
+    x = scheduler.step(eps_pred, t, x, generator=g).prev_sample   # 扣掉＋加回 z  ← 你寫
+```
 
-<CellRef id="C2" kind="todo" prompt>在 C2 格 sample() 的 TODO 寫兩行：mean = (x - betas[t] / sqrt_1mab[t] * eps_hat) / alphas[t].sqrt()；t > 0 時 x = mean + betas[t].sqrt() * torch.randn(x.shape, device=device, generator=g)，t == 0 時 x = mean。只改 C2 的 TODO，用中文註解哪一項是「扣掉雜訊」、哪一項是「加回新的雜訊」。</CellRef>
+<div class="node node--secondary mt-1" style="font-size:15px"><strong><code>scheduler.step(...)</code> ＝ 你在 C4 寫的那一步：c₁ c₂ c₃ 它幫你算好</strong><small><code>x = (x - betas&#91;t&#93; / sqrt_1mab&#91;t&#93; * eps_pred) / alphas&#91;t&#93;.sqrt()</code>，t &gt; 0 時再加回 <code>betas&#91;t&#93;.sqrt() * z</code></small></div>
 
-<table class="mt-1" style="font-size:17px">
-<thead><tr><th style="width:18%">看輸出的哪裡</th><th>應該是</th></tr></thead>
-<tbody>
-<tr><td>樣本網格</td><td>64 張看得出衣物：鞋、褲子、上衣、包包……（下一頁對照）</td></tr>
-<tr><td>倒序圖</td><td>t＝999 全是雜訊，越接近 t＝0 越清楚＝上一頁的圖</td></tr>
-<tr><td>時間</td><td>64 張 × 1000 步：T4 幾秒鐘（網路跑 1000 次）</td></tr>
-</tbody>
-</table>
+<CellRef id="C5" kind="todo" prompt>在 C5 格 my_loop() 的 TODO 寫「迴圈的一步」。一步一行，存成冒號前的變數名稱。<br>
+1. eps_pred：把 x 和 t 交給 unet 猜雜訊，取出 .sample<br>
+2. x：把 eps_pred、t、x 交給 scheduler.step 走一步（傳 generator=g），取出 .prev_sample<br>
+規則：只改 C5 的 TODO；只用上面的變數名稱；不要加 import；每行上面加一行中文註解，說明這行是第 12 頁的 unet 還是 scheduler。</CellRef>
 
-<div class="node node--warm mt-2" style="font-size:15px"><strong>常見錯誤</strong><small>t＝0 也加雜訊（少了 <code>if t &gt; 0</code>）：最後一步又灑上一把雜點；除號寫成乘號：數值越走越大（示意，未實測）</small></div>
-
-<div class="expect">實跑（Colab T4，2026-11-25，materials/outputs/C2）：<code>64 張 × 1000 步：6.7 秒</code>；VRAM 峰值 0.36 GB</div>
+<div class="expect">實跑（Colab T4，2026-12-06，materials/outputs/C5）：<code>自己的迴圈 vs pipe(...)：最大差異 0.0</code>（4 張 × 1000 步）</div>
 
 <!--
-★ 寫 C2（3 分）：C1 訓練的 8 分鐘裡寫 C2；C1 跑完再執行 C2。用 generator＝g 是為了和講師同一個 seed，畫出一樣的起點雜訊（GPU 不同，結果仍可能略有差異）。
-常見錯誤是講師推論的，沒有實跑，描述不要太肯定，請學員看自己的網格。
-學員跟做：C2 寫約 3 分、跑 7 秒（講師 T4）。
+★ 預演（7 分）：這頁把今天的兩半接起來：上半場用的 pipeline，就是下半場寫的「猜＋走一步」。綠色框：scheduler.step 做的就是學員在 C4 寫的那一行（再加 z）；唯一差別：這個現成模型的設定 clip_sample＝True，會把中間算出的完成圖夾在 −1～1；diffusers 的寫法是先算出完成圖（第 20 頁的「草稿」），夾在 −1～1，再算出 x_{t−1}，不夾的話和 C4 的式子在數學上一樣。這個模型的設定 variance_type＝fixed_large，所以加回的 z 也是 √β 倍，和 C4 一樣。L13 的預演：換成可以指定類別的模型，迴圈不變，每一步猜兩次、多寫一行（CFG）。generator＝g 一定要傳：每走一步都會從同一個 generator 抽新的 z，順序一樣，結果才會一模一樣。
+為什麼要學這個？L13 的現成模型（DiT）不改迴圈也能用；但學習評量「實作條件生成」要你在這個迴圈裡自己寫出那一行。
+學員跟做：C5 寫約 3 分；比對要跑兩次 4 張 × 1000 步，約 1 分鐘。
 -->
 
 ---
 
-<div class="eyebrow">03 · Measure · 多樣性</div>
+<div class="eyebrow">06 · Adapt · DDIM</div>
 
-# 看樣本：比 DCGAN 多樣嗎？
+# 1000 步太慢：DDIM 怎麼「跳」？
 
-<img class="photo" src="/lab11-run-samples.png" alt="講師實跑的 64 張 DDPM 樣本：球鞋、涼鞋、褲子、上衣、洋裝、包包等，沒有兩張一樣，但很多張比較細、比較暗" style="width:100%;max-height:230px;object-fit:contain">
-<div class="shot-cap">講師的 DDPM：64 張，1000 步，seed 0（C2 的輸出，T4 實跑）；你的網格會不一樣</div>
+<img class="photo" src="/lab11-run-ddim_drafts.png" alt="上排是 DDIM 的停靠站 t＝980、880、780、580、380、0 和最後的圖，前幾站看起來都是雜訊；下排是每一站的草稿：從一團色塊，慢慢變成一匹棕色的馬" style="width:100%;max-height:150px;object-fit:contain">
+<div class="shot-cap">上：DDIM 50 站中的幾站；下：每一站猜出的「完成圖草稿」（D1 的輸出，講師 T4 實跑）</div>
 
-<div style="font-size:19px" class="mt-3">
-
-1. 64 張裡，數得出幾種衣物？有沒有兩張幾乎一樣？
-2. 和 L09 的 DCGAN 網格比：哪一個比較清楚？哪一個比較「瘦、暗」？
-
+<div class="grid grid-cols-3 gap-4 mt-2" style="font-size:16px">
+<div class="node node--primary"><strong>1 只停 50 站</strong><small>訓練時每個 t 都考過，所以網路在任何一站都會猜：999、979、959…</small></div>
+<div class="node"><strong>2 先打草稿</strong><small>用猜到的雜訊<strong>一次扣光</strong>（第 13 頁那條式子倒過來用）→ 完成圖的草稿</small></div>
+<div class="node node--warm"><strong>3 再弄髒到下一站</strong><small>用同一條式子，把草稿加噪到下一站的程度；不抽新的 z</small></div>
 </div>
 
-<div class="takeaway mt-3">先用眼睛看網格，再看數字：下一頁的兩個數字都要和網格對得上。</div>
+<div class="takeaway mt-2">每一站先打草稿、再弄髒到下一站；不抽新的 z → 同一個種子畫出同一張。</div>
+
+<CellRef id="D1" kind="run">同一個網路，只換成 <code>DDIMScheduler</code>，走 50 站；記下每一站的圖和草稿＝上圖</CellRef>
 
 <!--
-★ 看網格（3 分）：這是 C2 的輸出（materials/outputs/C2.png）。第 2 題常見答案：擴散的圖比較「乾淨」但有時邊緣有雜點，小模型、短訓練的正常現象；很多張比較細、比較暗，下一頁的數字會反映這一點。
+來源：Song et al., DDIM, ICLR 2021 §4.1（S2）；diffusers DDIMScheduler.step 的 pred_original_sample（S6）。
+★ DDIM（6 分）：先回到第 9 頁：DDPM 少走幾步會變雜點，因為它每一步只扣一點點、又加回新的 z，步子一大就對不上。DDIM 換一種走法：
+1. 網路在任何 t 都會猜（訓練時 t 是隨機挑的，0～999 都考過），所以可以只停幾站。
+2. 每一站把猜到的雜訊一次扣光，得到「完成圖的草稿」：x_t ＝ sab×原圖 ＋ s1mab×雜訊，原圖不知道、雜訊猜到了，就能倒推出原圖的草稿。
+3. 再用同一條式子，把草稿加噪到下一站的程度，繼續。
+下排草稿從一團色塊慢慢變成一匹馬：越後面的站，雜訊越少、草稿越準。上排前幾站看起來都還是雜訊，這和第 8 頁一樣。
+DDIM 不抽新的 z（eta＝0），所以同一個種子、不管走幾步，畫出來的都是同一張（下一頁看得到）。比喻：每一站先打一張完成圖的草稿，再把草稿塗髒到下一站的程度，繼續修。
+學員跟做：D1 約 5 秒。
 -->
 
 ---
 
-<div class="eyebrow">03 · Measure · 多樣性</div>
+<div class="eyebrow">06 · Adapt · DDIM</div>
 
-# 多樣性的兩個數字：兩兩距離、類別數
-
-<div class="grid grid-cols-[1.1fr_1fr] gap-5 mt-1">
-<div>
-
-<img class="photo" src="/lab11-run-class_counts.png" alt="分類器數出的各類張數：DDPM 10 類都有，但 Pullover、Ankle boot 各 1 張、Coat 2 張；Sneaker、Trouser、Dress、Sandal 偏多" style="width:100%;max-height:170px;object-fit:contain">
-<div class="shot-cap">藍：64 張真圖；橘：64 張 DDPM（C4 的小分類器判斷）</div>
-
-</div>
-<div style="font-size:18px">
-
-- 兩兩距離是多少？比 DCGAN 的 22.08 大還是小？
-- 分類器說出現幾類？有沒有哪幾類特別少？
-- 兩個證據說的一樣嗎？和上一頁的網格對得上嗎？
-
-</div>
-</div>
-
-<div class="takeaway mt-2">多樣性用「網格＋數字」一起說，和 L09 判斷崩塌的方法一樣。</div>
-
-<CellRef id="C3" kind="run">32 張的兩兩距離：真圖、我們的 DDPM；衣物佔畫面的比例</CellRef>
-<CellRef id="C4" kind="run">訓練小分類器 1 個 epoch，數 64 張樣本各是哪一類＝左圖</CellRef>
-
-<div class="expect">實跑（Colab T4，2026-11-25，materials/outputs/C3、C4）：<code>我們的 DDPM 32 張：17.42</code>（真圖 22.90）；<code>真實 42.7%｜DDPM 22.5%</code>；<code>64 張 DDPM 樣本出現 10 類</code></div>
-
-<!--
-★ 對照（4 分）：講師實跑：兩兩距離 17.42（真圖 22.90、DCGAN 22.08），分類器數出 10 類都有，但 Pullover、Ankle boot 各只有 1 張、Coat 2 張。距離偏低主要因為圖比較細、比較暗（衣物佔畫面 22.5%，真圖 42.7%）。學員的數字會因為 GPU 和隨機性略有不同。
-學員跟做：C3 幾秒；C4 約 30 秒（訓練小分類器，時間待實測）。
--->
-
----
-
-<div class="eyebrow">03 · Measure · 為什麼好訓練</div>
-
-# 為什麼擴散模型比 GAN 好訓練？
-
-<div class="grid grid-cols-2 gap-6 mt-2">
-<div>
-
-<img class="photo" src="/lab09-run-loss.png" alt="L09 的 GAN 損失曲線：D 和 G 的損失整段上下劇烈跳動" style="width:100%;max-height:200px;object-fit:contain">
-<div class="shot-cap">L09 的 GAN：兩個損失一直搶（講師 T4 實跑）</div>
-
-</div>
-<div>
-
-<img class="photo" src="/lab11-run-loss.png" alt="DDPM 訓練損失：從 0.12 一路下降，最後在 0.033 附近變平，沒有劇烈震盪" style="width:100%;max-height:200px;object-fit:contain">
-<div class="shot-cap">今天的 DDPM：每個 epoch 平均 0.120 → 0.033，一路往下（講師 T4 實跑）</div>
-
-</div>
-</div>
-
-<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:17px">
-<div class="node"><strong>GAN</strong><small>兩個網路互相比賽；loss 下降 ≠ 圖變好</small></div>
-<div class="node node--primary"><strong>擴散</strong><small>一個網路、一個 MSE；loss 下降 ≈ 猜雜訊猜得更準</small></div>
-</div>
-
-<div class="takeaway mt-2">沒有對手，就沒有「誰贏誰輸」的震盪：損失會穩定下降，但品質還是要看樣本網格。</div>
-
-<!--
-○ 選修（3 分）：左圖是 L09 的 lab09 實跑截圖；右圖是 C1 跑完畫出的 loss 圖。提醒：擴散模型的 loss 很早就變平，但樣本還在進步，所以最後一樣要看樣本網格。
--->
-
----
-
-<div class="eyebrow">04 · Adapt · DDIM</div>
-
-# diffusers 的排程器：同一個網路，換一種走法
+# 換排程器：同一個網路，20 步就畫得清楚
 
 ```python
 from diffusers import DDIMScheduler
-sched = DDIMScheduler(num_train_timesteps=1000, beta_start=1e-4, beta_end=0.02,
-                      beta_schedule="linear", clip_sample=False)   # 關掉裁切（下一頁）
-sched.set_timesteps(50)                       # 只走 50 步
-for t in sched.timesteps:                     # 980, 960, …, 0
-    eps_hat = model(x, torch.full((n,), int(t)))
-    x = sched.step(eps_hat, t, x).prev_sample
+ddim_pipe = DDPMPipeline(unet=pipe.unet,                                    # 網路不變
+                         scheduler=DDIMScheduler.from_config(pipe.scheduler.config))  # 只換走法
+imgs = ddim_pipe(batch_size=8, num_inference_steps=20, generator=g).images
 ```
 
-<div class="grid grid-cols-[1fr_1.5fr] gap-5 mt-2 items-center" style="font-size:16px">
-<div class="flex flex-col gap-2">
-<div class="node" style="padding:6px 14px"><strong>DDPMScheduler</strong><small>第 19 頁的迴圈：1000 步、每步加回雜訊</small></div>
-<div class="node node--primary" style="padding:6px 14px"><strong>DDIMScheduler</strong><small>不加回雜訊、跳著走；<strong>網路不用重訓</strong></small></div>
-</div>
-<div>
-<img class="photo" src="/lab11-run-ddim_steps_250_50_10.png" alt="同一組起點雜訊用 DDIM 250、50、10 步取樣：每一欄都是同一件衣物，10 步略模糊；64 張的秒數 1.66、0.33、0.07" style="width:100%;max-height:105px;object-fit:contain">
-<div class="shot-cap">同一組起點雜訊：250／50／10 步畫出同一件（講師 T4）</div>
-</div>
-</div>
-
-<div class="takeaway mt-2">排程器（scheduler）只管怎麼走回來：網路不變、直接換，但預設值要檢查。</div>
-
-<div class="src">Song et al., DDIM, ICLR 2021 §4.1、§5（S2）；diffusers <code>DDIMScheduler</code>（S6）</div>
-
-<!--
-○ 選修（3 分）：scheduler（排程器）。DDIM 論文寫：同一個訓練好的模型，不需要重新訓練（S2 §4.1）。右圖是講師 T4 第二次實跑（D1 的輸出）：每一欄同一個起點雜訊，圖上的三種步數（250、50、10，從五種步數的實跑圖裁出）畫出同一件衣服，10 步略模糊、較淡。學員自己的數字填進最後的 Ship 表。L12 會用 DDIM 縮短檢測時間。clip_sample＝False 的原因在下一頁（講師第一次實跑踩到的坑）。
-右圖是 D1 的輸出；學員在下一頁跑 D1。
--->
-
----
-
-<div class="eyebrow">04 · Adapt · 稽核</div>
-
-# 稽核：程式沒報錯，不代表對
-
-<div class="grid grid-cols-[1.2fr_1fr] gap-5 mt-1">
+<div class="grid grid-cols-[1.4fr_1fr] gap-5 mt-1">
 <div>
 
-<table style="font-size:16px">
-<thead><tr><th style="width:36%">稽核問題</th><th>應該是</th></tr></thead>
+<img class="photo" src="/lab11-run-ddim_pretrained.png" alt="四排各 8 張：DDPM 1000 步是青蛙、馬、汽車等；DDIM 250、50、20 步三排幾乎一模一樣，都是清楚的馬、車、狗、鴕鳥" style="width:100%;max-height:200px;object-fit:contain">
+
+</div>
+<div>
+
+<table class="tight" style="font-size:16px">
+<thead><tr><th>8 張</th><th>秒數（T4）</th></tr></thead>
 <tbody>
-<tr><td>網路猜的是雜訊嗎？</td><td><code>mse_loss(model(x_t, t), eps)</code></td></tr>
-<tr><td>丟進網路的是髒圖嗎？</td><td><code>model(x_t, t)</code>，不是 <code>x0</code></td></tr>
-<tr><td>t 是每張圖各自隨機嗎？</td><td><code>randint(0, T, (len(x0),))</code></td></tr>
-<tr><td>取樣最後一步加雜訊了嗎？</td><td><code>if t &gt; 0</code>：t＝0 時不加</td></tr>
-<tr><td>DDIM 步數越多，圖越好嗎？</td><td>應該差不多；如果越多越糟 → 看排程器的預設值</td></tr>
+<tr><td>DDPM 1000 步</td><td>36.11</td></tr>
+<tr><td>DDIM 250 步</td><td>9.05</td></tr>
+<tr><td>DDIM 50 步</td><td>1.82</td></tr>
+<tr><td>DDIM 20 步</td><td><strong>0.76</strong></td></tr>
 </tbody>
 </table>
 
-</div>
-<div>
-
-<img class="photo" src="/lab11-run1-ddim-clip.png" alt="講師第一次實跑的 DDIM 圖：250 步全是雜訊，100 步、50 步是白色方塊，20 步、10 步才是衣服" style="width:100%;max-height:250px;object-fit:contain">
-<div class="shot-cap">講師第一次 T4 實跑：250 步全是雜訊、20 步反而清楚 → 預設 <code>clip_sample=True</code> 惹的禍</div>
+<div class="muted mt-2" style="font-size:15px">第 9 頁的 DDPM 20 步是一片雜點；DDIM 20 步是清楚的。DDIM 三排幾乎一樣：同一個起點，不抽新的 z。</div>
 
 </div>
 </div>
 
-<div class="takeaway mt-2">稽核一定要看圖：程式沒有報錯，是網格「越多步越糟」露出了設定錯誤。</div>
-
-<CellRef id="D1" kind="run">DDIM 走 250／100／50／20／10 步：你的每一欄應該是同一件，不像右圖</CellRef>
+<CellRef id="D2" kind="run">同一個種子：DDPM 1000 步 vs DDIM 250／50／20 步，看時間也看圖</CellRef>
 
 <!--
-★ 稽核（6 分）：前四列對應最常見的錯誤。第五列是講師自己踩到的坑（research/lab-runs.md）：DDIMScheduler 預設會把每一步估出的乾淨圖 x̂₀ 裁到 −1～1；在雜訊很多的前幾步，x̂₀ 是用「髒圖 ÷ 很小的數」算出來的，小模型猜錯一點就被放大很多，裁掉之後誤差一路累積，步數越多累積越多。改成 clip_sample＝False 後，同一個起點雜訊在 250、100、50、20 步都畫出同一件衣服。一次只改一件事：例如把 EPOCHS 從 20 改成 5，看樣本和兩兩距離怎麼變。
-D1 實跑（materials/outputs/D1）：DDPM 1000 步 6.70 秒、DDIM 250／100／50／20／10 步 1.66／0.67／0.33／0.13／0.07 秒；兩兩距離 19.14／19.01／18.68／17.59／16.27。數字填進 Ship 頁的表。
-學員跟做：D1 約 1 分（五種步數共約 3 秒，講師 T4）。
+來源：Song et al., 2021（S2）；講師 T4 實跑 2026-12-06（materials/outputs/D2）。
+★ 換排程器（4 分）：這是今天第二個不用訓練的旋鈕：網路不變，只換走法。20 步比 1000 步快約 47 倍。DDPM 1000 步那一排的圖和 DDIM 不一樣，因為 DDPM 每一步都抽新的 z，走的路不同；DDIM 三排一樣，因為起點一樣、不抽新的 z。
+L13 的 DiT、L14 的 Stable Diffusion 預設也都不走 1000 步，用的就是這類排程器。
+學員跟做：D2 約 50 秒（DDPM 1000 步占大部分）。
 -->
 
 ---
 
-<div class="eyebrow">05 · Measure · 生成三難</div>
+<div class="eyebrow">07 · Measure · 和 DCGAN 並排比</div>
+
+# 同一份資料，並排看：哪一邊變化比較多？
+
+<div class="mt-2" style="font-size:16px"><strong>L09 的 DCGAN</strong>（20 epochs）</div>
+<img class="photo" src="/lab09-run-dcgan-epoch20.png" alt="DCGAN 的 16 張衣物：短靴、上衣、褲子、球鞋、洋裝等" style="width:100%;max-height:62px;object-fit:contain">
+
+<div class="mt-2" style="font-size:16px"><strong>今天的 DDPM</strong>（講師檢查點，1000 步）</div>
+<img class="photo" src="/lab11-run-ddpm-row16.png" alt="DDPM 的 16 張衣物：球鞋、涼鞋、褲子、短靴、上衣、洋裝等" style="width:100%;max-height:62px;object-fit:contain">
+
+<div class="grid grid-cols-[1fr_1.2fr] gap-5 mt-3">
+<div style="font-size:17px">
+
+1. 兩排各數得出幾種衣物？
+2. 哪一排比較清楚？哪一排比較細、比較暗？
+3. 用 DDIM 20 步，圖會變差嗎？（右圖）
+
+</div>
+<div>
+
+<img class="photo" src="/lab11-run-small_ddim_grids.png" alt="小模型三個 64 張網格：DDPM 1000 步、DDIM 50 步、DDIM 20 步；三個都是各種衣物，DDIM 兩個幾乎一樣" style="width:100%;max-height:125px;object-fit:contain">
+
+</div>
+</div>
+
+<CellRef id="D3" kind="run">自己的小模型用 DDIM 50、20 步各畫 64 張，計時＝右圖</CellRef>
+
+<div class="expect">實跑（T4，D3）：<code>DDIM 50 步：64 張 0.31 秒</code>、<code>20 步：0.13 秒</code>（DDPM 1000 步 6.4 秒）</div>
+
+<!--
+來源：DCGAN：lab09 講師 T4 實跑；DDPM：C4 的輸出（講師檢查點，seed 0）。
+★ 並排比（5 分）：只用眼睛比，不算數字（講師決定）。常見答案：兩邊都看得出很多種衣物；DDPM 的圖比較細、比較暗，有些比較「花」；DCGAN 比較平滑。這次 DCGAN 沒有崩塌，所以結論要誠實：在這份小資料上兩邊都有變化；擴散的好處是「不用擔心崩塌」（沒有對手、損失只要求猜準雜訊），代價是慢；DDIM 把代價縮小很多。
+學員跟做：D3 約 5 秒。
+-->
+
+---
+
+<div class="eyebrow">07 · Measure · 生成三難</div>
 
 # 生成三難第二列：擴散模型
 
@@ -844,12 +781,12 @@ D1 實跑（materials/outputs/D1）：DDPM 1000 步 6.70 秒、DDIM 250／100／
 | | GAN（L09） | 擴散（今天） |
 |---|---|---|
 | 品質 | ✓ | ✓ |
-| 多樣性 | 沒保證：22.08 | △ 17.42，但 10 類都有 |
-| 速度 | ✓ 1 次前向 | ✗ 1000 次 6.7 秒／64 張 |
+| 多樣性 | 沒有保證（可能崩塌） | ✓ 損失只要求猜準雜訊，沒有崩塌的問題 |
+| 速度 | ✓ 1 次前向 | ✗ DDPM 1000 次：6.4 秒／64 張；DDIM 20 次：0.13 秒 |
 
 <table class="fill tight mt-1"><tbody>
-<tr><td style="width:34%">你的距離／類別數</td><td class="blank"><FillIn id="tri.div" /></td></tr>
-<tr><td>你的 1000 步秒數</td><td class="blank"><FillIn id="tri.sec" /></td></tr>
+<tr><td style="width:34%">你並排看到的差別</td><td class="blank"><FillIn id="tri.div" /></td></tr>
+<tr><td>你的 DDIM 20 步秒數</td><td class="blank"><FillIn id="tri.sec" /></td></tr>
 </tbody></table>
 
 <FillClear group="tri" />
@@ -857,88 +794,89 @@ D1 實跑（materials/outputs/D1）：DDPM 1000 步 6.70 秒、DDIM 250／100／
 </div>
 </div>
 
-<div class="takeaway mt-2">擴散用「慢」換「好訓練、文獻上涵蓋較多模式」；我們的小模型 10 類都有，但距離沒贏。</div>
+<div class="takeaway mt-2">擴散用「慢」換「好訓練、不怕崩塌」；DDIM 用較少步數把速度拉回來。</div>
 
-<div class="muted" style="font-size:16px">這兩列就是學習評量「Diffusion vs GAN」的證據；DDIM 用較少步數換速度。</div>
-
-<div class="src">Xiao et al., 2022：GAN 快但 mode coverage 差、擴散要數千次網路運算（S3）</div>
+<div class="src">Xiao et al., 2022：GAN 快但 mode coverage 差、擴散要數千次網路運算（S3）；秒數：講師 T4 實跑 2026-12-06</div>
 
 <!--
-★ 三難（3 分）：請學員把自己的數字填進三難表格第二列（C3、C4、C2 印出的數字；最後也會填進 Ship 頁的表）。表裡的 17.42、6.7 秒是講師 T4 實跑。文獻說擴散的 mode coverage 比 GAN 好（S3），我們 8 分鐘的小模型用兩兩距離還看不出來，但 10 類都畫得出來：這個落差要說清楚，不要只背文獻的結論。這張表第四天變成學習評量的備忘錄。
+★ 三難（3 分）：學員把自己的觀察和秒數填進表格。這張表第四天變成學習評量「Diffusion vs GAN」的備忘錄。文獻說擴散的 mode coverage 比 GAN 好（S3）；我們這次是用眼睛並排看，不要說成「量出來比較好」。
 -->
 
 ---
 
-<div class="eyebrow">05 · Measure & Risk（風險）</div>
-
-# 風險：生成的圖，是不是背下來的訓練圖？
-
-<div class="grid grid-cols-[1.3fr_1fr] gap-6 mt-2">
-<div>
-
-<img class="photo" src="/lab11-run-nearest.png" alt="上排 8 張生成圖，下排是各自在 60,000 張訓練圖裡最像的一張，距離 5.7 到 9.0；形狀相近但細節不同" style="width:100%;max-height:165px;object-fit:contain">
-<div class="shot-cap">上：生成圖；下：最像的訓練圖（d＝距離；seed 0，講師 T4）</div>
-
-<table class="mt-1" style="font-size:16px">
-<thead><tr><th>最近鄰距離（講師 T4）</th><th>中位數</th><th>最小</th></tr></thead>
-<tbody>
-<tr><td>16 張生成圖 → 訓練集</td><td>6.55</td><td>4.39</td></tr>
-<tr><td>參考：測試圖 → 訓練集</td><td>5.89</td><td>—</td></tr>
-</tbody>
-</table>
-
-</div>
-<div style="font-size:18px">
-
-- **最近鄰檢查**：每張生成圖，找訓練集裡距離最小的一張
-- 參考值：沒參加訓練的測試圖，最近鄰距離是多少
-- 生成圖的距離明顯更小 → 可能是背下來的
-- 型錄、廣告用圖：背下來的圖可能是別人的作品
-
-</div>
-</div>
-
-<div class="takeaway mt-2">6.55 比參考值 5.89 還大：這次沒有背下來的跡象。「新」要自己驗證，上架前都要做一次。</div>
-
-<CellRef id="D2" kind="run">16 張生成圖、16 張測試圖，各找 60,000 張訓練圖裡最近的一張＝左圖</CellRef>
-
-<div class="src">L07 第 24 頁（背下訓練資料）；L15 的 LoRA 會再用同一個方法</div>
-
-<!--
-★ 風險（4 分）：nearest neighbour（最近鄰）。講師實跑：生成圖的最近鄰距離中位數 6.55，比沒參加訓練的測試圖（5.89）還大 → 沒有背下來的跡象。我們的小模型、Fashion-MNIST 背下來的機會不大，但大模型會（L07 已提過）。左上角「generated」和第一個 d 標籤重疊：這張是第二次實跑的舊畫圖程式畫的；筆記本之後改成把標籤寫在左邊，學員看到的圖版面會不一樣，數字不變。著作權的細節 D6 再談；今天只要會做檢查。左表的數字是 D2 印出的（materials/outputs/D2）。
-學員跟做：D2 約 1 分。
--->
-
----
-
-<div class="eyebrow">06 · Ship</div>
+<div class="eyebrow">08 · Ship</div>
 
 # Ship：交給行銷部的對照表
 
 <table class="mt-2" style="font-size:17px">
-<thead><tr><th style="width:30%">做法</th><th>兩兩距離（真圖 22.90）</th><th>64 張的秒數（T4）</th><th>網路跑幾次</th></tr></thead>
+<thead><tr><th style="width:30%">做法</th><th>64 張的秒數（T4）</th><th>網路跑幾次</th><th>看圖</th></tr></thead>
 <tbody>
-<tr><td>L09 DCGAN（20 epochs）</td><td>22.08</td><td>沒有量（一次前向）</td><td>1</td></tr>
-<tr><td>DDPM 1000 步</td><td>17.42（10 類都有）</td><td>6.70</td><td>1000</td></tr>
-<tr><td>DDIM 50 步</td><td>18.68</td><td>0.33</td><td>50</td></tr>
-<tr><td>DDIM 10 步</td><td>16.27（略模糊）</td><td>0.07</td><td>10</td></tr>
+<tr><td>L09 DCGAN（20 epochs）</td><td>沒有量（一次前向）</td><td>1</td><td>清楚、平滑；多樣性沒有保證</td></tr>
+<tr><td>DDPM 1000 步</td><td>6.4</td><td>1000</td><td>各種衣物；比較細、比較暗</td></tr>
+<tr><td>DDIM 50 步</td><td>0.31</td><td>50</td><td>和 20 步幾乎一樣</td></tr>
+<tr><td>DDIM 20 步</td><td>0.13</td><td>20</td><td>各種衣物</td></tr>
 </tbody>
 </table>
 
-<div class="muted mt-1" style="font-size:16px">講師 T4 實跑。距離比 DCGAN 低，不是因為只會畫一種（10 類都有），主要可能是樣本比較細、比較暗（衣物佔畫面 22.5%，真圖 42.7%；講師第一次實跑的診斷），類別不均（Pullover、Ankle boot 各 1 張）也有影響。兩兩距離只量「彼此差多少」，所以一定要配網格和類別數一起看。</div>
-
-<table class="fill tight mt-2"><tbody>
-<tr><td style="width:24%">你的建議（附理由）</td><td class="blank"><FillIn id="ship.rec" hint="例：型錄縮圖改用……：多樣性……，每 64 張……秒，DDIM ……步時圖……" /></td></tr>
+<table class="fill tight mt-3"><tbody>
+<tr><td style="width:24%">你的建議（附理由）</td><td class="blank"><FillIn id="ship.rec" hint="例：型錄縮圖改用……，因為……；用 DDIM ……步，每 64 張……秒" /></td></tr>
 </tbody></table>
 
 <FillClear group="ship" />
 
-<CellRef id="D3" kind="run">存成 <code>results.json</code>、打包 <code>lab11_outputs.zip</code>（表上的數字都在裡面）</CellRef>
+<CellRef id="D4" kind="run">存成 <code>results.json</code>、打包 <code>lab11_outputs.zip</code>（表上的數字和 A1 存的圖都在裡面）</CellRef>
+
+<div class="src">DCGAN：lab09 講師 T4 實跑；其餘：lab11 講師 T4 實跑 2026-12-06（research/lab-runs.md）</div>
 
 <!--
-★ Ship（4 分）：DCGAN 的數字來自 L09 的講師 T4 實跑（lab09），其餘是 lab11 第二次 T4 實跑（research/lab-runs.md）。誠實面對：KPI「多樣性高於 DCGAN」用兩兩距離看沒有達成；類別數說 10 類都有但比例不均。這張表要原樣交給行銷部，再由他們決定（L16 的備忘錄會再用）。提醒：兩兩距離太大也可能是壞事（樣本是雜訊）。
-D3 的 files.download 在 Edge 可能存成沒有名字的 .tmp（講師實跑遇過）：改用 Colab 左側的檔案瀏覽器下載 lab11_outputs.zip。
-學員跟做：D3 幾秒。
+★ Ship（4 分）：這張表要原樣交給行銷部，再由他們決定（L16 的備忘錄會再用）。誠實面對：多樣性是並排用眼睛看的，不是量出來的；DCGAN 這次沒有崩塌。
+D4 的 files.download 在 Edge 可能存成沒有名字的 .tmp（講師實跑遇過）：改用 Colab 左側的檔案瀏覽器下載 lab11_outputs.zip。
+學員跟做：D4 幾秒。
+-->
+
+---
+
+<div class="eyebrow">09 · 解決方案卡</div>
+
+# 解決方案卡：今天這張單
+
+<table class="fill tight mt-1" style="font-size:16px"><thead><tr><th style="width:34%">問題</th><th>你的答案</th></tr></thead><tbody>
+<tr><td>1 輸入什麼、輸出什麼？（任務名稱）</td><td class="blank"><FillIn id="card.q1" hint="例：沒有輸入（只有隨機雜訊）→ 一張圖：unconditional image generation" /></td></tr>
+<tr><td>2 手上有什麼資料？</td><td class="blank"><FillIn id="card.q2" /></td></tr>
+<tr><td>3 哪一類模型？</td><td class="blank"><FillIn id="card.q3" /></td></tr>
+<tr><td>4 現成工具？T4 跑得動嗎？</td><td class="blank"><FillIn id="card.q4" /></td></tr>
+<tr><td>5 在我們的資料上怎麼量？</td><td class="blank"><FillIn id="card.q5" /></td></tr>
+<tr><td>6 不夠時：哪個槓桿？要微調嗎？要改結構嗎？</td><td class="blank"><FillIn id="card.q6" hint="例：太慢 → 換排程器（不用重訓）；要畫我們的商品 → …" /></td></tr>
+</tbody></table>
+
+<FillClear group="card" />
+
+<div class="takeaway mt-2">每一堂都填同一張卡：課程結束時，你有一本自己的「遇到新需求怎麼解」手冊。</div>
+
+<!--
+★ 解決方案卡（4 分）：參考答案：1 unconditional image generation；2 大量商品縮圖、不需要標籤；3 擴散模型（或 GAN，三難取捨）；4 google/ddpm-cifar10-32，T4 一張 20 秒、DDIM 更快；5 和 DCGAN 並排看網格、記秒數；6 太慢 → 換 DDIM、少走幾步（不用重訓）；要畫「我們的」商品 → 現成模型沒看過 → 微調（之後 L15 的 LoRA 會做）；不用改結構（輸入輸出都對得上）。
+-->
+
+---
+
+<div class="eyebrow">09 · 遷移練習</div>
+
+# 遷移練習：品保要更多「正常板子」的影像
+
+<div class="ticket mt-2">
+  <div class="ticket-head">【需求單 #L11-遷移】部門：品保部<span>公司：曜嶼電子 <span class="fiction" style="color:#fff;border-color:#fff">虛構</span></span></div>
+  <dl>
+    <dt>問題</dt><dd>L05 的檢測模型只用良品訓練；良品照片只有 200 張，想多生成一些「看起來正常」的板子</dd>
+    <dt>可用資料</dt><dd>200 張良品 PCB 照片（沒有標籤）</dd>
+    <dt>限制</dt><dd>Colab T4；生成圖不能有瑕疵</dd>
+  </dl>
+</div>
+
+<div class="muted mt-3" style="font-size:18px">5 分鐘，自己在解決方案卡上填這張單：任務名稱？有現成的嗎？要不要微調？怎麼驗收「看起來正常」？</div>
+
+<!--
+★ 遷移練習（4 分＋講解）：參考答案：1 同今天：unconditional image generation；2 200 張良品、沒有標籤；3 擴散模型；4 Hub 上的 DDPM 都沒看過 PCB（cifar、臉、教堂…）→ 現成的不能直接用；5 用 L05 的檢測模型量生成圖的分數（應該像良品）、和 200 張並排看（不能是翻版）；6 槓桿：微調現成的 DDPM（diffusers 有官方訓練腳本）→ 技能 2 的決定，今天不跑。不用改結構（輸入輸出一樣是圖）。這也是無條件生成在業界真正的用法：用自己的圖訓練，多生成一些資料。
+下一堂 L12 用同一個想法反過來：擴散模型學過良品，就能把有瑕疵的板子「修」回良品。
 -->
 
 ---
@@ -948,20 +886,21 @@ D3 的 files.download 在 Edge 可能存成沒有名字的 .tmp（講師實跑�
 # 今天學到的概念鏈
 
 <div class="chain flex flex-wrap items-center gap-x-2 gap-y-3 mt-4">
-  <span class="chip">往前加噪（固定公式）</span><span class="arrow">→</span>
-  <span class="chip">一行跳到第 t 步</span><span class="arrow">→</span>
-  <span class="chip">網路猜雜訊（MSE）</span><span class="arrow">→</span>
-  <span class="chip">U-Net ＋ 時間嵌入</span><span class="arrow">→</span>
-  <span class="chip">1000 步取樣</span><span class="arrow">→</span>
-  <span class="chip">DDIM 少走幾步</span>
+  <span class="chip">種子 → 起點雜訊</span><span class="arrow">→</span>
+  <span class="chip">一步一步去噪</span><span class="arrow">→</span>
+  <span class="chip">猜雜訊、扣掉、加回 z</span><span class="arrow">→</span>
+  <span class="chip">往前加噪出題目</span><span class="arrow">→</span>
+  <span class="chip">MSE 學猜雜訊</span><span class="arrow">→</span>
+  <span class="chip">t 告訴網路多髒</span><span class="arrow">→</span>
+  <span class="chip">DDIM：草稿＋跳站</span>
 </div>
 
-<div class="takeaway mt-6">擴散模型＝學會「猜雜訊」的 U-Net，加上一個一步一步扣掉雜訊的迴圈。</div>
+<div class="takeaway mt-6">擴散模型＝學會「猜雜訊」的 U-Net，加上一個一步一步扣掉雜訊的迴圈；DDIM 換一種走法，少走很多步。</div>
 
-<div class="muted mt-3" style="font-size:17px">和學習評量的關係：「解釋 Diffusion vs GAN」用今天和 L09 的三難表格；L13 會在這個迴圈裡加上「條件」（要畫哪一類）。</div>
+<div class="muted mt-3" style="font-size:17px">接下來：L13 的 DiT、L14 的 Stable Diffusion 都是同一個地基，加上「條件」和「在壓縮後的小圖上做」；L13 會在 C5 的迴圈裡加上條件那一行。</div>
 
 <!--
-★ 總整理（2 分）：請學員用一句話回答「擴散模型的網路在猜什麼？」（雜訊）。
+★ 總整理（2 分）：請學員用一句話回答「網路在猜什麼？」（雜訊）、「要快一點，先動哪裡？」（換 DDIM、少走幾步，不用重訓）。
 -->
 
 ---
@@ -978,10 +917,10 @@ DDPM 訓練時，網路的輸出要和什麼比 MSE？
 </Mcq>
 
 <Mcq id="quiz1.q2" :n="2" :answer="2"
-  :options="['原圖的比例越大', '兩者不變', '雜訊的比例越大', '圖越來越清楚']"
-  :why="['相反：ᾱ_t 隨 t 變小，原圖的比例越來越小。', 'ᾱ_t 隨 t 改變，兩個比例都會跟著變。', '', '前向過程是加噪，t 越大圖越髒。']"
-  explain="ᾱ_t 從接近 1 降到接近 0：t 越大，√(1−ᾱ_t) 越大，到最後幾乎全是雜訊。">
-x<sub>t</sub> ＝ √ᾱ<sub>t</sub>·x₀ ＋ √(1−ᾱ<sub>t</sub>)·ε 中，t 越大？
+  :options="['重新訓練一個小一點的模型', '換成 256 × 256 的權重', '換成 DDIM 排程器', '把 batch 調大']"
+  :why="['重新訓練很花時間，也不會讓每張圖少走幾步。', '解析度越大越慢。', '', 'batch 調大是一次多畫幾張，每一張還是要走 1000 步。']"
+  explain="網路不變、只換走法：DDIM 每一站先猜完成圖的草稿再跳到下一站，20 步就清楚（講師實跑：8 張 0.76 秒）。">
+DDPM 走 1000 步太慢，只走 20 步又變成雜點。最先該做什麼？
 </Mcq>
 
 <FillClear group="quiz1" corner />
@@ -999,7 +938,7 @@ x<sub>t</sub> ＝ √ᾱ<sub>t</sub>·x₀ ＋ √(1−ᾱ<sub>t</sub>)·ε 中�
 <Mcq id="quiz2.q3" :n="3" :answer="0"
   :options="['讓網路知道現在的圖有多髒', '讓訓練更快', '讓輸出變成彩色', '取代跳接']"
   :why="['', '時間嵌入是為了猜得準，不是為了速度。', '顏色由輸出通道數決定。', '時間嵌入和跳接各管各的，U-Net 兩個都要。']"
-  explain="同一個網路要處理 t＝1 到 t＝T 的圖；告訴它 t，它才知道該去掉多少雜訊。">
+  explain="雜訊的份量跟著 t 變（s1mab[t]）；告訴網路 t，它才知道該猜多大的雜訊。">
 去噪網路為什麼需要時間嵌入？
 </Mcq>
 
@@ -1014,7 +953,59 @@ x<sub>t</sub> ＝ √ᾱ<sub>t</sub>·x₀ ＋ √(1−ᾱ<sub>t</sub>)·ε 中�
 
 <!--
 ★ 檢核 2／2（1 分）。答案：3 A、4 B。
-全部答案與理由：1 B（A 是第 14 頁的常見誤解）、2 C、3 A、4 B（A、D 是 GAN 的問題）。
+全部答案與理由：1 B（A 是常見誤解）、2 C、3 A、4 B（A、D 是 GAN 的問題）。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 選讀</div>
+
+# 為什麼擴散模型比 GAN 好訓練？
+
+<div class="grid grid-cols-2 gap-6 mt-2">
+<div>
+
+<img class="photo" src="/lab09-run-loss.png" alt="L09 的 GAN 損失曲線：D 和 G 的損失整段上下劇烈跳動" style="width:100%;max-height:200px;object-fit:contain">
+<div class="shot-cap">L09 的 GAN：兩個損失一直搶（講師 T4 實跑）</div>
+
+</div>
+<div>
+
+<img class="photo" src="/lab11-run-loss.png" alt="DDPM 訓練 2 個 epoch 的損失：從約 0.6 很快降到 0.1 以下，之後慢慢往下，沒有劇烈震盪" style="width:100%;max-height:200px;object-fit:contain">
+<div class="shot-cap">C2 訓練 2 個 epoch：每個 epoch 平均 0.1197 → 0.0550，一路往下（講師 T4 實跑）</div>
+
+</div>
+</div>
+
+<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:17px">
+<div class="node"><strong>GAN</strong><small>兩個網路互相比賽；loss 下降 ≠ 圖變好</small></div>
+<div class="node node--primary"><strong>擴散</strong><small>一個網路、一個 MSE；loss 下降 ≈ 猜雜訊猜得更準</small></div>
+</div>
+
+<div class="takeaway mt-2">沒有對手，就沒有「誰贏誰輸」的震盪：損失會穩定下降，但品質還是要看樣本網格。</div>
+
+<!--
+○ 選讀：左圖是 L09 的 lab09 實跑；右圖是今天 C2 的 loss（講師 2026-12-06 實跑）。提醒：擴散模型的 loss 很早就變平，但樣本還在進步，所以最後一樣要看樣本網格。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 選修</div>
+
+# 自己訓練 20 個 epoch（課後選修）
+
+<div style="font-size:19px" class="mt-4">
+
+- S1 改兩個設定：`EPOCHS = 20`、`USE_CKPT = False`，從頭執行
+- 和講師檢查點是**同一份程式**：T4 約 8 分鐘（每個 epoch 約 23 秒）
+- 比一比：你的樣本和第 22 頁的講師網格，差多少？
+
+</div>
+
+<div class="takeaway mt-4">檢查點不是魔法：同一份程式、跑久一點而已。</div>
+
+<!--
+○ 選修：課堂上不跑。講師檢查點就是用這個設定（SEED＝0、20 個 epoch）在 T4 訓練的（舊版 lab 第二次實跑，470 秒）。
 -->
 
 ---
@@ -1025,7 +1016,7 @@ x<sub>t</sub> ＝ √ᾱ<sub>t</sub>·x₀ ＋ √(1−ᾱ<sub>t</sub>)·ε 中�
 
 <div style="font-size:19px" class="mt-4">
 
-- **分數匹配**（score matching）：猜雜訊的方向，等於猜「往資料比較多的方向走」
+- **分數匹配**（score matching）：猜雜訊的方向，等於猜「往資料比較多的方向走」；Hub 上的 `ncsnpp-*` 就是這一派
 - **ELBO**（L07 學過的證據下界）：DDPM 的 MSE 損失，是 ELBO 拿掉權重後的簡化版
 - 兩條路推到最後，訓練程式都長得像今天這幾行
 

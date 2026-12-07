@@ -1137,6 +1137,213 @@ CLIP 分數高代表？
 
 ---
 
+<div class="eyebrow">09 · 回家作業</div>
+
+# 回家作業：把第 31 頁的白底需求單真的做一次
+
+<div class="grid gap-5 mt-1" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
+<div>
+
+<div class="ticket">
+  <div class="ticket-head">【需求單 #L14-遷移】部門：電商組<span>公司：曜嶼電子 <span class="fiction" style="color:#fff;border-color:#fff">虛構</span></span></div>
+  <dl>
+    <dt>問題</dt><dd>產品照的背景各不相同，上架前要統一成純白底</dd>
+    <dt>可用資料</dt><dd>先用公開資料代替我們的照片（右邊）：每張照片附一張人工標好的遮罩，當標準答案</dd>
+    <dt>限制</dt><dd>產品一個像素都不能被改；要能商用</dd>
+  </dl>
+</div>
+
+</div>
+<div class="flex flex-col gap-2" style="font-size:16px">
+<div class="node node--primary"><strong>筆記本：<code>lab14b-white-background.ipynb</code></strong><small>執行階段：CPU 就可以，不用 T4</small></div>
+<div class="chain flex flex-wrap items-center gap-x-2 gap-y-2">
+  <span class="chip">① 先看資料</span><span class="arrow">→</span>
+  <span class="chip">② 到 GitHub 找去背工具</span><span class="arrow">→</span>
+  <span class="chip">③ 白底＋量測</span>
+</div>
+<div class="node node--warm"><strong>資料：Hugging Face Hub</strong><small><code>finegrain/finegrain-product-masks-lite</code>：電商去背的測試資料，MIT 授權，約 118 MB（2026-12-07 查詢）</small></div>
+</div>
+</div>
+
+<div class="takeaway mt-3">重點不是分數多高，而是說得出：哪幾張會失敗、為什麼。答案填在接下來三頁。</div>
+
+<!--
+★ 回家作業（1 分）：課堂上只介紹這一頁；作業 1／3～3／3 學員回家做，下一堂（L15）開場 5 分鐘對答案。不收回。
+為什麼放在 L14：第 31 頁遷移練習的答案是「去背，不需要生成模型」：這份作業用有標準答案的資料，量出「現成的去背工具到底能不能直接用」。
+順序照「找工具」的三個技能：先看資料（知道標準答案長什麼樣），再找工具（這次在 GitHub，不在 Hub），最後量測。
+整份作業在 CPU 上可以跑完：講師本機 CPU 試跑 u2net，120 筆約 1.5 分鐘（Colab CPU 的時間待實跑）。
+-->
+
+---
+
+<div class="eyebrow">09 · 回家作業 · 作業 1／3</div>
+
+# 作業 1／3：先看資料，再動手
+
+<div class="muted" style="font-size:16px">跑筆記本的第 0 步；第 1 步-2 的 <code>overlay()</code> 交給 AI agent 寫（提示詞在格子裡）；第 1 步跑完，填下表。</div>
+
+<table class="fill tight mt-2" style="font-size:16px"><thead><tr><th style="width:44%">問題</th><th>你的答案</th></tr></thead><tbody>
+<tr><td>1 一筆資料有哪幾個欄位？遮罩裡有哪幾種值、白色代表什麼？</td><td class="blank"><FillIn id="hw1.q1" hint="例：image、……；遮罩只有 ＿ 和 ＿……" /></td></tr>
+<tr><td>2 一共幾筆？其中有幾張不同的照片？</td><td class="blank"><FillIn id="hw1.q2" /></td></tr>
+<tr><td>3 同一張照片出現好幾次時，每一筆的遮罩差在哪裡？</td><td class="blank"><FillIn id="hw1.q3" /></td></tr>
+<tr><td>4 照片最小、最大多大？產品最小佔畫面幾 %？</td><td class="blank"><FillIn id="hw1.q4" /></td></tr>
+<tr><td>5 先猜：哪一種照片去背最難？為什麼？</td><td class="blank"><FillIn id="hw1.q5" hint="例：……的照片，因為……" /></td></tr>
+</tbody></table>
+
+<FillClear group="hw1" />
+
+<div class="takeaway mt-2">拿到資料，先看十幾張、算幾個數字，再決定怎麼量：第 4 步的分數，要靠這一頁才看得懂。</div>
+
+<!--
+★ 作業 1／3（回家，約 15 分）：個人作業、不收回。重點是第 3 題：學員自己發現「同一張照片、不同筆，各標一個不同的產品」。第 5 步看最差的幾張時，這就是最常見的失敗原因：去背工具只會找最顯眼的東西，不知道資料集要的是哪一個。
+第 4 題的用意：照片最大到 4032 像素，筆記本的 load() 先把長邊縮到 1024（記憶體和時間）；遮罩用最近鄰縮放，不能內插出灰色。
+-->
+
+---
+hostOnly: true
+---
+
+<div class="eyebrow">09 · 回家作業 · 作業 1／3 解答</div>
+
+# 作業 1／3 解答：120 筆，只有 103 張照片
+
+<div class="grid gap-5 mt-1" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)">
+<div>
+
+<table class="vlines tight" style="font-size:15px"><tbody>
+<tr><td style="width:8%">1</td><td><code>image</code>（RGB）、<code>mask</code>（灰階）；遮罩只有 0 和 255：255（白）＝產品</td></tr>
+<tr><td>2</td><td>120 筆，103 張不同的照片</td></tr>
+<tr><td>3</td><td>16 張照片出現 2–3 次：照片裡有好幾個東西，<b>每一筆只標其中一個</b>（右圖：#14 標瓶子、#15 標滴管）</td></tr>
+<tr><td>4</td><td>寬 224～3024、高 600～4032，46 種大小；產品最小佔 0.2%、中位數 11.1%、最大 71.4%</td></tr>
+<tr><td>5</td><td>沒有標準答案；第 5 步會驗證：好幾個東西只標一個、產品不是主角、透明、和背景同色、太小</td></tr>
+</tbody></table>
+
+</div>
+<div>
+
+<img class="photo" src="/hw14-dups.png" alt="四張變暗的照片，只有遮罩標的產品是亮的：#14 和 #15 是同一張手拿精華液的照片，#14 亮的是瓶子、#15 亮的是滴管；#16 和 #17 是同一張化妝品照片，#16 亮的是黃色那一支、#17 亮的是粉盒" style="width:100%">
+<div class="shot-cap">筆記本第 1 步-4 的疊圖（講師本機實跑）：同一張照片，每一筆標不同的產品</div>
+
+</div>
+</div>
+
+<div class="takeaway mt-3">怎麼判斷：去背工具只會找「最顯眼的東西」，資料集標的是「指定的那一個產品」。兩者不一樣時 IoU 會很低，不一定是工具不好。</div>
+
+<div class="src">照片與遮罩：finegrain/finegrain-product-masks-lite 第 14–17 筆（MIT）；數字：筆記本第 1 步，講師本機實跑 2026-12-07（S16）</div>
+
+<!--
+★ 解答（下一堂開場，2 分）：第 3 題是重點。重複的 16 張照片：[14,15]、[16,17]、[25,26]、[32,33]、[34,35]、[41,42]、[43,44]、[45,46]、[47,48]、[49,50]、[51,52]、[53,54]、[55,56]、[61,62,63]、[64,65]、[68,69]。
+資料集說明寫 103 張照片：50 張消費者自拍、28 張棚拍情境、25 張去背商品照；但每一筆沒有標是哪一類。
+datasets 讀進來時已經把每張圖轉成 RGB（欄位宣告 mode='RGB'），所以不用自己處理灰階或 RGBA。
+-->
+
+---
+
+<div class="eyebrow">09 · 回家作業 · 作業 2／3</div>
+
+# 作業 2／3：到 GitHub 找去背工具
+
+<PromptBox>我要把 120 張產品照的背景去掉、換成純白底，要能商用，在 Colab 上跑（不一定有 GPU）。GitHub 上有哪些開源的去背工具？每個請列出：repo 網址、星數、最近一次更新、程式的授權、它下載的模型和模型權重的授權、能不能 pip install、是不是只能處理人像。</PromptBox>
+
+<div class="muted mt-1" style="font-size:16px">AI 的星數和日期常常是舊的：每一個都<b>自己打開 GitHub 頁面</b>核對，挑 3 個填進表格。</div>
+
+<table class="fill tight vlines mt-1" style="font-size:14px"><thead><tr><th style="width:21%">repo</th><th style="width:7%">星數</th><th style="width:10%">最近更新</th><th style="width:12%">程式授權</th><th style="width:16%">模型權重授權</th><th style="width:9%">只做人像</th><th>結論</th></tr></thead><tbody>
+<tr><td>ZHKKKe/MODNet</td><td>4.4k</td><td>2024-05</td><td>Apache-2.0</td><td>同 repo</td><td>是</td><td>✗ 任務不對</td></tr>
+<tr><td class="blank"><FillIn id="hw2.r1" /></td><td class="blank"><FillIn id="hw2.s1" /></td><td class="blank"><FillIn id="hw2.d1" /></td><td class="blank"><FillIn id="hw2.l1" /></td><td class="blank"><FillIn id="hw2.m1" /></td><td class="blank"><FillIn id="hw2.p1" /></td><td class="blank"><FillIn id="hw2.c1" /></td></tr>
+<tr><td class="blank"><FillIn id="hw2.r2" /></td><td class="blank"><FillIn id="hw2.s2" /></td><td class="blank"><FillIn id="hw2.d2" /></td><td class="blank"><FillIn id="hw2.l2" /></td><td class="blank"><FillIn id="hw2.m2" /></td><td class="blank"><FillIn id="hw2.p2" /></td><td class="blank"><FillIn id="hw2.c2" /></td></tr>
+<tr><td class="blank"><FillIn id="hw2.r3" /></td><td class="blank"><FillIn id="hw2.s3" /></td><td class="blank"><FillIn id="hw2.d3" /></td><td class="blank"><FillIn id="hw2.l3" /></td><td class="blank"><FillIn id="hw2.m3" /></td><td class="blank"><FillIn id="hw2.p3" /></td><td class="blank"><FillIn id="hw2.c3" /></td></tr>
+</tbody></table>
+
+<FillClear group="hw2" />
+
+<div class="takeaway mt-2">每個工具查兩個授權：程式的，和它下載的模型的；兩個都能商用才算過（同第 6 頁）。</div>
+
+<!--
+★ 作業 2／3（回家，約 15 分）：找工具（技能 1）的第三次，這次在 GitHub 而不是 Hugging Face Hub：星數、最近更新、授權都在 repo 首頁右側；模型權重的授權要讀 README 的模型清單。
+預期的陷阱：AI 幾乎一定會推薦 rembg（星數最多、MIT）。但 rembg 的 remove() 不指定模型時，預設下載 bria-rmbg（RMBG-2.0），README 寫明商用要和 BRIA 簽付費合約。所以「程式 MIT」不代表「可以商用」。學員要在「模型權重的授權」那一欄抓到這件事。
+第一列 MODNet 是示範（GitHub API，2026-12-07 查詢）：星數多、授權沒問題，但它只做人像摳圖，任務不對：我們要處理的是產品。
+-->
+
+---
+hostOnly: true
+---
+
+<div class="eyebrow">09 · 回家作業 · 作業 2／3 解答</div>
+
+# 作業 2／3 解答：rembg 程式是 MIT，預設的模型卻不能商用
+
+<table class="vlines tight" style="font-size:13px"><thead><tr><th style="width:27%">repo</th><th style="width:6%">星數</th><th style="width:9%">最近更新</th><th style="width:10%">程式授權</th><th style="width:26%">模型權重</th><th>結論</th></tr></thead><tbody>
+<tr><td>danielgatis/rembg</td><td>26.0k</td><td>2026-12</td><td>MIT</td><td>預設 bria-rmbg <b>商用要付費</b>；u2net Apache-2.0</td><td>✓ 選它，要指定模型</td></tr>
+<tr><td>nadermx/backgroundremover</td><td>8.2k</td><td>2026-07</td><td>MIT</td><td>u2net（Apache-2.0）</td><td>○ 可以；以指令列為主</td></tr>
+<tr><td>ZhengPeng7/BiRefNet</td><td>4.5k</td><td>2026-12</td><td>MIT</td><td>MIT</td><td>○ 研究用程式；rembg 已包好</td></tr>
+<tr><td>plemeri/transparent-background</td><td>1.3k</td><td>2026-07</td><td>MIT</td><td>InSPyReNet（MIT）</td><td>○ 可以；要裝 PyTorch</td></tr>
+<tr><td>OPHoperHPO/image-background-remove-tool</td><td>1.5k</td><td>2024-04</td><td>Apache-2.0</td><td>（沒查）</td><td>△ 兩年多沒更新</td></tr>
+<tr><td>PeterL1n/BackgroundMattingV2</td><td>7.2k</td><td>2024-06</td><td>MIT</td><td>—</td><td>✗ 要另拍一張背景照</td></tr>
+<tr><td>ZHKKKe/MODNet</td><td>4.4k</td><td>2024-05</td><td>Apache-2.0</td><td>同 repo</td><td>✗ 只做人像</td></tr>
+</tbody></table>
+
+<div class="takeaway mt-2">怎麼判斷：只寫 <code>remove(img)</code> 會下載 bria-rmbg（RMBG-2.0），商用要另簽合約；所以要寫 <code>new_session("u2net")</code>。</div>
+
+<div class="src">GitHub API 與各 repo README（2026-12-07 查詢，S17、S18）</div>
+
+<!--
+★ 解答（下一堂開場，2 分）：學員的表只要三列，不必全對；重點是有沒有抓到 rembg 的預設模型。星數與日期是 2026-12-07 的值，學員查的時候會不一樣。
+本課程非營利，上課用 bria-rmbg 沒有問題；但需求單寫「商用」，學員以後在公司就要像這樣查。
+BackgroundMattingV2：輸入要兩張（有人的照片＋同一個場景沒有人的背景照），我們沒有背景照。
+-->
+
+---
+
+<div class="eyebrow">09 · 回家作業 · 作業 3／3</div>
+
+# 作業 3／3：換成白底，量「產品有沒有被改」
+
+<div class="grid gap-5 mt-1" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)">
+<div>
+
+<PromptBox>我要在 Colab 用 <PromptBlank id="hw3.tool" hint="你選的工具" /> 把產品照去背，模型用 <PromptBlank id="hw3.model" hint="能商用的模型" />。請回答：<br>
+1. 沒有 GPU 時要 pip install 什麼？<br>
+2. 怎麼指定要用哪一個模型，不要用預設的？<br>
+3. 怎麼只輸出遮罩（黑白圖），不要輸出去背後的圖？<br>
+請附上 README 的出處。</PromptBox>
+
+<div class="muted mt-2" style="font-size:15px">第 3、4 步的 <code>TODO</code> 交給 AI agent（提示詞在格子裡）；<code>MODEL</code> 填你核對過的模型。第 4 步跑完，填：</div>
+
+<table class="fill tight mt-1" style="font-size:15px"><tbody>
+<tr><td style="width:58%">IoU 平均</td><td class="blank"><FillIn id="hw3.iou" /></td></tr>
+<tr><td>產品被塗白（cut）平均</td><td class="blank"><FillIn id="hw3.cut" /></td></tr>
+<tr><td>產品幾乎沒被改（cut ＜ 1%）的筆數</td><td class="blank"><FillIn id="hw3.ok" /></td></tr>
+</tbody></table>
+
+</div>
+<div>
+
+<div class="muted" style="font-size:15px">第 5 步：最差的 6 筆，各選一個最可能的原因</div>
+
+<table class="fill tight vlines mt-1" style="font-size:15px"><thead><tr><th style="width:24%">第幾筆</th><th>原因</th></tr></thead><tbody>
+<tr><td class="blank"><FillIn id="hw3.w1" hint="#……" /></td><td class="blank"><PickIn id="hw3.y1" :options="['照片裡有好幾個東西，只標一個', '產品不是畫面主角', '透明或反光', '產品和背景顏色很像', '產品太小', '其他']" /></td></tr>
+<tr><td class="blank"><FillIn id="hw3.w2" /></td><td class="blank"><PickIn id="hw3.y2" :options="['照片裡有好幾個東西，只標一個', '產品不是畫面主角', '透明或反光', '產品和背景顏色很像', '產品太小', '其他']" /></td></tr>
+<tr><td class="blank"><FillIn id="hw3.w3" /></td><td class="blank"><PickIn id="hw3.y3" :options="['照片裡有好幾個東西，只標一個', '產品不是畫面主角', '透明或反光', '產品和背景顏色很像', '產品太小', '其他']" /></td></tr>
+<tr><td class="blank"><FillIn id="hw3.w4" /></td><td class="blank"><PickIn id="hw3.y4" :options="['照片裡有好幾個東西，只標一個', '產品不是畫面主角', '透明或反光', '產品和背景顏色很像', '產品太小', '其他']" /></td></tr>
+<tr><td class="blank"><FillIn id="hw3.w5" /></td><td class="blank"><PickIn id="hw3.y5" :options="['照片裡有好幾個東西，只標一個', '產品不是畫面主角', '透明或反光', '產品和背景顏色很像', '產品太小', '其他']" /></td></tr>
+<tr><td class="blank"><FillIn id="hw3.w6" /></td><td class="blank"><PickIn id="hw3.y6" :options="['照片裡有好幾個東西，只標一個', '產品不是畫面主角', '透明或反光', '產品和背景顏色很像', '產品太小', '其他']" /></td></tr>
+</tbody></table>
+
+<div class="muted mt-1" style="font-size:15px">加分（第 6 步）：只換模型，再量一次。哪一個比較好？慢多少？</div>
+
+</div>
+</div>
+
+<FillClear group="hw3" corner />
+
+<!--
+★ 作業 3／3（回家，約 30 分）：問用法的三題，和第 8 頁問 SD1.5 的三題同一個模式。用 rembg 的參考答案：1 pip install "rembg[cpu]"；2 new_session("u2net")，再把 session 交給 remove()；3 remove(..., only_mask=True)。
+為什麼不用工具內建的換背景色（rembg 的 bgcolor）：它會把邊緣半透明的像素和白色混在一起，產品邊緣就被改了；筆記本只拿遮罩，自己把背景塗白，產品區的像素保證和原圖一樣。
+三個量測：iou（整體準不準）、cut（產品被塗白的比例＝需求單最在意的「產品被改」）、left（背景沒去乾淨）。和 C5 一樣：分開量「該改的地方」和「不該改的地方」。
+-->
+
+---
+
 <div class="eyebrow">附錄 · 備用</div>
 
 # 排程器：同一個 U-Net，不同的「下山路線」（只認名字）

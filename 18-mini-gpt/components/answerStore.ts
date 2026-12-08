@@ -42,3 +42,15 @@ export function clearGroup(group: string) {
       setAnswer(id, '')
   }
 }
+
+// Drag-and-drop cards (DragBank / DropIn): the values already placed in a group, and moving a card out of another box.
+export function valuesInGroup(group: string) {
+  return Object.keys(answers).filter(id => id.startsWith(`${group}.`) && answers[id]).map(id => answers[id])
+}
+
+export function clearValueInGroup(group: string, value: string, except: string) {
+  for (const id of Object.keys(answers)) {
+    if (id.startsWith(`${group}.`) && id !== except && answers[id] === value)
+      setAnswer(id, '')
+  }
+}

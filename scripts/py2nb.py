@@ -10,7 +10,10 @@ Source format (Jupytext "percent" style, kept in git so diffs are readable):
   # %% A3              code cell with a cell id (follow-along labs, see below)
   # >>> TODO: 說明      start of a block the student fills in (solution keeps the code)
   # <<< TODO           end of that block
-In the student notebook a TODO block becomes "# TODO：說明" followed by "..." so the cell still parses.
+  # 學生版：<code>       right after a code line: the student notebook gets <code> instead of that line
+                       (e.g. a shorter list the student extends); the solution keeps the original line
+In the student notebook a TODO block becomes "# TODO：說明" followed by "..." so the cell still parses;
+the solution keeps the same "# TODO：說明" line above the code, so the two notebooks line up.
 
 Follow-along labs (decks that point slides at cells, e.g. deck 04):
   - If ANY code cell has an id, EVERY code cell must have one. Ids match ^(S|A|B|C|D)\\d+$ and are unique.
@@ -73,16 +76,15 @@ def check_ids(cells):
 
 def code_for(lines, student: bool):
     """Student version: the TODO line, then any '# 提示：' lines (the agent prompt, kept as comments), then '...'.
-    Solution version: the full code. Other lines inside a TODO block are removed for students."""
+    Solution version: the same TODO line, then the full code. Other lines inside a TODO block are removed for students."""
     out, in_todo, todo_indent = [], False, ""
     for line in lines:
         s = line.strip()
         if s.startswith("# >>> TODO"):
             in_todo = True
             todo_indent = line[: len(line) - len(line.lstrip())]
-            if student:
-                hint = s.split(":", 1)[1].strip() if ":" in s else ""
-                out.append(f"{todo_indent}# TODO：{hint}")
+            hint = s.split(":", 1)[1].strip() if ":" in s else ""
+            out.append(f"{todo_indent}# TODO：{hint}")  # both versions, so solution and student line up
             continue
         if s.startswith("# <<< TODO"):
             in_todo = False
@@ -92,6 +94,12 @@ def code_for(lines, student: bool):
         if in_todo and student:
             if s.startswith("# 提示："):
                 out.append(line)  # prompt for the agent, visible to students
+            continue
+        if s.startswith("# 學生版："):
+            # "# 學生版：<code>" right after a line: students get <code> in place of that line
+            if student and out:
+                indent = line[: len(line) - len(line.lstrip())]
+                out[-1] = indent + s.split("：", 1)[1]
             continue
         out.append(line)
     while out and not out[-1].strip():

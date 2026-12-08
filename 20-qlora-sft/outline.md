@@ -5,7 +5,7 @@
 
 ## 1. 學員假設與學習目標
 
-- **學員**：D4-3 的 LoRA（W＋B·A）；D5-2 的 next-token 訓練；D5-3 的 chat template、4-bit、`parse_reply`；ML 課第 9–10 頁的評估習慣。
+- **學員**：D4-3 的 LoRA（W＋B·A）；D5-2 的 next-token 訓練；D5-3 的 chat template、4-bit、逐列驗證（`parse_batch`）；ML 課第 9–10 頁的評估習慣。
 
 學完後，學員能夠：
 

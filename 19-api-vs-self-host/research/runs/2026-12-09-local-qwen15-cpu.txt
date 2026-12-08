@@ -1,0 +1,240 @@
+===== C1 =====
+
+吸無線充電盤、智慧檯燈 L1、空氣清淨機 P3；兩種以上產品填「多項」。
+
+- qty：訊息寫了數量才填整數（一顆、兩支、x2）；「多項」時填總數。
+
+- amount：客人付的總金額，整數新台幣（NT$2,490、3.99k、壹仟貳佰玖拾 都換成數字）；沒寫就 null，不要用定價推算。
+
+- date：購買日期 YYYY-MM-DD。「昨天」「上禮拜三」用這則訊息的收到日期換算；來電、寄信的日期不是購買日期；只知道月份或「上禮拜」就填 null。
+
+- city：門市換成縣市（信義店＝台北市、西門店＝台北市、板橋店＝新北市、中和店＝新北市、桃園站前店＝桃園市、台中公益店＝台中市、台南中西店＝台南市、高雄巨蛋店＝高雄市）；訊息寫了地址或住哪裡就用它；寫「台」不寫「臺」，例如 台北市；都沒有就 null。<|im_end|>
+
+<|im_start|>user
+
+請整理下面 2 則訊息：
+
+M01｜收到日期 2026-11-18｜哈囉～我上禮拜三在信義店買的 AirMove 耳機左耳沒聲音😭 單號 A20391，那時候刷了 NT$2,490，可以換嗎？[姓名] [電話]
+
+M02｜收到日期 2026-11-18｜11/17 下午高雄巨蛋店來電：客人說買了兩支 S2 手錶，其中一支充不了電。沒有單號，金額沒講。回電 [電話] [姓名]<|im_end|>
+
+<|im_start|>assistant
+
+===== C2 =====
+
+呼叫 27 次、1058 秒；合格 1 則，交給人工 23 則 ['M01', 'M02', 'M03', 'M04', 'M05', 'M06', 'M07', 'M08', 'M09', 'M10', 'M11', 'M12', 'M13', 'M14', 'M16', 'M17', 'M18', 'M19', 'M20', 'M21', 'M22', 'M23', 'M24']
+
+【自架 fp16】格子正確率 34.0%；整列全對 4.2%；編造 0 格；漏掉 95 格
+
+每欄正確率： order_id 42%、product 8%、qty 50%、amount 29%、date 46%、city 29%
+
+錯的格子（95 格）：
+
+  M01 order_id：表 空 ／ 答案 A20391
+
+  M01 product：表 空 ／ 答案 AirMove 藍牙耳機
+
+  M01 amount：表 空 ／ 答案 2490
+
+  M01 date：表 空 ／ 答案 2026-11-11
+
+  M01 city：表 空 ／ 答案 台北市
+
+  M02 product：表 空 ／ 答案 智慧手錶 S2
+
+  M02 qty：表 空 ／ 答案 2
+
+  M02 city：表 空 ／ 答案 高雄市
+
+  M03 order_id：表 空 ／ 答案 A20455
+
+  M03 product：表 空 ／ 答案 20000mAh 行動電源
+
+  M03 qty：表 空 ／ 答案 1
+
+  M03 amount：表 空 ／ 答案 1290
+
+  M03 date：表 空 ／ 答案 2026-11-02
+
+  M03 city：表 空 ／ 答案 台中市
+
+  M04 product：表 空 ／ 答案 NC700 降噪耳罩
+
+  M04 qty：表 空 ／ 答案 1
+
+  M04 amount：表 空 ／ 答案 3990
+
+  M04 date：表 空 ／ 答案 2026-11-17
+
+  M04 city：表 空 ／ 答案 新北市
+
+  M05 order_id：表 空 ／ 答案 A20512
+
+  M05 product：表 空 ／ 答案 多項
+
+  M05 qty：表 空 ／ 答案 2
+
+  M05 amount：表 空 ／ 答案 3780
+
+  M05 city：表 空 ／ 答案 新北市
+
+  M06 product：表 空 ／ 答案 AirMove 藍牙耳機
+
+  M07 order_id：表 空 ／ 答案 A20533
+
+  M07 product：表 空 ／ 答案 65W 快充頭
+
+  M07 qty：表 空 ／ 答案 2
+
+  M07 amount：表 空 ／ 答案 1380
+
+  M07 date：表 空 ／ 答案 2026-11-15
+
+  M07 city：表 空 ／ 答案 桃園市
+
+  M08 product：表 空 ／ 答案 空氣清淨機 P3
+
+  M08 amount：表 空 ／ 答案 6990
+
+  M08 date：表 空 ／ 答案 2026-11-14
+
+  M08 city：表 空 ／ 答案 台北市
+
+  M09 order_id：表 空 ／ 答案 A20478
+
+  M09 product：表 空 ／ 答案 65W 快充頭
+
+  M09 qty：表 空 ／ 答案 3
+
+  M10 order_id：表 空 ／ 答案 A20366
+
+  M10 product：表 空 ／ 答案 智慧檯燈 L1
+
+  M10 amount：表 空 ／ 答案 1590
+
+  M10 date：表 空 ／ 答案 2026-10-25
+
+  M11 order_id：表 空 ／ 答案 A20540
+
+  M11 product：表 空 ／ 答案 磁吸無線充電盤
+
+  M11 qty：表 空 ／ 答案 1
+
+  M11 amount：表 空 ／ 答案 990
+
+  M11 date：表 空 ／ 答案 2026-11-16
+
+  M11 city：表 空 ／ 答案 台南市
+
+  M12 product：表 空 ／ 答案 磁吸無線充電盤
+
+  M12 amount：表 空 ／ 答案 990
+
+  M12 date：表 空 ／ 答案 2026-11-16
+
+  M12 city：表 空 ／ 答案 台中市
+
+  M13 order_id：表 空 ／ 答案 A20497
+
+  M13 product：表 空 ／ 答案 多項
+
+  M13 amount：表 空 ／ 答案 8580
+
+  M14 order_id：表 空 ／ 答案 A20501
+
+  M14 product：表 空 ／ 答案 20000mAh 行動電源
+
+  M14 qty：表 空 ／ 答案 2
+
+  M14 amount：表 空 ／ 答案 2580
+
+  M14 date：表 空 ／ 答案 2026-11-10
+
+  M14 city：表 空 ／ 答案 高雄市
+
+  M16 product：表 空 ／ 答案 空氣清淨機 P3
+
+  M16 city：表 空 ／ 答案 桃園市
+
+  M17 order_id：表 空 ／ 答案 A20470
+
+  M17 product：表 空 ／ 答案 智慧檯燈 L1
+
+  M17 amount：表 空 ／ 答案 1590
+
+  M17 city：表 空 ／ 答案 新北市
+
+  M18 product：表 空 ／ 答案 NC700 降噪耳罩
+
+  M18 qty：表 空 ／ 答案 1
+
+  M18 amount：表 空 ／ 答案 3990
+
+  M18 date：表 空 ／ 答案 2026-11-03
+
+  M18 city：表 空 ／ 答案 台南市
+
+  M19 order_id：表 空 ／ 答案 A20515
+
+  M19 product：表 空 ／ 答案 空氣清淨機 P3
+
+  M19 qty：表 空 ／ 答案 1
+
+  M19 amount：表 空 ／ 答案 6990
+
+  M19 date：表 空 ／ 答案 2026-11-09
+
+  M19 city：表 空 ／ 答案 台北市
+
+  M20 product：表 空 ／ 答案 多項
+
+  M20 amount：表 空 ／ 答案 3180
+
+  M20 date：表 空 ／ 答案 2026-11-17
+
+  M20 city：表 空 ／ 答案 台北市
+
+  M21 order_id：表 空 ／ 答案 A20549
+
+  M22 order_id：表 空 ／ 答案 A20488
+
+  M22 product：表 空 ／ 答案 智慧手錶 S2
+
+  M22 qty：表 空 ／ 答案 2
+
+  M22 amount：表 空 ／ 答案 9180
+
+  M22 city：表 空 ／ 答案 高雄市
+
+  M23 order_id：表 空 ／ 答案 A20530
+
+  M23 product：表 空 ／ 答案 20000mAh 行動電源
+
+  M23 qty：表 空 ／ 答案 1
+
+  M23 amount：表 空 ／ 答案 1290
+
+  M23 date：表 空 ／ 答案 2026-11-13
+
+  M23 city：表 空 ／ 答案 彰化縣
+
+  M24 product：表 空 ／ 答案 智慧檯燈 L1
+
+    id channel order_id product   qty  amount date city status
+
+0  M01    LINE      NaN     NaN  <NA>    <NA>  NaN  NaN   交給人工
+
+1  M02    門市電話      NaN     NaN  <NA>    <NA>  NaN  NaN   交給人工
+
+2  M03   Email      NaN     NaN  <NA>    <NA>  NaN  NaN   交給人工
+
+3  M04    官網表單      NaN     NaN  <NA>    <NA>  NaN  NaN   交給人工
+
+4  M05    LINE      NaN     NaN  <NA>    <NA>  NaN  NaN   交給人工
+
+5  M06   Email      NaN     NaN  <NA>    <NA>  NaN  NaN   交給人工
+
+6  M07    官網表單      NaN     NaN  <NA>    <NA>  NaN  NaN   交給人工
+
+7  M08    門市電話      NaN     NaN  <NA>    <NA>  NaN  NaN   交給人工
+

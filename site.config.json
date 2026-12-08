@@ -22,8 +22,9 @@
     { "label": "Day 6", "decks": ["21-music-and-voice", "22-catalog-search", "23-ship-clinic", "24-demo-day"] }
   ],
   "decks": {
-    "_comment": "Set \"solution\": true on a deck to add its 解答 button and put the -solution.ipynb in its zip. \"hidden\": true leaves a deck off the site.",
+    "_comment": "Set \"solution\": true on a deck to add its 解答 button and put the -solution.ipynb in its zip; a list of file names ships only those solutions. \"hidden\": true leaves a deck off the site.",
     "02-genai-tour": { "solution": false },
-    "03a-pytorch-first-steps": { "solution": true }
+    "03a-pytorch-first-steps": { "solution": true },
+    "19-api-vs-self-host": { "solution": ["lab19-order-table-solution.ipynb"] }
   }
 }

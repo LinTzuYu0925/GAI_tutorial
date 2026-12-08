@@ -257,7 +257,7 @@ print("最差的 6 筆：", [int(i) for i in worst[:, 0]])
 
 # %%
 # 第 6 步（加分）：換模型再量一次
-MODEL2 = "isnet-general-use"     # 也可以試 "birefnet-general-lite"（比較準，但 CPU 上慢很多）
+MODEL2 = "isnet-general-use"     # 也可以試 "birefnet-general-lite"（模型大很多，CPU 上要跑十幾分鐘以上）
 session2 = new_session(MODEL2)
 res2, secs2 = run_all(session2)
 iou2 = res2[:, 1]

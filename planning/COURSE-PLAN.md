@@ -37,7 +37,7 @@
 | D4 | D4-4 | `16-bakeoff-memo` | CTO: GAN or diffusion as standard? | 學習評量, K9 | L4-4 | Plan draft |
 | D5 | D5-1 | `17-tokens-attention-bridge` | Support: token cost, word order | #12, #2 | L5-1 | Plan draft |
 | D5 | D5-2 | `18-mini-gpt` | Support: how does it write? | #12, #13, #2 | L5-2 | Plan draft |
-| D5 | D5-3 | `19-api-vs-self-host` | IT/Legal: API or self-host? | K6 | L5-3 | Plan draft |
+| D5 | D5-3 | `19-api-vs-self-host` | Messy messages → a table: API or self-host? (replanned 2026-12-09; follow-along lab + homework) | K6 | L5-3 | Slides built; T4 run pending |
 | D5 | D5-4 | `20-qlora-sft` | Support: Simplified drift, broken JSON | K5, K7, K9 | L5-4 | Plan draft |
 | D6 | D6-1 | `21-music-and-voice` | Marketing: royalty-free music, voice-over | #14 | L6-1 | Plan draft |
 | D6 | D6-2 | `22-catalog-search` | E-commerce: 繁中 photo search | K8 | L6-2 | Plan draft |

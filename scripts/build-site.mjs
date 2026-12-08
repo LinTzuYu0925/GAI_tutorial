@@ -76,7 +76,10 @@ for (const deck of allDecks) {
   const pageDir = join(out, deck)
   const tracked = trackedMaterials(deck)
   const notebooks = tracked.filter(p => p.endsWith('.ipynb') && !p.includes('/') && !p.endsWith('-solution.ipynb')).sort()
-  const solutions = deckCfg.solution ? tracked.filter(p => p.endsWith('-solution.ipynb') && !p.includes('/')).sort() : []
+  // "solution": true ships every -solution.ipynb; a list ships only the named ones (e.g. the lab, not the homework)
+  const solutions = !deckCfg.solution ? []
+    : tracked.filter(p => p.endsWith('-solution.ipynb') && !p.includes('/')
+        && (!Array.isArray(deckCfg.solution) || deckCfg.solution.includes(p))).sort()
   const shipped = tracked.filter(p => !matchesAny(`${deck}/materials/${p}`, cfg.deny)).concat(solutions)
 
   if (!noSlides && (!onlyDecks.length || onlyDecks.includes(deck))) {

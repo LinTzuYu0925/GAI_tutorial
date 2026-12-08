@@ -35,7 +35,7 @@ class: cover
 </div>
 
 <!--
-★ 開場（2 分）：L19 的 lab 裡，小模型的摘要冒出簡體字。今天是第五天的最後一堂：找出原因、修好它，而且要能證明修好了。
+★ 開場（2 分）：L19 自架的 Qwen2.5-1.5B 格式不聽話（講師本機試跑：24 則只有 1 則過驗證，數量、金額照抄原文，還冒出簡體字）；客服中心也回報，小模型的回覆常冒出簡體字和大陸用語。今天是第五天的最後一堂：找出原因、修好它，而且要能證明修好了。
 -->
 
 ---
@@ -292,7 +292,7 @@ class: cover
 <table style="font-size:16px">
 <thead><tr><th>指標</th><th>怎麼量</th></tr></thead>
 <tbody>
-<tr><td>有效 JSON</td><td><code>parse_reply</code>（L19）</td></tr>
+<tr><td>有效 JSON</td><td><code>parse_reply</code>（L19 驗證的做法）</td></tr>
 <tr><td>類別正確</td><td>和標註比</td></tr>
 <tr><td>含簡體字</td><td>OpenCC 逐字檢查</td></tr>
 <tr><td>含大陸用語</td><td>詞表（視頻、質量……）</td></tr>
@@ -420,7 +420,7 @@ lab 第 6 部分（有 API 金鑰才跑）：10 題 × 兩種順序，數「換�
 <div class="grid grid-cols-3 gap-4 mt-4" style="font-size:17px">
 <div class="node"><strong>Scaling laws（縮放定律）</strong><small>模型越大、資料越多、算力越多，loss 會照一條可預測的曲線下降</small></div>
 <div class="node node--secondary"><strong>MoE（混合專家）</strong><small>很多組前饋網路（專家），每個 token 只叫醒其中幾組：參數很多，每次只算一部分</small></div>
-<div class="node node--primary"><strong>推理模型</strong><small>訓練流程第 ④ 站：用有標準答案的題目做 RL，學會先想再答（L19 的 effort 就是在調它想多久）</small></div>
+<div class="node node--primary"><strong>推理模型</strong><small>訓練流程第 ④ 站：用有標準答案的題目做 RL，學會先想再答（API 的思考 token 就是它在「想」）</small></div>
 </div>
 
 <div class="takeaway mt-4">看到這些名詞，先問：它改的是「模型大小」、「架構」，還是「訓練流程」的哪一站？</div>

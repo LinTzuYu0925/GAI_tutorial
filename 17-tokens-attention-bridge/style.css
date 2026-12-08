@@ -288,15 +288,32 @@
 .node small.nw { white-space: nowrap; font-size: 15px; }
 .nw { white-space: nowrap; }
 
-/* Q / K / V 配色（沿用 3Blue1Brown：query 黃、key 青、value 紅；文字用深一點的同色系以便閱讀） */
-:root {
-  --q: #d9a400; --q-text: #8a6700; --q-soft: #fff6d6;
-  --k: #14919b; --k-text: #0e6f77; --k-soft: #e0f4f5;
-  --v: #d64550; --v-text: #b02a35; --v-soft: #fde8ea;
+/* Follow-along: a pointer to one notebook cell (CellRef.vue) and the expected-output box under it */
+.cellref {
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 10px; padding: 6px 12px;
+  border: 2px solid var(--primary); border-radius: 8px;
+  background: var(--soft-blue); font-size: 17px; line-height: 1.35;
 }
-.cq { color: var(--q-text); font-weight: 700; background: var(--q-soft); padding: 0 .2em; border-radius: 4px; }
-.ck { color: var(--k-text); font-weight: 700; background: var(--k-soft); padding: 0 .2em; border-radius: 4px; }
-.cv { color: var(--v-text); font-weight: 700; background: var(--v-soft); padding: 0 .2em; border-radius: 4px; }
+.cellref--todo { border-color: var(--warm-accent); background: var(--soft-amber); }
+.cellref--read { border-color: var(--secondary); background: var(--soft-teal); }
+.cellref-badge { flex: none; font-weight: 700; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+.expect {
+  margin-top: 8px; padding: 6px 12px; border-left: 4px solid var(--secondary);
+  background: var(--soft-teal); border-radius: 6px; font-size: 16px; line-height: 1.4;
+}
+.expect code { font-size: 15px; }
+
+/* Pseudocode beside a prompt box: the idea, not the answer */
+.pseudo { border: 1.5px dashed var(--border); border-radius: 10px; padding: 10px 14px; background: #ffffff; font-size: 16px; line-height: 1.5; }
+.pseudo b { color: var(--primary); }
+
+/* Copyable prompt bar (CellRef prompt): the bar text is copied for an AI agent */
+.cellref-note { flex: none; font-size: 14px; color: var(--muted-text); white-space: nowrap; }
+.cellref-copy { flex: none; border: 1.5px solid var(--primary); border-radius: 6px; background: #ffffff; color: var(--primary); padding: 2px 10px; font-size: 14px; cursor: pointer; }
+.cellref--prompt .cellref-text { font-size: 16px; }
+/* Code the students must not copy: no copy button (codeCopy: false in the slide frontmatter) and no text selection */
+.code-locked pre, .code-locked .slidev-code { user-select: none; -webkit-user-select: none; }
 
 /* Q / K / V 配色（沿用 3Blue1Brown：query 黃、key 青、value 紅；文字用深一點的同色系以便閱讀） */
 :root {
@@ -307,3 +324,7 @@
 .cq { color: var(--q-text); font-weight: 700; background: var(--q-soft); padding: 0 .2em; border-radius: 4px; }
 .ck { color: var(--k-text); font-weight: 700; background: var(--k-soft); padding: 0 .2em; border-radius: 4px; }
 .cv { color: var(--v-text); font-weight: 700; background: var(--v-soft); padding: 0 .2em; border-radius: 4px; }
+
+/* manim 影片頁（ManimClip.vue）：標題下面直接接影片 */
+.manim-page h1 { margin-bottom: 6px; }
+.manim-page .cellref { margin-top: 6px; }

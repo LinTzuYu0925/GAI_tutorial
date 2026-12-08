@@ -5,17 +5,19 @@
 #
 # **需求單 #D5-1**（虛構公司：曜嶼電子，客服中心）：每天 2,000 張繁中客服單，交給 LLM 處理每月要花多少？為什麼字序很重要？
 #
-# | 部分 | 做什麼 | 輸出 |
+# 跟著投影片做：每一格第一行的 `# ▶ A1` 就是投影片上的格子編號。
+#
+# | 部分 | 格子 | 做什麼 |
 # |---|---|---|
-# | 1 | 同一張客服單，用 3 種 tokenizer 切 token；繁中 vs 英文 | token 表、每月成本 |
-# | 2 | 自己寫 BPE：最常一起出現的兩個片段合併 | 前 10 次合併 |
-# | 3 | 嵌入（embedding）＝查表；字序為什麼重要 | 相似度表、詞袋比較 |
-# | 4 | 從零寫注意力（Q、K、V、softmax、÷√d），再看真實模型的注意力 | 3×3 權重、熱力圖 |
+# | A | A1–A3 | 同一張客服單用 3 種 tokenizer 切；自己寫 BPE；**寫** `monthly_cost()` |
+# | B | B1–B2 | 嵌入＝查表；詞袋分不出順序 |
+# | C | C1–C4 | 同一個「蘋果」在不同句子裡變成不同向量；**寫** `attention()`；為什麼 ÷√d；方格是 n × n |
+# | D | D1 | 真實模型的注意力熱力圖 |
 #
 # 執行階段：**CPU 就可以**（Colab 預設執行階段）。資料是講師製作的**合成**客服單，沒有真實個資。
 
-# %%
-# 第 1 格：環境與資料
+# %% S1
+# 環境與資料
 %pip install -q tiktoken
 import json, math, os, platform, glob, subprocess, urllib.request
 from collections import Counter
@@ -43,13 +45,13 @@ tickets = load_jsonl("tickets.jsonl")
 print(len(tickets), "張合成客服單；第一張：", tickets[0]["zh"])
 
 # %% [markdown]
-# ## 1. 同一張客服單，三種 tokenizer
+# ## A. 同一張客服單，三種 tokenizer
 # - `o200k_base`、`cl100k_base`：OpenAI 公開的兩套 tokenizer（tiktoken）
 # - `Qwen2.5`：開放模型 Qwen2.5 的 tokenizer（只下載 tokenizer，幾 MB）
 #
 # Claude 的 tokenizer 沒有公開；要算 Claude 的 token 數，用 API 的 token 計數功能（D5-3）。
 
-# %%
+# %% A1
 from transformers import AutoTokenizer
 QWEN = "Qwen/Qwen2.5-0.5B-Instruct"
 qwen_tok = AutoTokenizer.from_pretrained(QWEN)
@@ -76,7 +78,6 @@ print("字數：", len(t["zh"]))
 for name in TOKENIZERS:
     show_pieces(name, t["zh"])
 
-# %%
 # 全部 40 張：繁中 vs 英文，平均每張幾個 token
 rows = []
 for name, f in TOKENIZERS.items():
@@ -89,33 +90,12 @@ for r in rows:
     print(f"{r[0]:12s} {r[1]:6.1f} {r[2]:6.1f} {r[3]:8.2f} {r[4]:10.2f}")
 
 # %% [markdown]
-# ### 每月成本＝token 數 × 單價
-# 單價請到廠商的價格頁查（每 100 萬 token 多少美元，輸入和輸出分開算）。下面的單價是**假設值**，只為了練習算式。
-
-# %%
-TICKETS_PER_DAY = 2000
-DAYS = 30
-PRICE_IN = 1.00     # 假設：每 100 萬個輸入 token 1 美元（請換成你查到的價格）
-PRICE_OUT = 5.00    # 假設：每 100 萬個輸出 token 5 美元
-REPLY_RATIO = 2      # 假設：回覆長度約是客服單的 2 倍，而且用同一種語言寫
-
-def monthly_cost(ticket_tokens):
-    # >>> TODO: 每張單：輸入＝客服單的 token 數，輸出＝REPLY_RATIO 倍；乘上單價（每 100 萬 token），再乘一個月的張數
-    per_ticket = ticket_tokens * PRICE_IN / 1e6 + ticket_tokens * REPLY_RATIO * PRICE_OUT / 1e6
-    return per_ticket * TICKETS_PER_DAY * DAYS
-    # <<< TODO
-
-for name, zh, en, _, _ in rows:
-    print(f"{name:12s} 繁中 {monthly_cost(zh):6.2f} 美元／月　英文 {monthly_cost(en):6.2f} 美元／月")
-print("（真實系統還要加上每次都送的系統提示詞：D5-3 會從 API 回傳的 usage 讀到）")
-
-# %% [markdown]
-# ## 2. 自己寫 BPE：最常一起出現的兩個片段，合併成一個
+# ### 自己寫 BPE：最常一起出現的兩個片段，合併成一個
 # BPE（Byte Pair Encoding，位元組對編碼）的訓練只有一個動作，重複很多次：
 # 數「相鄰兩個片段」出現幾次 → 最多的那一對合併成新片段 → 再數一次。
 # 這裡用 40 張客服單、從「一個字一個片段」開始（真正的 tokenizer 從位元組開始、合併幾萬次）。
 
-# %%
+# %% A2
 def pair_counts(seqs):
     """數每一對相鄰片段出現幾次；seqs 是很多個「片段串列」"""
     c = Counter()
@@ -145,11 +125,32 @@ for step in range(1, 11):
 print("第一張單現在切成：", "｜".join(seqs[0]))
 
 # %% [markdown]
-# ## 3. 嵌入＝查表；字序為什麼重要
+# ### 每月成本＝token 數 × 單價
+# 單價請到廠商的價格頁查（每 100 萬 token 多少美元，輸入和輸出分開算）。下面的單價是**假設值**，只為了練習算式。
+
+# %% A3
+TICKETS_PER_DAY = 2000
+DAYS = 30
+PRICE_IN = 1.00     # 假設：每 100 萬個輸入 token 1 美元（請換成你查到的價格）
+PRICE_OUT = 5.00    # 假設：每 100 萬個輸出 token 5 美元
+REPLY_RATIO = 2      # 假設：回覆長度約是客服單的 2 倍，而且用同一種語言寫
+
+def monthly_cost(ticket_tokens):
+    # >>> TODO: 照投影片的提示詞寫兩行：一張單的錢 per_ticket，再乘一個月的張數
+    per_ticket = ticket_tokens * PRICE_IN / 1e6 + ticket_tokens * REPLY_RATIO * PRICE_OUT / 1e6
+    return per_ticket * TICKETS_PER_DAY * DAYS
+    # <<< TODO
+
+for name, zh, en, _, _ in rows:
+    print(f"{name:12s} 繁中 {monthly_cost(zh):6.2f} 美元／月　英文 {monthly_cost(en):6.2f} 美元／月")
+print("（真實系統還要加上每次都送的系統提示詞：D5-3 會從 API 回傳的 usage 讀到）")
+
+# %% [markdown]
+# ## B. 嵌入＝查表；字序為什麼重要
 # 模型拿到的是 token 編號。第一層是一張大表（嵌入矩陣）：**編號 → 那一列**，一列就是一個向量。
 # 訓練後，意思相近的詞，向量也會比較接近（用 cosine 相似度量）。
 
-# %%
+# %% B1
 from transformers import AutoModelForCausalLM
 model = AutoModelForCausalLM.from_pretrained(QWEN, dtype=torch.float32, attn_implementation="eager")
 model.eval()
@@ -174,32 +175,85 @@ for a in range(len(WORDS)):
                 color="white" if sim[a, b] > 0.6 else "black")
 ax.set_title("Qwen2.5 嵌入的 cosine 相似度"); plt.tight_layout(); plt.savefig("embed_sim.png", dpi=150); plt.show()
 
-# %%
+# %% B2
 # 詞袋（bag of words）：只數每個字出現幾次，不管順序
 a, b = "先退款再寄回", "先寄回再退款"
 print(a, "vs", b)
 print("詞袋一樣嗎？", Counter(a) == Counter(b), "← 一樣，但對客服來說是相反的流程")
 
 # %% [markdown]
-# ## 4. 從零寫注意力
-# 一個字（query，查詢）去和每個字的「標籤」（key，鍵）比對：
-# 1. 分數＝q · k（內積，越像越大）
-# 2. 除以 √d（d＝向量長度），避免分數太大
-# 3. softmax 變成加起來等於 1 的權重
-# 4. 用權重把每個字的「內容」（value，值）加起來
+# ## C. 注意力
+# ### 同一個「蘋果」，查表後一樣；經過模型的層，變成不同的向量
+# 8 句話：4 句的「蘋果」是手機品牌，4 句是水果；**決定意思的字都在「蘋果」前面**。
+# 取每句最後一個 token（「果」）在每一層的向量（第 0 層＝查表的嵌入），兩兩算 cosine。
+# 先把 8 個向量減去平均再比：原始向量有幾個特別大的維度，不減的話每一對都很像。
 
-# %%
+# %% C1
+import torch.nn.functional as F
+BRAND = ["我用了三年的手機，品牌是蘋果", "這台筆電的牌子是蘋果", "我新買的智慧手錶是蘋果", "客人說他的平板是蘋果"]
+FRUIT = ["水果禮盒裡的蘋果", "冰箱裡放了一週的蘋果", "果園寄來的一箱蘋果", "早餐吃了一顆蘋果"]
+SENTS = BRAND + FRUIT
+
+def last_token_states(sent):
+    """句子最後一個 token 在每一層的向量 → [層數＋1, 896]"""
+    ids = qwen_tok(sent, return_tensors="pt").input_ids
+    with torch.no_grad():
+        hs = model(ids, output_hidden_states=True).hidden_states   # 第 0 層＝嵌入，之後每層一個
+    return torch.stack([h[0, -1] for h in hs])
+
+H = torch.stack([last_token_states(s) for s in SENTS])           # [8 句, 25 層, 896]
+print("每句最後一個 token：", sorted({qwen_tok.decode(qwen_tok(s).input_ids[-1:]) for s in SENTS}))
+print("「蘋果」切成：", [qwen_tok.decode([i]).replace("�", "＊") for i in qwen_tok.encode("蘋果")])
+
+n = len(BRAND)
+print(f"{'層':>3s} {'同意思（手機）':>8s} {'同意思（水果）':>8s} {'跨意思':>6s}")
+for L in [0, 2, 4, 8, 12, 23]:
+    V = H[:, L] - H[:, L].mean(0)
+    if V.abs().max() < 1e-5:
+        print(f"{L:3d}   8 個向量完全一樣")
+        continue
+    C = F.normalize(V, dim=1) @ F.normalize(V, dim=1).T
+    same_b = (C[:n, :n].sum() - n) / (n * n - n)
+    same_f = (C[n:, n:].sum() - n) / (n * n - n)
+    print(f"{L:3d} {same_b:14.2f} {same_f:14.2f} {C[:n, n:].mean():10.2f}")
+
+fig, axs = plt.subplots(1, 3, figsize=(12, 4))
+for ax, L in zip(axs, [0, 4, 12]):
+    V = H[:, L] - H[:, L].mean(0)
+    P = torch.zeros(len(SENTS), 2) if V.abs().max() < 1e-5 else V @ torch.pca_lowrank(V, q=2, center=False)[2]
+    ax.scatter(P[:n, 0], P[:n, 1], s=90, c="#2457c5", label="手機品牌")
+    ax.scatter(P[n:, 0], P[n:, 1], s=90, c="#b85c20", label="水果")
+    ax.set_title(f"第 {L} 層的「果」（2D）"); ax.set_xticks([]); ax.set_yticks([])
+axs[0].legend(); plt.tight_layout(); plt.savefig("c1_sense.png", dpi=150); plt.show()
+
+# 反過來：決定意思的字放在「蘋果」後面
+a, b = "這個蘋果手機殼裂了", "這個蘋果很甜"
+k = len(qwen_tok.encode("這個蘋果")) - 1                         # 「果」的位置
+assert qwen_tok.encode(a)[:k + 1] == qwen_tok.encode(b)[:k + 1]
+with torch.no_grad():
+    ha = model(qwen_tok(a, return_tensors="pt").input_ids, output_hidden_states=True).hidden_states
+    hb = model(qwen_tok(b, return_tensors="pt").input_ids, output_hidden_states=True).hidden_states
+diff = max((x[0, k] - y[0, k]).abs().max().item() for x, y in zip(ha, hb))
+print(f"「{a}」vs「{b}」：「果」在 25 層裡最大的差 {diff:.6f}（模型只看得到前面的字）")
+
+# %% [markdown]
+# ### 從零寫注意力
+# 1. 分數＝每個 query 和每個 key 的內積，除以 √d（d＝向量長度）
+# 2. softmax：每一列變成加起來等於 1 的權重
+# 3. 用權重把每個字的 value 加起來
+
+# %% C2
 def attention(Q, K, V):
     """Q: [n, d]、K: [n, d]、V: [n, d_v] → 輸出 [n, d_v]、權重 [n, n]"""
     d = Q.shape[-1]
-    # >>> TODO: 分數＝Q 乘 K 的轉置再除以 √d；權重＝每一列做 softmax；輸出＝權重乘 V
+    # >>> TODO: 照投影片的提示詞寫三行：scores、weights、out
     scores = Q @ K.T / math.sqrt(d)
     weights = torch.softmax(scores, dim=-1)
     out = weights @ V
     # <<< TODO
     return out, weights
 
-# 投影片「練習：注意力手算」的 3 個字（d＝4，所以 √d＝2）
+# 投影片「練習：手算」的 3 個字（d＝4，所以 √d＝2）
 words = ["螢幕", "破了", "退貨"]
 Q = torch.tensor([[1., 0, 0, 0], [0, 1, 0, 0], [1, 0, 1, 0]])
 K = torch.tensor([[1., 0, 0, 0], [0, 0, 2, 0], [1, 0, 1, 0]])
@@ -207,10 +261,11 @@ V = torch.tensor([[1., 0], [0, 1], [1, 1]])
 out, w = attention(Q, K, V)
 torch.set_printoptions(precision=3, sci_mode=False)
 print("權重（每一列加起來＝1）：\n", w)
-print("「退貨」那一列：", dict(zip(words, w[2].tolist())))
+print("每一列的和：", w.sum(-1))
+print("「退貨」那一列：", dict(zip(words, [round(x, 3) for x in w[2].tolist()])))
 print("輸出：\n", out)
 
-# %%
+# %% C3
 # 為什麼要除以 √d：d＝64 的隨機向量，分數很大，softmax 幾乎變成 one-hot
 torch.manual_seed(0)
 q, k = torch.randn(1, 64), torch.randn(8, 64)
@@ -219,12 +274,20 @@ scaled = torch.softmax(q @ k.T / math.sqrt(64), dim=-1)
 print("不除 √d，最大的權重：", round(raw.max().item(), 3))
 print("除以 √d，最大的權重：", round(scaled.max().item(), 3))
 
+# %% C4
+# 注意力的方格是 n × n：每個 token 都要和每個 token（遮罩前）比一次
+cfg = model.config
+print(f"Qwen2.5-0.5B：{cfg.num_hidden_layers} 層 × 每層 {cfg.num_attention_heads} 個頭 ＝ 每次要算 {cfg.num_hidden_layers * cfg.num_attention_heads} 張方格")
+base = 23
+for n, what in [(23, "一張客服單（Qwen2.5 平均約 23 個 token）"), (1_000, "1,000 個 token"), (4_000, "4,000 個 token（約 5,000 字的說明書）")]:
+    print(f"{what}：n＝{n:,} → 一張方格 {n * n:,} 格，是一張客服單的 {n * n / base ** 2:,.0f} 倍")
+
 # %% [markdown]
-# ### 真實模型的注意力：「換」在看哪些字？
+# ## D. 真實模型的注意力：「換」在看哪些字？
 # 用 Qwen2.5-0.5B 讀一句客服單，取第 12 層、所有注意力頭的平均。
 # 模型常把很多注意力放在第一個 token（像一個「休息站」），所以先把第一欄拿掉、其餘重新加總成 1 再畫。
 
-# %%
+# %% D1
 SENT = "錶帶太短戴不上，可以只換錶帶嗎？"
 LAYER = 12
 inputs = qwen_tok(SENT, return_tensors="pt")
@@ -249,4 +312,4 @@ print(f"「{toks[q_idx]}」最注意的字：", [(toks[1 + j], round(v, 3)) for 
 # 在下面寫三行，交給客服中心主管：
 # 1. 用哪一個 tokenizer 的數字、平均每張幾個 token
 # 2. 每月成本（寫出你用的單價和查價日期）
-# 3. 一個風險：真實客服單有個資，不能直接送到免費 API
+# 3. 一個限制：合成資料算出的平均 token 數，和真實客服單可能不同

@@ -1,0 +1,14 @@
+{
+ "SameVector": 2,
+ "ProbeLayers": 3,
+ "DeltaE": 3,
+ "OneAtATime": 3,
+ "Query": 3,
+ "Key": 3,
+ "ScoreGrid": 6,
+ "ValueSum": 3,
+ "GridGrows": 3,
+ "SelfCross": 3,
+ "TwoCrossAdd": 3,
+ "EmbedSpace": 2
+}

@@ -663,41 +663,43 @@ hostOnly: true
 
 # 文字怎麼進 U-Net：圖的每一塊去「查」每一個字
 
-<div class="grid grid-cols-[1fr_1fr] gap-6 mt-3 items-center">
-<div>
-
-<svg viewBox="0 0 320 200" style="width:100%" role="img" aria-label="左邊一張 4 乘 3 的潛在小格子，其中一格標亮；右邊一排詞：white、wireless、earbuds、desk；亮的那一格連到 earbuds 的線最粗">
-  <g stroke="var(--primary)" stroke-width="1" fill="var(--soft-blue)">
-    <rect x="10" y="30" width="35" height="35"/><rect x="45" y="30" width="35" height="35"/><rect x="80" y="30" width="35" height="35"/><rect x="115" y="30" width="35" height="35"/>
-    <rect x="10" y="65" width="35" height="35"/><rect x="45" y="65" width="35" height="35" fill="var(--warm-accent)"/><rect x="80" y="65" width="35" height="35"/><rect x="115" y="65" width="35" height="35"/>
-    <rect x="10" y="100" width="35" height="35"/><rect x="45" y="100" width="35" height="35"/><rect x="80" y="100" width="35" height="35"/><rect x="115" y="100" width="35" height="35"/>
-  </g>
-  <text x="10" y="160" style="font-size:15px" fill="var(--muted-text)">潛在圖的一小塊（示意圖）</text>
-  <g style="font-size:16px">
-    <text x="230" y="40" fill="var(--muted-text)">white</text><text x="230" y="80" fill="var(--muted-text)">wireless</text><text x="230" y="120" fill="var(--warm-accent)" font-weight="bold">earbuds</text><text x="230" y="160" fill="var(--muted-text)">desk</text>
-  </g>
-  <line x1="80" y1="82" x2="225" y2="36" stroke="#b8b8b8" stroke-width="1"/>
-  <line x1="80" y1="82" x2="225" y2="76" stroke="#b8b8b8" stroke-width="2"/>
-  <line x1="80" y1="82" x2="225" y2="116" stroke="var(--warm-accent)" stroke-width="5"/>
-  <line x1="80" y1="82" x2="225" y2="156" stroke="#b8b8b8" stroke-width="1"/>
+<svg viewBox="0 0 800 250" style="width:100%;max-height:270px" class="mt-1" role="img" aria-label="兩步示意圖。左邊第 1 步比對：去雜訊做到一半、模糊有雜訊的潛在圖（桌上的筆電、咖啡、耳機盒，耳機盒的位置還是木頭色），右下耳機盒那一塊框起來當 Query，連線到 4 個字 white、wireless、earbuds、desk 的 Key，權重 0.2、0.1、0.6、0.1，earbuds 的線最粗。右邊第 2 步加回去：4 個字的 Value 向量乘上權重、加總，加回那一塊，那一塊變成白色的耳機盒。">
+  <defs><marker id="kva" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--primary)"/></marker></defs>
+  <text x="6" y="18" style="font-size:15px;font-weight:700" fill="var(--primary)">① 比對：這一塊要從哪幾個字拿資訊？</text>
+  <image href="/lab14-attn-latent.png" x="10" y="40" width="152" height="152"/>
+  <g stroke="#fff" stroke-width="0.8" opacity="0.7"><line x1="48" y1="40" x2="48" y2="192"/><line x1="86" y1="40" x2="86" y2="192"/><line x1="124" y1="40" x2="124" y2="192"/><line x1="10" y1="78" x2="162" y2="78"/><line x1="10" y1="116" x2="162" y2="116"/><line x1="10" y1="154" x2="162" y2="154"/></g>
+  <rect x="124" y="116" width="38" height="38" fill="none" stroke="var(--warm-accent)" stroke-width="3"/>
+  <text x="10" y="210" style="font-size:12px" fill="var(--muted-text)">去雜訊到一半（A2 情境照，示意）</text>
+  <text x="10" y="228" style="font-size:13px" fill="var(--text)">框起來這一塊＝<tspan font-weight="700">Query</tspan>（查詢）</text>
+  <g stroke="var(--primary)" stroke-dasharray="5 3"><line x1="162" y1="135" x2="328" y2="49" stroke-width="2"/><line x1="162" y1="135" x2="328" y2="93" stroke-width="1"/><line x1="162" y1="135" x2="328" y2="137" stroke-width="4"/><line x1="162" y1="135" x2="328" y2="181" stroke-width="1"/></g>
+  <g style="font-size:15px" fill="var(--text)"><text x="262" y="77" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">0.2</text><text x="262" y="104" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">0.1</text><text x="262" y="130" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke" font-weight="700">0.6</text><text x="262" y="157" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">0.1</text></g>
+  <rect x="330" y="34" width="86" height="30" rx="6" fill="var(--soft-blue)" stroke="var(--primary)" stroke-width="1.2"/><text x="373" y="54" text-anchor="middle" style="font-size:14px" fill="var(--text)">white</text><rect x="330" y="78" width="86" height="30" rx="6" fill="var(--soft-blue)" stroke="var(--primary)" stroke-width="1.2"/><text x="373" y="98" text-anchor="middle" style="font-size:14px" fill="var(--text)">wireless</text><rect x="330" y="122" width="86" height="30" rx="6" fill="var(--soft-blue)" stroke="var(--primary)" stroke-width="2.5"/><text x="373" y="142" text-anchor="middle" style="font-size:14px;font-weight:700" fill="var(--text)">earbuds</text><rect x="330" y="166" width="86" height="30" rx="6" fill="var(--soft-blue)" stroke="var(--primary)" stroke-width="1.2"/><text x="373" y="186" text-anchor="middle" style="font-size:14px" fill="var(--text)">desk</text>
+  <text x="250" y="222" style="font-size:13px" fill="var(--primary)">提示詞的每個字＝<tspan font-weight="700">Key</tspan>（索引）</text>
+  <line x1="436" y1="10" x2="436" y2="244" stroke="#d6d6d6"/>
+  <text x="450" y="18" style="font-size:15px;font-weight:700" fill="var(--primary)">② 加回去：照權重混合 Value</text>
+  <rect x="456" y="34" width="86" height="30" rx="6" fill="#fff" stroke="var(--primary)" stroke-width="1.2"/><rect x="464" y="51" width="8" height="9" fill="var(--primary)" opacity="0.7"/><rect x="476" y="53" width="8" height="7" fill="var(--primary)" opacity="0.7"/><rect x="488" y="47" width="8" height="13" fill="var(--primary)" opacity="0.7"/><rect x="500" y="52" width="8" height="8" fill="var(--primary)" opacity="0.7"/><rect x="512" y="40" width="8" height="20" fill="var(--primary)" opacity="0.7"/><rect x="524" y="41" width="8" height="19" fill="var(--primary)" opacity="0.7"/><rect x="456" y="78" width="86" height="30" rx="6" fill="#fff" stroke="var(--primary)" stroke-width="1.2"/><rect x="464" y="84" width="8" height="20" fill="var(--primary)" opacity="0.7"/><rect x="476" y="87" width="8" height="17" fill="var(--primary)" opacity="0.7"/><rect x="488" y="93" width="8" height="11" fill="var(--primary)" opacity="0.7"/><rect x="500" y="96" width="8" height="8" fill="var(--primary)" opacity="0.7"/><rect x="512" y="84" width="8" height="20" fill="var(--primary)" opacity="0.7"/><rect x="524" y="99" width="8" height="5" fill="var(--primary)" opacity="0.7"/><rect x="456" y="122" width="86" height="30" rx="6" fill="#fff" stroke="var(--primary)" stroke-width="2.5"/><rect x="464" y="131" width="8" height="17" fill="var(--primary)" opacity="0.7"/><rect x="476" y="130" width="8" height="18" fill="var(--primary)" opacity="0.7"/><rect x="488" y="143" width="8" height="5" fill="var(--primary)" opacity="0.7"/><rect x="500" y="129" width="8" height="19" fill="var(--primary)" opacity="0.7"/><rect x="512" y="135" width="8" height="13" fill="var(--primary)" opacity="0.7"/><rect x="524" y="136" width="8" height="12" fill="var(--primary)" opacity="0.7"/><rect x="456" y="166" width="86" height="30" rx="6" fill="#fff" stroke="var(--primary)" stroke-width="1.2"/><rect x="464" y="184" width="8" height="8" fill="var(--primary)" opacity="0.7"/><rect x="476" y="177" width="8" height="15" fill="var(--primary)" opacity="0.7"/><rect x="488" y="187" width="8" height="5" fill="var(--primary)" opacity="0.7"/><rect x="500" y="187" width="8" height="5" fill="var(--primary)" opacity="0.7"/><rect x="512" y="187" width="8" height="5" fill="var(--primary)" opacity="0.7"/><rect x="524" y="170" width="8" height="22" fill="var(--primary)" opacity="0.7"/>
+  <g style="font-size:15px" fill="var(--text)"><text x="548" y="55">×0.2</text><text x="548" y="99">×0.1</text><text x="548" y="143" font-weight="700">×0.6</text><text x="548" y="187">×0.1</text></g>
+  <g stroke="var(--primary)"><line x1="590" y1="49" x2="618" y2="102" stroke-width="2"/><line x1="590" y1="93" x2="618" y2="107" stroke-width="1.2"/><line x1="590" y1="137" x2="618" y2="113" stroke-width="3"/><line x1="590" y1="181" x2="618" y2="118" stroke-width="1.2"/></g>
+  <circle cx="636" cy="110" r="18" fill="#fff" stroke="var(--primary)" stroke-width="1.5"/>
+  <text x="636" y="116" text-anchor="middle" style="font-size:18px" fill="var(--primary)">Σ</text>
+  <line x1="654" y1="110" x2="736" y2="110" stroke="var(--primary)" stroke-width="1.6" marker-end="url(#kva)"/>
+  <text x="695" y="102" text-anchor="middle" style="font-size:18px;font-weight:700" fill="var(--primary)">＋</text>
+  <image href="/lab14-attn-after.png" x="744" y="88" width="44" height="44"/>
+  <rect x="744" y="88" width="44" height="44" fill="none" stroke="var(--warm-accent)" stroke-width="3"/>
+  <text x="766" y="150" text-anchor="middle" style="font-size:12px" fill="var(--muted-text)">這一塊</text>
+  <text x="766" y="166" text-anchor="middle" style="font-size:12px;font-weight:700" fill="var(--warm-accent)">變耳機</text>
+  <text x="456" y="222" style="font-size:13px" fill="var(--primary)">每個字的向量＝<tspan font-weight="700">Value</tspan>（內容）</text>
+  <text x="456" y="240" style="font-size:12px" fill="var(--muted-text)">權重示意，不是實跑數值</text>
 </svg>
 
-</div>
-<div style="font-size:18px">
-
-- U-Net 裡每一塊潛在像素，對 77 個文字向量各打一個「相關分數」
-- 依分數把文字向量加權平均，加回這一塊
-- 線越粗＝這一塊越「聽」那個字
-
-</div>
-</div>
+<div class="mt-1" style="font-size:16px;text-align:center">這一塊 ← 這一塊 ＋ <b style="color:var(--primary)">(0.2·V<sub>white</sub> ＋ 0.1·V<sub>wireless</sub> ＋ 0.6·V<sub>earbuds</sub> ＋ 0.1·V<sub>desk</sub>)</b></div>
 
 <div class="takeaway mt-3">文字不是只在開頭加一次：U-Net 的很多層、每一步，都讓每一塊圖去查一次文字。</div>
 
 <div class="src">注意力（attention）的計算方式在 L17 教；今天只要這張圖</div>
 
 <!--
-★ 交叉注意力（2 分）：cross-attention（交叉注意力）。這張圖是示意，線的粗細不是實際數值。和 L13 對照：類別向量是「整張圖加同一個向量」；文字是「每一塊各自決定要聽哪個字」。
+★ 交叉注意力（3 分）：cross-attention（交叉注意力）。兩步講。① 比對：框起來的這一塊（Query）拿去和提示詞每個字的 Key 比，得到一組權重（合起來是 1）；權重是模型學出來的投影決定的，不是看字面。② 加回去：用這組權重把每個字的 Value 向量混在一起，加回這一塊。左圖是 A2 那張情境照加模糊和雜訊（示意：去雜訊做到一半），耳機盒故意調成木頭色：「白色耳機」不在圖裡，是從 earbuds、white 的 Value 加回來的；右邊的「這一塊」是示意，不是實算。權重與向量長條都是示意。實際有 77 個字的位置，這裡只畫 4 個。和 L13 對照：類別向量是「整張圖加同一個向量」；文字是「每一塊各自決定要聽哪個字」。
 -->
 
 ---
@@ -1054,6 +1056,7 @@ pipeline 預設開著 safety checker：偶爾會把正常的圖判成不當、�
 <!--
 ★ 遷移練習（4 分＋講解）：參考答案：1 去背／背景移除（background removal），其實是分割問題：每個像素是產品還是背景（L06 的 U-Net 同一類）；2 200 張照片；3 不一定要生成模型：遮罩找出背景後，背景直接填白色就好；用 inpainting 重畫白底反而可能改到產品邊緣；4 現成的去背或分割模型（到 Hub 用同一套方法找、核對授權）；今天 C4 的「邊框顏色」遮罩在背景很雜時會失敗；5 量法和 C5 一樣：產品區改變要等於 0，再抽查邊緣；6 不用微調、不用改結構；遮罩不準時才考慮用少量標註微調分割模型。
 重點：不是每張需求單都要用生成模型。
+這張單就是回家作業（第 35–41 頁）：用有標準答案的資料真的做一次。
 -->
 
 ---
@@ -1340,6 +1343,47 @@ BackgroundMattingV2：輸入要兩張（有人的照片＋同一個場景沒有�
 ★ 作業 3／3（回家，約 30 分）：問用法的三題，和第 8 頁問 SD1.5 的三題同一個模式。用 rembg 的參考答案：1 pip install "rembg[cpu]"；2 new_session("u2net")，再把 session 交給 remove()；3 remove(..., only_mask=True)。
 為什麼不用工具內建的換背景色（rembg 的 bgcolor）：它會把邊緣半透明的像素和白色混在一起，產品邊緣就被改了；筆記本只拿遮罩，自己把背景塗白，產品區的像素保證和原圖一樣。
 三個量測：iou（整體準不準）、cut（產品被塗白的比例＝需求單最在意的「產品被改」）、left（背景沒去乾淨）。和 C5 一樣：分開量「該改的地方」和「不該改的地方」。
+-->
+
+---
+hostOnly: true
+---
+
+<div class="eyebrow">09 · 回家作業 · 作業 3／3 解答</div>
+
+# 作業 3／3 解答：只有一半的照片能直接上架
+
+<div class="grid gap-5 mt-1" style="grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr)">
+<div>
+
+<table class="vlines tight" style="font-size:16px"><tbody>
+<tr><td style="width:62%">IoU 平均（中位數）</td><td>0.520（0.536）</td></tr>
+<tr><td>產品被塗白（cut）平均</td><td>13.1%</td></tr>
+<tr><td>產品幾乎沒被改（cut ＜ 1%）</td><td>58／120 筆</td></tr>
+<tr><td>IoU ＜ 0.1</td><td>25 筆</td></tr>
+<tr><td>照片裡有好幾個產品的 33 筆</td><td>IoU 0.434（其他 0.553）</td></tr>
+</tbody></table>
+
+<div class="muted mt-2" style="font-size:15px">u2net，長邊 1024，講師本機 CPU 實跑；Colab 待實跑</div>
+
+</div>
+<div>
+
+<img class="photo" src="/hw14-worst.png" alt="最差的 6 筆，都是店內貨架的照片。上排是標準答案，亮的是被標的那一個產品：一隻小玩偶、一張白色卡片、一個盒子；下排是 u2net 的遮罩，亮的是旁邊更大、更顯眼的東西，例如藍色的碗、泰迪熊、黃色的包包" style="width:100%">
+<div class="shot-cap">最差的 6 筆（IoU 都是 0.00）：上排標準答案，下排 u2net。都是貨架照片，模型抓到的是「別的、更顯眼的東西」</div>
+
+</div>
+</div>
+
+<div class="takeaway mt-3">怎麼判斷：最差的 6 筆都不是「工具壞了」，而是「工具不知道我們要哪一個」。所以先規定拍照方式（一張只拍一個產品），再考慮換模型。</div>
+
+<div class="src">資料：finegrain/finegrain-product-masks-lite 第 82、93、95、96、97、101 筆（MIT）；去背：rembg 2.0.89＋u2net（S16、S18）</div>
+
+<!--
+★ 解答（下一堂開場，3 分）：原因：#82、#96、#97 一堆玩偶裡的一隻（產品不是畫面主角）；#93 好幾個盒子只標一個；#95 小盒子，模型抓黃色包包（不是主角／太小）；#101 白卡片在白色層架上（顏色很像）。「好幾個東西只標一個」和「不是主角」都算對。
+回到需求單：一半的照片 cut ＜ 1% 可以直接上架；其他要人工檢查。這就是 C5 稽核的意義：量出哪些可以自動、哪些要人看。
+加分題（第 6 步）換 isnet-general-use（講師本機 CPU）：IoU 0.520 → 0.546、cut 13.1% → 10.1%，但每筆慢 2–3 倍；進步最多的是 #0（手上的戒指 0.06 → 0.86）和 #101（白卡片 0.00 → 0.71）。貨架照的問題換模型也解決不了。birefnet 在 CPU 上要跑十幾分鐘以上。
+時間：講師本機 CPU 120 筆約 1.5～3 分鐘（同時有別的工作時較慢）；Colab CPU 待實跑。
 -->
 
 ---

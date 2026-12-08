@@ -1,23 +1,27 @@
 # D4-3 · 我們的產品、我們的風格 · 工作筆記
 
-最後更新：2026-11-25。
+最後更新：2026-12-07（改版）。
 
 ## 1. 檔案
 
 | 檔案 | 用途 |
 |---|---|
-| `outline.md` | 大綱（講師以 /goal 指示自動核准） |
-| `slides.md` | 投影片（25 頁，其中 2 頁 hostOnly） |
-| `teaching-plan.md` | 時間表 |
-| `materials/src/lab15-lora.py` | 筆記本原始檔 |
-| `materials/lab15-lora.ipynb`、`-solution.ipynb` | Lab L4-3 |
+| `outline.md` | 大綱（講師 2026-12-07 核准改版：先 IP-Adapter，再用官方腳本訓練 LoRA） |
+| `slides.md` | 投影片（40 頁，其中 3 頁 hostOnly：15、24、40） |
+| `teaching-plan.md` | 時間表（★ 116 分、全部 120 分） |
+| `materials/src/lab15-lora.py` | 筆記本原始檔（跟做格式：S1、A1–A3、B1–B2、C1、D1–D3） |
+| `materials/lab15-lora.ipynb`、`-solution.ipynb` | Lab L4-3（新版 2026-12-07 T4 實跑，輸出在 `materials/outputs/`；上一版的輸出在 git 歷史） |
+| `components/CellRef.vue`、`answerStore.ts` | 從 `templates/deck/` 複製 |
+| `research/lab-runs.md` | 上一版（2026-11-27）與新版（2026-12-07）實跑紀錄 |
 
 ## 2. 進度
 
-- [x] 大綱、投影片、筆記本
-- [x] 本機：筆記本建置＋語法檢查（SD／LoRA 不在 CPU 實跑，依 /goal 指示）
-- [ ] Colab T4 實跑；佔位圖與 Lab 7／7 表格
-- [x] build、PNG 檢視、`check-order.cjs`、`scan-zh.py`
+- [x] 大綱改版並核准（2026-12-07）
+- [x] 投影片 40 頁、跟做筆記本（`check-cells.mjs` 10／10 格對齊）
+- [x] build、PNG 逐頁檢視、`check-order.cjs`、`scan-zh.py`（2026-12-07）
+- [x] Colab T4 從頭跑新版筆記本（講師，2026-12-07）；輸出 extract 到 `materials/outputs/`
+- [ ] commit 解答筆記本
+- [x] 用新版輸出取代「上一版實跑」與「待 T4 實跑」（第 4、7、9、10、13、15、18、20、21、25–30 頁，2026-12-07）
 - [ ] slide-reviewer 審查（`planning/reviews-d4.md`）
 
 ## 3. 決定
@@ -25,26 +29,52 @@
 | 日期 | 內容 |
 |---|---|
 | 2026-11-25 | 產品照用 Google DreamBooth 資料集的 `backpack`（6 張，Unsplash 授權，出處逐張列在該資料集）：曜嶼電子的生活用品線；不用電子產品是因為找不到授權清楚、同一件產品多角度的公開照片 |
-| 2026-11-25 | 訓練迴圈寫在筆記本裡（約 15 行），不呼叫 diffusers 的訓練腳本：學員能對照 D3-3 的預測雜訊迴圈 |
-| 2026-11-25 | 不用 8-bit Adam：只訓練 LoRA 時優化器狀態很小，少一個相依套件（bitsandbytes）；投影片說明它是另一個常用選項 |
-| 2026-11-25 | 過度擬合用「和最像訓練照的 CLIP 影像相似度」量化，並和訓練照彼此的平均比較 |
+| 2026-11-25 | 過度擬合用「和最像訓練照的 CLIP 影像相似度」量化，並和訓練照彼此最像的平均比較（參考線） |
 | 2026-11-25 | prior preservation 只講概念，不實作（時間） |
-| 2026-11-25 | 審查後：加 GradScaler 與 lora_B 範數檢查；加 LoRA 前先生成對照圖（稽核「原 U-Net 沒被改」）；過度擬合參考線改成「每張訓練照和其他張裡最像的」平均 |
+| 2026-12-07 | 背包照仍是預設；學員自己的產品照是選擇性（S1 換 `RAW_DIR`） |
+| 2026-12-07 | 找工具＝問 AI：講師實問 ChatGPT，得到 A IP-Adapter（不訓練）、B DreamBooth LoRA（最推薦）、C 全部微調（T4 不建議）；它沒給 Hub 位置、沒答 T4 與授權，第 7 頁自己補（S8） |
+| 2026-12-07 | 訓練改用 diffusers 官方 `train_dreambooth_lora.py`（從和已安裝 diffusers 同版本的 tag 下載），不再自己寫迴圈；第 19 頁用圖說明腳本裡的迴圈（L11 的迴圈＋三處不同），手寫精簡版放附錄第 37 頁 |
+| 2026-12-07 | 槓桿階梯、六格配方卡本堂第一次畫成圖／寫成卡（之後 L20 再用） |
+| 2026-12-07 | 不打開 LoRA 檔；第 25 頁用圖說明插在哪些層，並說 `load_ip_adapter`、`load_lora_weights` 已經幫我們插好 |
+| 2026-12-07 | 學員還不知道注意力的 Q／K／V（L17 才教）：只說「圖的每一塊去查文字」（L14 第 20 頁的連線圖）；層的確切名稱只放講者備註與大綱 §3a |
+| 2026-12-07 | 遷移練習＝電商組統一色調（答案：不用訓練，固定調色設定／LUT 批次套用） |
+| 2026-12-07 | 回家作業放在 L14（講師決定），之後再做 |
+| 2026-12-07 | 第 8 頁提示詞第 3 題用講師改的版本；第 11 頁之後加第 12 頁（依 IP-Adapter 論文圖 1 重畫，❄ 凍結／🔥 訓練過）；第 13 頁 KPI 不填空，改放 A3 實跑圖，問題口頭回答 |
+| 2026-12-07 | 官方腳本的下載從 S1 移到新的 B1（第 17 頁，讀 README 的時候），讓學員知道 B3 執行的是哪個檔案；第 17 頁放官方 README 連結。舊 B1（ARGS）→ B2、舊 B2（訓練）→ B3 |
+| 2026-12-07 | 新版筆記本留著 safety checker（預設）；VRAM 峰值改用 `nvidia-smi` 量訓練子行程（和上一版 `max_memory_allocated` 不是同一種量法，第 20 頁講者備註有說明） |
+| 2026-12-08 | LoRA 主角圖（W＋B·A）從第 22 頁移到第 17 頁，緊接 DreamBooth（第 16 頁加一行「DreamBooth＝一種微調方法」）：先知道要訓練什麼，再讀 README、按訓練。眉標改 `03 · Adapt · LoRA`；原 17–21 頁各往後一頁，22 以後不變；訓練中講的頁變成第 20–25 頁（20 分鐘）。同步：封面與總整理概念鏈、第 22／23 頁的「上一頁／下一頁」、outline、teaching-plan、lab-runs、本表詞彙頁碼 |
+| 2026-12-08 | 配方卡練習頁（第 14 頁）改成「再問 AI：DreamBooth LoRA 怎麼訓練、怎麼用？」（講師的提示詞＋ChatGPT 回答摘要，S10；核對它的 600 步、rank 8、8-bit Adam、裝最新版 diffusers）；刪掉 hostOnly 配方卡解答頁，第 16 頁以後全部往前一頁。配方卡保留，改在讀 README（第 17 頁）時請 AI 翻譯並分進六格。同步：封面／總整理概念鏈、學習目標 3、Ship 的配方卡頁碼、outline（表、§6 時間、轉場）、teaching-plan、lab 原始檔 B 段說明（筆記本待重建） |
+| 2026-12-08 | 第 17 頁改成「讀 README：貼給 AI，請它翻譯、照我們的資料調參數」：提示詞裡有貼 README 的框（新元件 `PromptPaste`，已加進 templates/deck），三題是學員問得出來的（每個參數一句話、我們的資料長怎樣、參數怎麼調）；配方卡改成右邊講師的對照表，不再要學員自己想出六格。README 連結改指到 v0.43.0 的 LoRA 那一節（錨點已確認存在） |
+| 2026-12-08 | 第 17 頁拆成兩頁：17「讀 README：貼給 AI」（提示詞＋貼上框）、18「把 AI 的回答填成表格」（FillIn，id `readme.*`）；加第 19 頁 hostOnly 解答（我們的值和理由；`--rank` 預設 4、`--lr_warmup_steps` 預設 500 已對照 v0.43.0 腳本）。第 20 頁 B2 提示詞改成「把第 18 頁表格裡的設定寫成參數清單」，空格用同一組 id，第 18 頁填的值自動帶入；順序和解答筆記本的 ARGS 一致。第 18 頁以後往後兩頁；時間：README 8→5、填表 4、解答 1、實作 6→4，合計不變 |
+| 2026-12-08 | 筆記本的 B 段是兩格（講師實跑的版本）：B1＝下載官方腳本＋ARGS（TODO）、B2＝訓練。原始檔先前規劃的三格（B1 下載／B2 ARGS／B3 訓練）沒有建成筆記本，改回和筆記本一致（程式碼逐字取自解答筆記本；在暫存複本試跑 py2nb，10 格的輸出全部保留）。投影片：B1 提示詞移到第 20 頁（原第 17 頁的 B1 跑格拿掉），所有 B3 → B2、B2（參數）→ B1；teaching-plan、outline、lab-runs 同步 |
 
 ## 4. 本單元詞彙（中文統一）
 
 | 英文 | 中文 | 首次出現頁 |
 |---|---|---|
-| LoRA (Low-Rank Adaptation) | 低秩適應 | 6 |
-| rank (r) | 秩 | 7 |
-| DreamBooth | DreamBooth | 10 |
-| identifier token | 識別字 | 10 |
-| class noun | 類別詞 | 10 |
-| gradient checkpointing | 梯度檢查點 | 11 |
-| mixed precision | 混合精度 | 11 |
-| prior preservation | 先驗保留 | 12 |
-| textual inversion | textual inversion（只學一個字） | 13 |
+| lever ladder | 槓桿階梯 | 5 |
+| IP-Adapter | IP-Adapter（加一條分支；Adapter＝模型的外掛，第 8 頁） | 6 |
+| adapter | 轉接器（模型的外掛） | 8 |
+| Query／Key／Value | Query（查詢）／Key（索引）／Value（內容） | 11 |
+| recipe card | 配方卡 | 17 |
+| DreamBooth | DreamBooth | 15 |
+| identifier token | 識別字 | 15 |
+| class noun | 類別詞 | 15 |
+| gradient checkpointing | 梯度檢查點 | 22 |
+| mixed precision | 混合精度 | 22 |
+| LoRA (Low-Rank Adaptation) | 低秩適應 | 16 |
+| rank (r) | 秩 | 16 |
+| overfitting | 過度擬合 | 29 |
+| prior preservation | 先驗保留 | 29 |
+| textual inversion | textual inversion（只學一個字） | 39 |
 
 ## 5. 待講師注意
 
-- 佔位圖與 Lab 7／7 表格等 T4 實跑。
+- 新版筆記本已在 T4 實跑（2026-12-07）：訓練 400 步 3 分 43 秒（含載入 288 秒）、`nvidia-smi` 最高 4.42 GB、LoRA 3.2 MB、797,184 個參數。投影片的圖和數字都已換成這次的輸出；「上一版」只留在講者備註當對照。
+- **LoRA 沒學到的場景**：C1 的雪山（第 27 頁）和 D3 的海灘（第 31 頁）背包是藍綠色，不是桃紅色；公園、辦公室有學到。上一版也是雪山沒學到。講者備註把它當教學點（寫進使用說明的限制、回到配方卡），不要說成 LoRA 一定成功。
+- **D1 的數字和故事不完全一致**：IP-Adapter 0.3（0.897／34.2）兩個數字都比 LoRA（0.856／33.9）高；但 A3 的圖裡 0.3 每張背包款式不一、還多出人。講師判讀：x 軸是整張圖的相似度，畫進參考照的人和天空也會加分。第 13、28 頁講者備註已寫；上課前請講師決定要不要直接講。
+- 第 10 頁（預測）改放參考照，不放結果圖（A3 的 9 張在第 13 頁）。
+- C1、D1 沒有印時間，教學計畫裡的 40 秒、1 分是估計。
+- 第 12 頁講者備註裡 IP-Adapter 的可訓練參數（約 22M）與訓練資料量（約 1,000 萬組圖文）是論文的數字，待講師對照論文確認（S4）。
+- 新版 A3 確認上一版的觀察：IP-Adapter scale 0.6、0.9 把參考照裡的人和天空都畫進來，雪山、辦公室不見了；scale 0.3 場景對了，但背包款式不一。
+- 投影片內的「第 N 頁」是 `slides.md` 的頁碼；學員網站拿掉 hostOnly 頁後，第 20 頁以後會差 1 頁、第 26 頁以後差 2 頁（L14 也一樣）。

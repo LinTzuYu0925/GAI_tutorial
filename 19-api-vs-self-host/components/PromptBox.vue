@@ -31,6 +31,9 @@ function read(node: Node): string {
     return '\n'
   if (node instanceof HTMLInputElement)
     return node.value.trim()
+  // A pasted block (<PromptPaste>) keeps its own line breaks and sits on lines of its own.
+  if (node instanceof HTMLTextAreaElement)
+    return `\n${node.value.trim()}\n`
   return [...node.childNodes].map(read).join('')
 }
 
@@ -44,13 +47,13 @@ async function copy(e: Event) {
   ;(e.currentTarget as HTMLElement).blur()
   if (!body.value)
     return
-  const empty = [...body.value.querySelectorAll('input')].find(i => !i.value.trim())
+  const empty = [...body.value.querySelectorAll('input, textarea')].find(i => !i.value.trim())
   if (empty) {
     empty.focus()
     show('先填空格')
     return
   }
-  const text = read(body.value).replace(/^ +| +$/gm, '').trim()
+  const text = read(body.value).replace(/^ +| +$/gm, '').replace(/\n{3,}/g, '\n\n').trim()
   if (await write(text))
     show('已複製 ✓')
 }

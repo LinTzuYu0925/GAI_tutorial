@@ -3,7 +3,7 @@ theme: default
 title: 客服單要花多少 token？注意力從哪裡來
 info: |
   生成式AI原理 · L17
-  客服中心每天 2,000 張繁中客服單：先用 tokenizer 算成本，再從「字序」出發，走過 RNN、seq2seq 的瓶頸，手算一次注意力（Q、K、V）。
+  客服中心每天 2,000 張繁中客服單：先用 tokenizer 算成本；再看同一個「蘋果」怎麼在模型裡變成不同的意思，一步一步畫出注意力（Q、K、方格、softmax、遮罩、V），最後認出 Stable Diffusion 和 IP-Adapter 裡的 cross-attention。
 colorSchema: light
 fonts:
   provider: none
@@ -23,19 +23,20 @@ class: cover
 
 # 客服單要花多少 token？注意力從哪裡來
 
-<p class="subtitle">先算錢，再弄懂模型怎麼「讀」一句話：從字序、RNN、seq2seq 走到注意力</p>
+<p class="subtitle">先算錢；再看同一個「蘋果」怎麼在模型裡變成不同的意思，一步一步畫出注意力</p>
 
 <div class="chain flex flex-wrap items-center gap-x-2 gap-y-3 mt-8">
   <span class="chip">token 與成本</span><span class="arrow">→</span>
   <span class="chip">BPE</span><span class="arrow">→</span>
   <span class="chip">嵌入＝查表</span><span class="arrow">→</span>
-  <span class="chip">字序很重要</span><span class="arrow">→</span>
   <span class="chip">RNN／seq2seq 的瓶頸</span><span class="arrow">→</span>
-  <span class="chip">注意力 Q、K、V</span>
+  <span class="chip">E′ ＝ E ＋ ΔE</span><span class="arrow">→</span>
+  <span class="chip">Q、K、方格、遮罩、V</span><span class="arrow">→</span>
+  <span class="chip">cross-attention</span>
 </div>
 
 <!--
-★ 開場（2 分）：第五天整天都在客服中心。今天先回答兩個問題：用 LLM 處理客服單要花多少錢？模型怎麼知道「先退款再寄回」和「先寄回再退款」不一樣？後半段是 DL 課沒有教的「序列 → 注意力」橋接，約一小時。
+★ 開場（1 分）：第五天整天都在客服中心。今天先回答「用 LLM 處理客服單要花多少錢」，再回答「模型怎麼知道一個字在這句話裡是什麼意思」。後半段是 DL 課沒有教的「序列 → 注意力」橋接，用動畫一步一步畫。
 -->
 
 ---
@@ -49,15 +50,15 @@ class: cover
   <dl>
     <dt>問題</dt><dd>每天 2,000 張繁中客服單，交給 LLM 處理，每月要花多少？</dd>
     <dt>現況痛點</dt><dd>沒人算過 token；繁中比英文貴多少也不知道</dd>
-    <dt>成功指標（KPI）</dt><dd>一張每月成本估算（寫出單價與查價日期）；能手算注意力，並說出詞袋為什麼不夠</dd>
+    <dt>成功指標（KPI）</dt><dd>一張每月成本估算（寫出單價與查價日期）；能手算注意力的一列</dd>
     <dt>可用資料</dt><dd>講師製作的 40 張合成繁中客服單（附英文翻譯）</dd>
     <dt>限制與法規</dt><dd>不能把真實客服單送到免費 API（個資法）</dd>
-    <dt>為何現有工具不夠</dt><dd>只數關鍵字的做法，分不出「先退款再寄回」和「先寄回再退款」</dd>
+    <dt>為何現有工具不夠</dt><dd>只數關鍵字的做法，分不出「先退款再寄回」和「先寄回再退款」，也分不出客人說的「蘋果」是手機還是水果</dd>
   </dl>
 </div>
 
 <!--
-★ 需求單（3 分）：強調資料是合成的：每一張都是講師寫的，沒有真實姓名、電話、地址。最後一列是今天後半段的伏筆：字一樣、順序不同，意思相反。
+★ 需求單（3 分）：資料是合成的：每一張都是講師寫的，沒有真實姓名、電話、地址；真實客服單有個資，正式上線前要先去識別化（L19）。最後一列是今天後半段的伏筆：字一樣、意思不同。
 -->
 
 ---
@@ -67,15 +68,15 @@ class: cover
 # 今天結束時，你能夠……
 
 1. **數出**同一張客服單在 3 種 tokenizer 下的 token 數，**算出**每月成本
-2. **說明** BPE 怎麼把常一起出現的字合併成一個 token
-3. **說明**嵌入（embedding）就是「編號 → 查表 → 一個向量」
-4. **說明**字序為什麼重要，以及 RNN、seq2seq 卡在哪裡
-5. **手算**一次注意力：query（查詢）和每個 key（鍵）比 → softmax → 把 value（值）加權相加
+2. **說明** BPE 怎麼合併片段；嵌入＝編號 → 查表 → 向量
+3. **說明**為什麼同一個字需要不同的向量，並**畫出** E′ ＝ E ＋ ΔE
+4. **畫出並手算**單頭注意力：query、key、分數方格、÷√d、softmax、遮罩、value 加權和；寫成三行程式
+5. **分辨** self-attention 和 cross-attention，並用它**解釋** L14 的文字條件、L15 IP-Adapter 的 `scale`
 
-<div class="takeaway mt-4">後半段是 DL 課沒教過的橋：今天手算的那一格，就是明天 GPT 每一層在做的事。</div>
+<div class="takeaway mt-4">後半段是 DL 課沒教過的橋：今天畫的那張方格，就是明天 GPT 每一層在做的事。</div>
 
 <!--
-★ 目標（1 分）。不教：LSTM／GRU 的閘門公式（只認名字）、Bahdanau 注意力的細節（附錄）、多頭注意力與 Transformer 整體（L18）、tokenizer 的訓練細節（只看合併的概念）。
+★ 目標（1 分）。不教：多頭的細節與 Transformer 區塊（L18）、位置編碼（L18）、LSTM／GRU 的閘門公式（附錄只認名字）、參數量計算。
 -->
 
 ---
@@ -84,25 +85,27 @@ class: cover
 
 # 成本 ＝ token 數 × 單價
 
-<div class="node node--primary mt-2" style="font-size:22px;text-align:center;padding:10px">每月成本 ＝ 每月張數 ×（輸入 token × 輸入單價 ＋ 輸出 token × 輸出單價）</div>
+<div class="node node--primary mt-2" style="font-size:21px;text-align:center;padding:8px">每月成本 ＝ 每月張數 ×（輸入 token × 輸入單價 ＋ 輸出 token × 輸出單價）</div>
 
-<div class="grid grid-cols-2 gap-6 mt-4" style="font-size:18px">
+<div class="grid grid-cols-2 gap-6 mt-3" style="font-size:18px">
 <div>
 
 - **token**：模型讀寫的最小單位（Vibe 01 學過）
 - 廠商**按 token 收費**，單價寫成「每 100 萬個 token 多少美元」
-- **輸出通常比輸入貴**：一次只能生一個 token，比較慢、比較佔機器
+- **輸出通常比輸入貴**：一次只能生一個 token
 - 每月張數：2,000 × 30 ＝ **60,000 張**
 
 </div>
 <div class="node"><strong>先用假設的單價練習</strong><small>輸入 1 美元／百萬 token、輸出 5 美元／百萬 token（<b>假設值</b>，不是任何廠商的報價）<br>回覆長度 ≈ 客服單的 2 倍<br>→ 每張 token 數 × (1 ＋ 2 × 5) ÷ 1,000,000 × 60,000<br>＝ 每張 token 數 × <b>11 × 0.06</b> 美元</small></div>
 </div>
 
-<div class="takeaway mt-3">成本只差在一個數字：「一張客服單是幾個 token」。所以先數 token。</div>
+<CellRef id="S1" kind="run">打開 <code>lab17-tokens-attention.ipynb</code>（執行階段：<strong>CPU 就可以</strong>）；載入 40 張合成客服單</CellRef>
+
+<div class="takeaway mt-2">成本只差在一個數字：「一張客服單是幾個 token」。所以先數 token。</div>
 
 <!--
-★ Frame（5 分）：把算式拆開念：「張數乘上每張的錢；每張的錢＝讀進去的 token 乘讀的單價，加上寫出來的 token 乘寫的單價」。單價刻意用假設值，lab 裡請學員自己去價格頁查真實價格、寫上查價日期（價格會變）。
-常見誤解：「一個中文字＝一個 token」。下一頁就會看到不是。
+★ Frame（3 分）：把算式拆開念：「張數乘上每張的錢；每張的錢＝讀進去的 token 乘讀的單價，加上寫出來的 token 乘寫的單價」。單價刻意用假設值，學員要自己去價格頁查真實價格、寫上查價日期（價格會變）。
+學員跟做：S1 跑 1 分。常見誤解：「一個中文字＝一個 token」。下一頁就會看到不是。
 -->
 
 ---
@@ -131,13 +134,15 @@ class: cover
 </div>
 </div>
 
-<div class="shot-cap">第一張客服單（43 個字）的前幾個 token。▯＝一個字的一部分位元組（一個字被拆成 2～3 個 token）；÷＝繁中 ÷ 英文。講師本機實跑（CPU；tiktoken 0.14.0、transformers 5.24.0）</div>
+<CellRef id="A1" kind="run">三種 tokenizer 切第一張客服單（43 個字），再算 40 張的平均</CellRef>
 
-<div class="takeaway mt-1">繁中常常比較貴，但貴多少看 tokenizer：cl100k 1.84 倍，o200k 和 Qwen2.5 只差 0～2 成。</div>
+<div class="shot-cap">▯＝一個字的部分位元組；÷＝繁中 ÷ 英文。A1 講師本機實跑（CPU）</div>
+
+<div class="takeaway mt-1">繁中比較貴多少，看 tokenizer：cl100k 貴 1.84 倍，o200k、Qwen2.5 只差 0～2 成。</div>
 
 <!--
-★ Try（6 分）：先請學員猜「43 個字會是幾個 token」，再揭曉。▯ 是重點：cl100k 不認得「週」「藍」這些字，只好拆成位元組，一個字變 2～3 個 token。新的 tokenizer 詞彙表比較大（o200k 約 20 萬個），收進比較多中文。
-Claude 的 tokenizer 沒有公開：要用 API 的 token 計數或回傳的 usage（L19）。
+★ Try（6 分）：先請學員猜「43 個字會是幾個 token」，再揭曉。▯ 是重點：cl100k 不認得「週」「藍」這些字，只好拆成位元組，一個字變 2～3 個 token。
+Claude 的 tokenizer 沒有公開：要用 API 的 token 計數或回傳的 usage（L19）。學員跟做：A1 跑 1 分（第一次要下載 Qwen 的 tokenizer）。
 -->
 
 ---
@@ -159,7 +164,6 @@ Claude 的 tokenizer 沒有公開：要用 API 的 token 計數或回傳的 usag
 <tr><td>9</td><td>手 ＋ 錶 → <b>手錶</b></td><td>5</td></tr>
 </tbody>
 </table>
-<div class="shot-cap">在 40 張客服單上從「一個字一塊」開始合併（lab 第 2 部分，講師本機實跑）</div>
 
 </div>
 <div style="font-size:18px">
@@ -173,11 +177,14 @@ Claude 的 tokenizer 沒有公開：要用 API 的 token 計數或回傳的 usag
 </div>
 </div>
 
-<div class="takeaway mt-3">tokenizer 是「從資料統計出來的」：它常看到什麼，什麼就便宜。</div>
+<CellRef id="A2" kind="run">在 40 張客服單上，從「一個字一塊」開始合併 10 次</CellRef>
+
+<div class="takeaway mt-2">tokenizer 是「從資料統計出來的」：它常看到什麼，什麼就便宜。</div>
 
 <!--
-★ BPE（6 分）：這就是前一頁的原因。真正的 tokenizer 從位元組（byte）開始、在大量網路文字上合併：英文多，英文就便宜。HF LLM Course 第 6 章用 hug／pug／pun 的小例子講同一件事；我們用自己的客服單。
-注意：第 3 次合併「，請」跨過了標點：BPE 只看次數，不懂文法。
+★ BPE（5 分）：這就是前一頁的原因。真正的 tokenizer 從位元組（byte）開始、在大量網路文字上合併：英文多，英文就便宜。
+注意：第 3 次合併「，請」跨過了標點：BPE 只看次數，不懂文法。等一下的「蘋果」也是：Qwen 把「蘋」拆成兩個位元組片段，只有「果」是一個完整的 token。
+學員跟做：A2 跑不到 1 分。
 -->
 
 ---
@@ -186,13 +193,11 @@ Claude 的 tokenizer 沒有公開：要用 API 的 token 計數或回傳的 usag
 
 # 練習：估算每月帳單
 
-<div class="grid grid-cols-[1fr_1.35fr] gap-6 mt-1" style="font-size:17px">
+<div class="grid grid-cols-[1fr_1.35fr] gap-5 mt-1" style="font-size:16px">
 <div class="node"><strong>照著做：o200k_base</strong><small>每張平均 26.4 個 token<br>每月 ＝ 26.4 × 11 × 0.06<br>＝ 26.4 × 0.66 ≈ <b>17.4 美元</b><br>（11 ＝ 輸入 1 ＋ 回覆 2 倍 × 5；0.06 ＝ 60,000 張 ÷ 100 萬）</small></div>
 <div>
 
-用「Try」那一頁的表，算另外兩個：
-
-<table class="fill tight vlines mt-1">
+<table class="fill tight vlines">
 <thead><tr><th style="width:30%">tokenizer</th><th style="width:22%">每張 token</th><th>每月（美元）</th></tr></thead>
 <tbody>
 <tr><td>cl100k_base</td><td>41.2</td><td class="blank"><FillIn id="cost.cl100k" hint="例：12.3……" /></td></tr>
@@ -206,10 +211,15 @@ Claude 的 tokenizer 沒有公開：要用 API 的 token 計數或回傳的 usag
 </div>
 </div>
 
-<div class="muted mt-2" style="font-size:16px">做完後：lab 第 1 部分的 <code>monthly_cost()</code> 會印出同樣的數字，對一下。</div>
+<CellRef id="A3" kind="todo" prompt>在 A3 格的 TODO 寫 monthly_cost()：把一張單的 token 數換成每月要付的美元。一步一行。<br>
+1. per_ticket：一張單的錢＝輸入 ticket_tokens × PRICE_IN ＋ 輸出 ticket_tokens × REPLY_RATIO × PRICE_OUT；單價是「每 100 萬 token」，所以要除以 1e6<br>
+2. 回傳 per_ticket × TICKETS_PER_DAY × DAYS<br>
+規則：只改 A3 的 TODO；只用上面的名稱；不要加 import；每行上面加一行中文註解。<br>
+檢查：印出的數字要和你手算的一樣；不對就說明錯在哪裡，不要硬改數字。</CellRef>
 
 <!--
-★ 練習（8 分）：個人、不收回。先手算，再到 lab 對照。重點不是金額本身（單價是假設的），而是「同樣的客服單，換 tokenizer 就差將近一倍」：選模型時 token 效率也是成本的一部分。
+★ 練習（6 分）：先手算（3 分），再把提示詞交給 agent 寫 A3（2 分），對照 A3 印出的數字。個人、不收回。重點不是金額本身（單價是假設的），而是「同樣的客服單，換 tokenizer 就差將近一倍」。
+學員跟做：A3 寫 2 分。
 -->
 
 ---
@@ -230,19 +240,24 @@ hostOnly: true
 </tbody>
 </table>
 
-<div class="takeaway mt-4">怎麼判斷：成本和 token 數成正比，所以倍數就是 token 數的比：41.2 ÷ 23.2 ≈ 1.8。</div>
+<div class="expect mt-3">A3 講師本機實跑：<code>cl100k_base  繁中  27.19 美元／月</code>　<code>Qwen2.5  繁中  15.30 美元／月</code>（用沒四捨五入的平均）</div>
+
+<div class="takeaway mt-3">怎麼判斷：成本和 token 數成正比，所以倍數就是 token 數的比：41.2 ÷ 23.2 ≈ 1.8。</div>
 
 <!--
-★ 解答（2 分）：lab 印出 27.19 和 15.30（用沒四捨五入的平均）。提醒：真實系統還有每次都要送的系統提示詞，L19 會從 API 回傳的 usage 直接讀。
+★ 解答（2 分）：真實系統還有每次都要送的系統提示詞，L19 會從 API 回傳的 usage 直接讀。
 -->
 
+---
+clicks: 1
+class: manim-page
 ---
 
 <div class="eyebrow">02 · Open · 嵌入（embedding）</div>
 
-# 嵌入：token 編號 → 查表 → 一個向量
+# 嵌入：token 編號 → 查表 → 意思空間裡的一支箭頭
 
-<div class="grid grid-cols-[1fr_1fr] gap-6 mt-2 items-center">
+<div class="grid grid-cols-[0.75fr_1.25fr] gap-4 mt-1 items-center">
 <div>
 
 <svg viewBox="0 0 360 250" style="width:100%" aria-label="token 編號 113794 指向一張很高的表格中的一列，那一列是 896 個數字">
@@ -261,17 +276,24 @@ hostOnly: true
 </div>
 <div>
 
-<img class="photo" src="/embed_sim.png" alt="6 個詞兩兩的 cosine 相似度：退貨和換貨 0.54、退貨和退款 0.34，耳機和手錶只有 0.16" style="width:88%">
-<div class="shot-cap">Qwen2.5-0.5B 的嵌入，兩兩 cosine 相似度（lab 第 3 部分，講師本機實跑）。「退款」是 1 個 token；其他詞是 2～3 個 token，取平均；退貨和換貨共用「貨」</div>
+<ManimClip scene="EmbedSpace" :to="1" height="270px" alt="3D 的意思空間：退貨、換貨、退款三支藍色箭頭從原點出發，退貨和換貨的方向幾乎一樣，中間標一段小夾角；點一下，耳機、手錶、發票三支灰色箭頭指向別的方向，鏡頭慢慢轉一圈" />
 
 </div>
 </div>
 
-<div class="takeaway mt-2">嵌入是一張可訓練的大表：編號＝第幾列；訓練後，相近的詞，向量也接近。</div>
+<CellRef id="B1" kind="run">讀 Qwen2.5-0.5B（約 1 GB）；查 6 個詞的向量，兩兩算 cosine 相似度（方向多接近）</CellRef>
+
+<div class="shot-cap">右圖示意（真的有 896 維）。B1 講師本機實跑的 cosine：退貨–換貨 0.54、退貨–退款 0.34、耳機–手錶 0.16</div>
+
+<div class="takeaway mt-1">嵌入空間（embedding space）＝意思的空間：意思相近的詞，箭頭方向也相近。</div>
 
 <!--
-★ 嵌入（6 分）：和 L13 的類別嵌入 nn.Embedding 是同一個東西，只是表更大。讀圖：退貨／換貨／退款彼此比較像（0.34～0.54），和耳機、手錶、發票不像（0.1～0.2）。
-誠實提醒：退貨和換貨都含「貨」這個 token，所以 0.54 有一部分是共用 token 的關係；這個小實驗只能說「同主題比較近」。cosine 相似度在 L14 用過。
+★ 嵌入（4 分）：和 L13 的類別嵌入 nn.Embedding 是同一個東西，只是表更大。左邊：編號＝第幾列；右邊：那一列的 896 個數字，就是「意思的空間」裡的一支箭頭（3Blue1Brown〈Attention in transformers〉2:49 的 E(mole) 畫法）。
+進頁先播：退貨、換貨、退款三支藍色箭頭，退貨和換貨方向很近。點一下：耳機、手錶、發票指向別的方向，鏡頭轉一圈讓學員看出是立體的。
+這張圖是示意（方向是手擺的，3 維也裝不下真的關係）；真的數字在下面那行：cosine 量的就是兩支箭頭的夾角，越接近 1 方向越近。學員的筆記本 B1 會畫出 6×6 的相似度表。
+誠實提醒：退貨和換貨都含「貨」這個 token，所以 0.54 有一部分是共用 token 的關係。
+第 13 頁開始，我們把這個空間攤平成一張 2D 的「意思的地圖」來畫。
+重點伏筆：查表只看編號，不看旁邊的字。第 13 頁會回來。學員跟做：B1 跑 1～2 分（下載模型）。
 -->
 
 ---
@@ -288,56 +310,26 @@ hostOnly: true
 <div class="mt-3" style="font-size:18px">
 
 - 詞袋（bag of words）：只記「每個字出現幾次」，例如「先 1、退 1、款 1、再 1、寄 1、回 1」
-- 兩句的詞袋**完全一樣**（lab 印出 <code>True</code>），意思卻相反
+- 兩句的詞袋**完全一樣**，意思卻相反
 - 客服單裡還有：「**不是不喜歡**這支手錶，是錶帶太短」：「不」出現兩次，意思是「喜歡」
 
 </div>
 
-<div class="takeaway mt-3">意思藏在順序裡：模型要知道「哪個字在哪個字前面」。</div>
+<CellRef id="B2" kind="run">比較兩句的詞袋</CellRef>
+
+<div class="expect">B2 講師本機實跑：<code>詞袋一樣嗎？ True ← 一樣，但對客服來說是相反的流程</code></div>
+
+<div class="takeaway mt-2">意思藏在順序裡：模型要知道「哪個字在哪個字前面」。</div>
 
 <!--
-★ 橋 1（4 分）：ML 課用過的詞袋／TF-IDF 特徵就是這樣，不管順序。請學員想一個自己工作上「字一樣、順序不同、意思相反」的例子（不用說出來）。
+★ 橋 1（3 分）：ML 課用過的詞袋／TF-IDF 特徵就是這樣，不管順序。請學員想一個自己工作上「字一樣、順序不同、意思相反」的例子（不用說出來）。
 -->
 
 ---
 
 <div class="eyebrow">03 · 序列 → 注意力的橋 · 2</div>
 
-# 回覆客服單就是 seq2seq：一串字進、一串字出
-
-<svg viewBox="0 0 900 200" style="width:100%" aria-label="左邊是客服單的一串字，中間一個方塊，右邊是回覆的一串字；輸入和輸出長度不一定一樣">
-  <defs><marker id="t2t-a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--warm-accent)"/></marker></defs>
-  <text x="10" y="30" style="font-size:18px" fill="var(--primary)">輸入：客服單</text>
-  <g style="font-size:18px" fill="var(--text)">
-  <g stroke="var(--primary)" fill="var(--soft-blue)"><rect x="10" y="60" width="52" height="44" rx="6"/><rect x="68" y="60" width="52" height="44" rx="6"/><rect x="126" y="60" width="52" height="44" rx="6"/><rect x="184" y="60" width="52" height="44" rx="6"/><rect x="242" y="60" width="52" height="44" rx="6"/></g>
-  <text x="22" y="89">左</text><text x="80" y="89">耳</text><text x="138" y="89">壞</text><text x="196" y="89">了</text><text x="254" y="89">……</text>
-  </g>
-  <line x1="300" y1="82" x2="360" y2="82" stroke="var(--warm-accent)" stroke-width="3" marker-end="url(#t2t-a)"/>
-  <rect x="364" y="46" width="170" height="72" rx="10" fill="var(--soft-amber)" stroke="var(--warm-accent)" stroke-width="2"/>
-  <text x="392" y="90" style="font-size:20px" fill="var(--text)">seq2seq 模型</text>
-  <line x1="538" y1="82" x2="598" y2="82" stroke="var(--warm-accent)" stroke-width="3" marker-end="url(#t2t-a)"/>
-  <text x="604" y="30" style="font-size:18px" fill="var(--secondary)">輸出：回覆（長度不同）</text>
-  <g stroke="var(--secondary)" fill="var(--soft-teal)"><rect x="604" y="60" width="52" height="44" rx="6"/><rect x="662" y="60" width="52" height="44" rx="6"/><rect x="720" y="60" width="52" height="44" rx="6"/><rect x="778" y="60" width="52" height="44" rx="6"/></g>
-  <g style="font-size:18px" fill="var(--text)"><text x="616" y="89">您</text><text x="674" y="89">好</text><text x="732" y="89">請</text><text x="790" y="89">……</text></g>
-  <text x="10" y="170" style="font-size:17px" fill="var(--muted-text)">seq2seq（序列到序列）：翻譯、摘要、寫客服回覆，都是這個形狀</text>
-</svg>
-
-<div class="grid grid-cols-2 gap-6 mt-3" style="font-size:19px">
-<div class="node node--primary"><strong>編碼器（encoder）</strong><small>把客服單「讀懂」</small></div>
-<div class="node node--warm"><strong>解碼器（decoder）</strong><small>一個字一個字把回覆「寫出來」</small></div>
-</div>
-
-<div class="takeaway mt-3">要自動回覆客服單，模型得先讀懂整張單，再一個字一個字寫回覆。</div>
-
-<!--
-★ 橋 2（4 分）：先把任務講清楚：客服單是一串字、回覆也是一串字，長度不一樣。這個形狀叫 seq2seq。接下來兩頁：傳統做法是用 RNN 來蓋編碼器和解碼器，然後看它哪裡卡住。
--->
-
----
-
-<div class="eyebrow">03 · 序列 → 注意力的橋 · 3</div>
-
-# 傳統做法：RNN 一個字一個字讀，只帶一個小筆記本
+# 傳統做法：RNN 一個字一個字讀，只帶一本小筆記本
 
 <svg viewBox="0 0 900 200" style="width:66%;margin:0 auto;display:block" aria-label="五個方塊排成一列，每個方塊讀一個字，往右傳一個小向量 h；越往右，第一個字的資訊越淡">
   <defs><marker id="rnn-a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--warm-accent)"/></marker>
@@ -360,7 +352,6 @@ hostOnly: true
 
 - RNN（循環神經網路）每一步：讀一個字 ＋ 上一步的 **h**（隱藏狀態，hidden state）→ 新的 h
 - 順序有了：「先」一定比「退款」早進來
-- LSTM、GRU：加了「閘門」的 RNN，記得久一點（選修頁再提）
 
 </div>
 <div class="node node--warm"><strong>瓶頸</strong><small>整句話的記憶都塞在一個固定長度的 h；句子一長，前面的字被一路改寫、越來越淡。而且要一個字等一個字，不能平行算</small></div>
@@ -371,15 +362,15 @@ hostOnly: true
 <div class="src">DL 課第 7、29 頁提過 RNN 的名字，沒有實作（curriculum-analysis）</div>
 
 <!--
-★ 橋 3（6 分）：比喻：一個人聽電話，只准在一張便利貼上記筆記，每聽一個字就擦掉一點重寫。聽完 50 個字，第一個字還剩多少？這張圖只有一種讀法：從左到右。LSTM／GRU 一句帶過：幫便利貼加了「要擦哪些、要留哪些」的開關，還是同一張便利貼。
+★ 橋 2（4 分）：比喻：一個人聽電話，只准在一張便利貼上記筆記，每聽一個字就擦掉一點重寫。聽完 50 個字，第一個字還剩多少？LSTM／GRU 是加了「閘門」的 RNN，附錄頁只認名字。
 常見誤解：「RNN 看得到整句」。它每一步只看得到現在這個字和 h。
 -->
 
 ---
 
-<div class="eyebrow">03 · 序列 → 注意力的橋 · 4</div>
+<div class="eyebrow">03 · 序列 → 注意力的橋 · 3</div>
 
-# 用 RNN 做 seq2seq：整句話壓成一個向量，再展開
+# seq2seq：整張客服單壓成一個向量，再寫回覆
 
 <svg viewBox="0 0 900 190" style="width:100%" aria-label="左邊四個編碼器方塊把客服單讀完，最後只留下一個向量 c，像漏斗；右邊解碼器只能看 c 來寫回覆">
   <defs><marker id="s2s-a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--warm-accent)"/></marker></defs>
@@ -401,456 +392,270 @@ hostOnly: true
 
 <div class="mt-2" style="font-size:19px">
 
-- 一個 RNN 讀完整句（**編碼器**），另一個 RNN 照著寫（**解碼器**）
-- 解碼器寫每一個字時，**只能看那一個向量 c**，看不到原句
-- 更麻煩的是：寫「換貨」時，它**不知道該回頭看原句的哪一個位置**，因為位置資訊早被壓進 c 了
+- 回覆客服單是 seq2seq（序列到序列）：一串字進、一串字出，長度不一樣
+- 一個 RNN 讀完整句（**編碼器**），另一個 RNN 照著寫（**解碼器**）；解碼器**只能看那一個向量 c**
+- 寫「換貨」時，它**不知道該回頭看原句的哪一個位置**，因為位置早被壓進 c 了
 
 </div>
 
-<div class="takeaway mt-3">句子越長，c 越裝不下：寫到「換貨」時，早就忘了是「左耳」壞掉。</div>
+<div class="takeaway mt-3">能不能讓每個字，直接回頭看它需要的那幾個字？這就是注意力。</div>
 
 <!--
-★ 橋 4（5 分）：同一個漏斗的比喻：電話聽完，只交出一張便利貼給寫回信的人。2014 年的機器翻譯就是這樣，長句翻得特別差。重點有兩個：(1) c 裝不下；(2) 解碼器不知道「現在該看原句的哪個位置」。下一頁的想法很直接：寫回信的人，能不能隨時翻回原句、自己決定看哪裡？
+★ 橋 3（3 分）：同一個漏斗的比喻：電話聽完，只交出一張便利貼給寫回信的人。2014 年的機器翻譯就是這樣，長句翻得特別差。下一段先不講公式，先看「回頭看」到底要做成什麼樣子。
 -->
 
 ---
+clicks: 1
+class: manim-page
+---
 
-<div class="eyebrow">03 · 注意力 · 1：為什麼需要上下文</div>
+<div class="eyebrow">04 · 注意力 · 動機</div>
 
-# 嵌入是查表：同一個字，不管上下文，拿到同一個向量
+# 查表的問題：「蘋果」不管在哪一句，都拿到同一個向量
 
-<div class="grid grid-cols-3 gap-4 mt-3" style="font-size:19px">
-<div class="node"><strong>蘋果手機的螢幕破了</strong><small>指的是手機</small></div>
-<div class="node"><strong>這顆蘋果很甜</strong><small>指的是水果</small></div>
-<div class="node"><strong>蘋果發表新機</strong><small>指的是公司</small></div>
-</div>
-
-<div class="grid grid-cols-[1fr_auto_1fr] gap-4 mt-3 items-center" style="font-size:18px">
-<div class="node node--warm"><strong>查表之後（第 9 頁）</strong><small>三句話裡的「蘋果」拿到<b>同一個</b>向量，因為查表看不到旁邊的字</small></div>
-<div style="font-size:40px;color:var(--warm-accent)">→</div>
-<div class="node node--primary"><strong>注意力之後</strong><small>旁邊的字把資訊「傳」進來，同一個「蘋果」變成三個不同的向量：手機、水果、公司</small></div>
-</div>
-
-<div class="takeaway mt-3">注意力的工作：把「上下文」加進每個字的向量，讓它從通用的意思，變成這句話裡的意思。</div>
-
-<div class="src">概念順序與例子結構參考 3Blue1Brown〈Visualizing Attention〉（mole 的三種意思）；例子改成繁中客服情境，圖為自製</div>
+<ManimClip scene="SameVector" :to="1" alt="三句話裡的「蘋果」都用黃框圈起來，各自連到一串一模一樣的數字；在一張意思的地圖上，它們是同一個點，落在「手機品牌」和「水果」兩塊區域中間" />
 
 <!--
-★ 注意力 1（4 分）：先講「為什麼要有它」，再講怎麼算（影片的順序：先看想要的行為，才看矩陣）。影片用 mole（鼴鼠／莫耳／痣）；我們用蘋果。重點：嵌入是查表（第 9 頁），查表的時候旁邊有什麼字完全沒用到。
+★ 動機（2 分）：點一下播下一段。先講「為什麼要有它」，再講怎麼算（3Blue1Brown〈Attention in transformers, step-by-step〉2:00 起的教法：同一個字三種意思，查表拿到同一個向量）。我們用蘋果：手機品牌 vs 水果，客服單兩種都會出現。
+查表（第 9 頁）只看編號，旁邊有什麼字完全沒用到。
 -->
 
 ---
-
-<div class="eyebrow">03 · 注意力 · 2：目標與記號</div>
-
-# 目標：讓每個字的向量，吸收旁邊相關字的意思
-
-<svg viewBox="0 0 900 270" style="width:100%" aria-label="三個字螢幕、破了、退貨，各有一個向量 e1、e2、e3，向量裡同時含有字義和位置；經過注意力之後，變成更新後的 e1 prime、e2 prime、e3 prime">
-  <defs><marker id="goal-a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--warm-accent)"/></marker></defs>
-  <g style="font-size:20px" fill="var(--text)">
-  <text x="20" y="28" style="font-size:17px" fill="var(--muted-text)">輸入：查表得到的向量（字義＋位置）</text>
-  <rect x="40" y="50" width="200" height="64" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/><text x="62" y="78">e₁　螢幕</text><text x="62" y="104" style="font-size:15px" fill="var(--muted-text)">字義 ＋ 位置 1</text>
-  <rect x="350" y="50" width="200" height="64" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/><text x="372" y="78">e₂　破了</text><text x="372" y="104" style="font-size:15px" fill="var(--muted-text)">字義 ＋ 位置 2</text>
-  <rect x="660" y="50" width="200" height="64" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/><text x="682" y="78">e₃　退貨</text><text x="682" y="104" style="font-size:15px" fill="var(--muted-text)">字義 ＋ 位置 3</text>
-  </g>
-  <rect x="40" y="136" width="820" height="50" rx="10" fill="var(--soft-amber)" stroke="var(--warm-accent)" stroke-width="2"/>
-  <text x="300" y="168" style="font-size:20px" fill="var(--text)">注意力：字和字之間互相傳資訊</text>
-  <g stroke="var(--warm-accent)" stroke-width="3"><line x1="140" y1="116" x2="140" y2="132" marker-end="url(#goal-a)"/><line x1="450" y1="116" x2="450" y2="132" marker-end="url(#goal-a)"/><line x1="760" y1="116" x2="760" y2="132" marker-end="url(#goal-a)"/>
-  <line x1="140" y1="190" x2="140" y2="206" marker-end="url(#goal-a)"/><line x1="450" y1="190" x2="450" y2="206" marker-end="url(#goal-a)"/><line x1="760" y1="190" x2="760" y2="206" marker-end="url(#goal-a)"/></g>
-  <g style="font-size:20px" fill="var(--text)">
-  <rect x="40" y="210" width="200" height="46" rx="8" fill="var(--soft-teal)" stroke="var(--secondary)"/><text x="62" y="240">e′₁　更新後</text>
-  <rect x="350" y="210" width="200" height="46" rx="8" fill="var(--soft-teal)" stroke="var(--secondary)"/><text x="372" y="240">e′₂　更新後</text>
-  <rect x="660" y="210" width="200" height="46" rx="8" fill="var(--soft-teal)" stroke="var(--secondary)"/><text x="682" y="240">e′₃　更新後</text>
-  </g>
-</svg>
-
-<div class="mt-1" style="font-size:18px">
-
-- 向量裡**同時含有「這是什麼字」和「它在第幾個位置」**，所以注意力才知道誰在誰前面，也就是前面 RNN／seq2seq 缺的「位置」
-- 我們只看一個注意力「頭」（single head）；真實模型會並排很多個
-
-</div>
-
-<!--
-★ 注意力 2（4 分）：影片這一步先定記號 e，並提醒「嵌入其實也編碼了位置」。位置怎麼編碼（位置編碼）留到 L18，這裡只要知道：向量同時帶有字義和位置。
-影片用「a fluffy blue creature roamed the verdant forest」，形容詞更新名詞；我們用三個字的客服句，後面手算也是這三個字。
--->
-
+clicks: 2
+class: manim-page
 ---
 
-<div class="eyebrow">03 · 注意力 · 3：一圖看懂 Q、K、V</div>
+<div class="eyebrow">04 · 注意力 · 實測</div>
 
-# 注意力（attention）：每寫一個字，都回頭看每一個字
+# 實測：同一個「果」，第 0 層一個點，第 12 層分兩群
 
-<div class="grid grid-cols-[1.1fr_1fr] gap-6 mt-1 items-center">
+<div class="grid grid-cols-[1.45fr_1fr] gap-3 items-start">
 <div>
 
-<svg viewBox="0 0 400 300" style="width:100%" aria-label="上方黃色的 query「螢幕」發出三條線，分別連到下方青色的 key（螢幕、破了、退貨），線的粗細代表權重 0.38、0.23、0.38；每個 key 下方是紅色的 value，權重決定各拿多少 value">
-  <rect x="130" y="8" width="140" height="44" rx="8" fill="var(--q-soft)" stroke="var(--q)" stroke-width="3"/>
-  <text x="140" y="36" style="font-size:17px" fill="var(--text)">query：螢幕</text>
-  <g style="font-size:17px" fill="var(--text)">
-  <rect x="10" y="150" width="110" height="40" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="2.5"/><text x="30" y="177">key 螢幕</text>
-  <rect x="145" y="150" width="110" height="40" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="2.5"/><text x="165" y="177">key 破了</text>
-  <rect x="280" y="150" width="110" height="40" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="2.5"/><text x="300" y="177">key 退貨</text>
-  <rect x="10" y="236" width="110" height="40" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2.5"/><text x="22" y="263">value 螢幕</text>
-  <rect x="145" y="236" width="110" height="40" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2.5"/><text x="157" y="263">value 破了</text>
-  <rect x="280" y="236" width="110" height="40" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2.5"/><text x="292" y="263">value 退貨</text>
-  </g>
-  <line x1="200" y1="52" x2="65" y2="148" stroke="var(--q)" stroke-width="7"/>
-  <line x1="200" y1="52" x2="200" y2="148" stroke="var(--q)" stroke-width="3"/>
-  <line x1="200" y1="52" x2="335" y2="148" stroke="var(--q)" stroke-width="7"/>
-  <line x1="65" y1="190" x2="65" y2="234" stroke="#b8b8b8" stroke-width="2"/><line x1="200" y1="190" x2="200" y2="234" stroke="#b8b8b8" stroke-width="2"/><line x1="335" y1="190" x2="335" y2="234" stroke="#b8b8b8" stroke-width="2"/>
-  <text x="62" y="108" style="font-size:17px" fill="var(--q-text)">0.38</text><text x="208" y="112" style="font-size:17px" fill="var(--q-text)">0.23</text><text x="312" y="108" style="font-size:17px" fill="var(--q-text)">0.38</text>
-</svg>
-
-</div>
-<div style="font-size:18px">
-
-**像去圖書館查資料**
-
-- <span class="cq">query（查詢）</span>：我現在想找什麼
-- <span class="ck">key（鍵）</span>：每本書的書背標籤，拿來和 query **比**
-- <span class="cv">value（值）</span>：書的內容，比完之後**拿**來混
-- 每本都翻一下，**越符合的看越多**，最後把看到的內容按比例混在一起
-
-</div>
-</div>
-
-<div class="takeaway mt-2">注意力是「軟性查表」：不是只挑一本，而是每本都拿一點，比例由 <span class="cq">Q</span>·<span class="ck">K</span> 的相似度決定。</div>
-
-<!--
-★ 橋 6（7 分）：線的粗細就是權重，加起來等於 1。和 seq2seq 比：不再只給一張便利貼，每寫一個字都能翻回原句的任何一個字，而且是模型自己決定看哪裡（解決「不知道該看哪個位置」）。3Blue1Brown、李宏毅老師的 self-attention 投影片都是「一個 query 連到每一個 key」這張圖，我們用同一個畫法與配色：黃＝Q、青＝K、紅＝V，從這頁到後面的計算頁都一致。
-同一個字的 key 和 value 是兩個不同的向量：key 用來「比」，value 用來「拿」。
-這張是總覽，接下來五頁（Query、Key、內積方格、softmax、Value）一步一步拆開；三個字和權重就是「照著算一次」的例子，「退貨」那一列留給練習。
--->
-
----
-
-<div class="eyebrow">03 · 注意力 · 4：Query，每個字提問</div>
-
-# 第一步：每個字問一個問題（query）
-
-<div class="grid grid-cols-[1.25fr_1fr] gap-4 items-center mt-1">
-<div>
-
-<svg viewBox="0 0 680 250" style="width:100%" aria-label="退貨的向量 e3 乘上矩陣 W_Q，得到黃色的 query 向量 q3；另外兩個字也各自乘同一個 W_Q 得到 q1、q2">
-  <defs><marker id="q-a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--q)"/></marker></defs>
-  <g style="font-size:19px" fill="var(--text)">
-  <rect x="20" y="30" width="150" height="46" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/><text x="40" y="60">e₁　螢幕</text>
-  <rect x="20" y="100" width="150" height="46" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/><text x="40" y="130">e₂　破了</text>
-  <rect x="20" y="170" width="150" height="46" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/><text x="40" y="200">e₃　退貨</text>
-  <rect x="290" y="95" width="120" height="60" rx="8" fill="var(--q-soft)" stroke="var(--q)" stroke-width="3"/><text x="318" y="132" fill="var(--q-text)">W_Q</text>
-  <rect x="540" y="30" width="110" height="46" rx="8" fill="var(--q-soft)" stroke="var(--q)" stroke-width="3"/><text x="565" y="60" fill="var(--q-text)">q₁</text>
-  <rect x="540" y="100" width="110" height="46" rx="8" fill="var(--q-soft)" stroke="var(--q)" stroke-width="3"/><text x="565" y="130" fill="var(--q-text)">q₂</text>
-  <rect x="540" y="170" width="110" height="46" rx="8" fill="var(--q-soft)" stroke="var(--q)" stroke-width="3"/><text x="565" y="200" fill="var(--q-text)">q₃</text>
-  </g>
-  <g stroke="var(--q)" stroke-width="3"><line x1="170" y1="53" x2="286" y2="115" marker-end="url(#q-a)"/><line x1="170" y1="123" x2="286" y2="125" marker-end="url(#q-a)"/><line x1="170" y1="193" x2="286" y2="140" marker-end="url(#q-a)"/>
-  <line x1="410" y1="115" x2="536" y2="53" marker-end="url(#q-a)"/><line x1="410" y1="125" x2="536" y2="123" marker-end="url(#q-a)"/><line x1="410" y1="140" x2="536" y2="193" marker-end="url(#q-a)"/></g>
-</svg>
+<ManimClip scene="ProbeLayers" :to="2" height="330px" alt="Qwen2.5-0.5B 裡 8 句話的「果」：第 0 層 8 個點疊在一起，往上一層一層分開，第 12 層手機品牌 4 個點在右邊、水果 4 個點在左邊" />
 
 </div>
 <div>
 
-<svg viewBox="0 0 430 250" style="width:100%" aria-label="左邊是嵌入空間裡的一個向量，經過矩陣 W_Q 後，到右邊較小的 Query／Key 空間裡變成另一個向量">
-  <defs><marker id="sp-q" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="var(--q)"/></marker><marker id="sp-k" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="var(--k)"/></marker><marker id="sp-b" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="var(--primary)"/></marker></defs>
-  <text x="8" y="22" style="font-size:15px" fill="var(--muted-text)">嵌入空間（維度很多）</text>
-  <rect x="8" y="34" width="170" height="150" fill="var(--surface)" stroke="#b8b8b8"/><line x1="93" y1="34" x2="93" y2="184" stroke="#d0d0d0"/><line x1="8" y1="109" x2="178" y2="109" stroke="#d0d0d0"/>
-  <line x1="93" y1="109" x2="150" y2="55" stroke="var(--primary)" stroke-width="4" marker-end="url(#sp-b)"/>
-  <text x="8" y="206" style="font-size:15px" fill="var(--primary)">e₃　退貨（位置 3）</text>
-  <text x="188" y="96" style="font-size:22px;font-weight:700" fill="var(--q-text)">W_Q</text><line x1="186" y1="108" x2="232" y2="108" stroke="var(--q)" stroke-width="4" marker-end="url(#sp-q)"/>
-  <text x="238" y="22" style="font-size:15px" fill="var(--muted-text)">Query/Key 空間（較少維）</text>
-  <rect x="244" y="34" width="170" height="150" fill="var(--surface)" stroke="#b8b8b8"/><line x1="329" y1="34" x2="329" y2="184" stroke="#d0d0d0"/><line x1="244" y1="109" x2="414" y2="109" stroke="#d0d0d0"/>
-  <g transform="translate(-6,-16)"><line x1="335" y1="125" x2="285" y2="170" stroke="var(--q)" stroke-width="4" marker-end="url(#sp-q)"/></g>
-  <text x="228" y="226" style="font-size:15px" fill="var(--q-text)">「前面有說明原因的字嗎？」</text>
-</svg>
-
-</div>
-</div>
-
-<div class="mt-1" style="font-size:18px">
-
-- <span class="cq">query q</span> ＝ 一個比 e 短的向量，把「這個字想找什麼」編成數字：<span class="cq">q</span> ＝ <span class="cq">W_Q</span> × e
-- **每個字**都乘同一個矩陣 <span class="cq">W_Q</span>，各得一個 q。W_Q 裡的數字是訓練學出來的參數
-
-</div>
-
-<div class="takeaway mt-2"><span class="cq">Query</span>：每個字想找什麼樣的字。</div>
-
-<!--
-★ 注意力 3（5 分）：對應影片 6:14–7:44：「每個名詞問：我前面有沒有形容詞？」用我們的例子：退貨問「有沒有說明原因的字在我前面？」。
-誠實提醒：影片也強調，這個「問題」是為了講解而想像的；真實的 W_Q 學到什麼很難讀。我們今天的玩具直接給 Q，不從 W_Q 算（lab 第 4 部分）。
--->
-
----
-
-<div class="eyebrow">03 · 注意力 · 5：Key，每個字回答</div>
-
-# 第二步：每個字準備一個答案（key），拿來和 query 對
-
-<div class="grid grid-cols-[1.25fr_1fr] gap-4 items-center mt-1">
-<div>
-
-<svg viewBox="0 0 680 230" style="width:100%" aria-label="三個字的向量各乘上矩陣 W_K，得到青色的 key 向量 k1、k2、k3；破了的 key 和退貨的 query 方向一致，表示它能回答退貨的問題">
-  <defs><marker id="k-a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--k)"/></marker></defs>
-  <g style="font-size:19px" fill="var(--text)">
-  <rect x="20" y="20" width="150" height="46" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/><text x="40" y="50">e₁　螢幕</text>
-  <rect x="20" y="90" width="150" height="46" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/><text x="40" y="120">e₂　破了</text>
-  <rect x="20" y="160" width="150" height="46" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/><text x="40" y="190">e₃　退貨</text>
-  <rect x="290" y="85" width="120" height="60" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="3"/><text x="318" y="122" fill="var(--k-text)">W_K</text>
-  <rect x="540" y="20" width="110" height="46" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="3"/><text x="565" y="50" fill="var(--k-text)">k₁</text>
-  <rect x="540" y="90" width="110" height="46" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="3"/><text x="565" y="120" fill="var(--k-text)">k₂</text>
-  <rect x="540" y="160" width="110" height="46" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="3"/><text x="565" y="190" fill="var(--k-text)">k₃</text>
-  </g>
-  <g stroke="var(--k)" stroke-width="3"><line x1="170" y1="43" x2="286" y2="105" marker-end="url(#k-a)"/><line x1="170" y1="113" x2="286" y2="115" marker-end="url(#k-a)"/><line x1="170" y1="183" x2="286" y2="130" marker-end="url(#k-a)"/>
-  <line x1="410" y1="105" x2="536" y2="43" marker-end="url(#k-a)"/><line x1="410" y1="115" x2="536" y2="113" marker-end="url(#k-a)"/><line x1="410" y1="130" x2="536" y2="183" marker-end="url(#k-a)"/></g>
-</svg>
-
-</div>
-<div>
-
-<svg viewBox="0 0 430 250" style="width:100%" aria-label="左邊是嵌入空間裡的一個向量，經過矩陣 W_K 後，到右邊較小的 Query／Key 空間裡變成另一個向量">
-  <defs><marker id="sp-q" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="var(--q)"/></marker><marker id="sp-k" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="var(--k)"/></marker><marker id="sp-b" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="var(--primary)"/></marker></defs>
-  <text x="8" y="22" style="font-size:15px" fill="var(--muted-text)">嵌入空間（維度很多）</text>
-  <rect x="8" y="34" width="170" height="150" fill="var(--surface)" stroke="#b8b8b8"/><line x1="93" y1="34" x2="93" y2="184" stroke="#d0d0d0"/><line x1="8" y1="109" x2="178" y2="109" stroke="#d0d0d0"/>
-  <line x1="93" y1="109" x2="150" y2="55" stroke="var(--primary)" stroke-width="4" marker-end="url(#sp-b)"/>
-  <text x="8" y="206" style="font-size:15px" fill="var(--primary)">e₂　破了（位置 2）</text>
-  <text x="188" y="96" style="font-size:22px;font-weight:700" fill="var(--k-text)">W_K</text><line x1="186" y1="108" x2="232" y2="108" stroke="var(--k)" stroke-width="4" marker-end="url(#sp-k)"/>
-  <text x="238" y="22" style="font-size:15px" fill="var(--muted-text)">Query/Key 空間（較少維）</text>
-  <rect x="244" y="34" width="170" height="150" fill="var(--surface)" stroke="#b8b8b8"/><line x1="329" y1="34" x2="329" y2="184" stroke="#d0d0d0"/><line x1="244" y1="109" x2="414" y2="109" stroke="#d0d0d0"/>
-  <g transform="translate(-6,-16)"><line x1="335" y1="125" x2="280" y2="165" stroke="var(--q)" stroke-width="3" stroke-dasharray="5 4" opacity=".7"/><line x1="335" y1="125" x2="286" y2="172" stroke="var(--k)" stroke-width="4" marker-end="url(#sp-k)"/></g>
-  <text x="228" y="226" style="font-size:15px" fill="var(--k-text)">「我是原因，在位置 2」</text>
-</svg>
-
-</div>
-</div>
-
-<div class="mt-1" style="font-size:18px">
-
-- <span class="ck">key k</span> ＝ <span class="ck">W_K</span> × e：每個字「能回答什麼問題」的標籤，和 q 住在**同一個**較小的空間（右圖）
-- **q 和 k 方向越接近，就越「對得上」**：「退貨」的 <span class="cq">q</span> 和「破了」的 <span class="ck">k</span> 對得上（右圖：黃色虛線的 q 和青色的 k 幾乎同方向），意思是「破了」能回答「為什麼退貨」
-
-</div>
-
-<div class="takeaway mt-2"><span class="ck">Key</span>：每個字能回答什麼；對得上，就是 q 和 k 方向接近。</div>
-
-<!--
-★ 注意力 4（4 分）：對應影片 7:47–8:27：key 是「可能回答 query 的東西」，兩者「對齊」就代表 match。query 和 key 住在同一個較小的空間，才能比。
--->
-
----
-
-<div class="eyebrow">03 · 注意力 · 6：內積方格</div>
-
-# 第三步：每個 query 和每個 key 做內積，得到一格分數
-
-<div class="grid grid-cols-[1.05fr_1fr] gap-6 items-center mt-1">
-<div>
-
-<svg viewBox="0 0 430 300" style="width:100%" aria-label="三乘三的方格：橫列是 query 螢幕、破了、退貨，直欄是 key 螢幕、破了、退貨；圓點越大分數越高，分數依序為 1 0 1、0 0 0、1 2 2">
-  <g style="font-size:17px">
-  <text x="130" y="30" fill="var(--k-text)">k 螢幕</text><text x="228" y="30" fill="var(--k-text)">k 破了</text><text x="326" y="30" fill="var(--k-text)">k 退貨</text>
-  <text x="10" y="94" fill="var(--q-text)">q 螢幕</text><text x="10" y="184" fill="var(--q-text)">q 破了</text><text x="10" y="274" fill="var(--q-text)">q 退貨</text>
-  </g>
-  <rect x="108" y="40" width="96" height="250" fill="var(--k-soft)" opacity=".55"/><rect x="206" y="40" width="96" height="250" fill="var(--k-soft)" opacity=".55"/><rect x="304" y="40" width="96" height="250" fill="var(--k-soft)" opacity=".55"/>
-  <rect x="0" y="40" width="430" height="2" fill="none"/>
-  <g fill="var(--text)" style="font-size:18px;font-weight:700" text-anchor="middle">
-  <circle cx="156" cy="85" r="17" fill="var(--warm-accent)" opacity=".75"/><text x="156" y="91" fill="#fff">1</text>
-  <circle cx="254" cy="85" r="5" fill="var(--warm-accent)" opacity=".75"/><text x="254" y="112" fill="var(--muted-text)">0</text>
-  <circle cx="352" cy="85" r="17" fill="var(--warm-accent)" opacity=".75"/><text x="352" y="91" fill="#fff">1</text>
-  <circle cx="156" cy="175" r="5" fill="var(--warm-accent)" opacity=".75"/><text x="156" y="202" fill="var(--muted-text)">0</text>
-  <circle cx="254" cy="175" r="5" fill="var(--warm-accent)" opacity=".75"/><text x="254" y="202" fill="var(--muted-text)">0</text>
-  <circle cx="352" cy="175" r="5" fill="var(--warm-accent)" opacity=".75"/><text x="352" y="202" fill="var(--muted-text)">0</text>
-  <circle cx="156" cy="265" r="17" fill="var(--warm-accent)" opacity=".75"/><text x="156" y="271" fill="#fff">1</text>
-  <circle cx="254" cy="265" r="29" fill="var(--warm-accent)" opacity=".75"/><text x="254" y="271" fill="#fff">2</text>
-  <circle cx="352" cy="265" r="29" fill="var(--warm-accent)" opacity=".75"/><text x="352" y="271" fill="#fff">2</text>
-  </g>
-</svg>
-
-</div>
-<div style="font-size:18px">
-
-- 格子（第 i 列、第 j 欄）＝ <span class="cq">qᵢ</span> · <span class="ck">kⱼ</span>（內積：對應位置相乘再相加）
-- **圓點越大，分數越高**＝這個 key 越對得上這個 query
-- 看「q 退貨」那一列：和「破了」「退貨」的分數都是 2，和「螢幕」只有 1
-- 全部一次算完：Q × Kᵀ（矩陣相乘）
-
-</div>
-</div>
-
-<div class="shot-cap">分數是 lab 第 4 部分同一組玩具 Q、K 算出來的（不是訓練出來的），格子畫法沿用 3Blue1Brown〈Visualizing Attention〉；他的 query 在直欄，這裡擺成橫列，意思一樣</div>
-
-<!--
-★ 注意力 5（5 分）：對應影片 8:27–9:17：「我喜歡想成一個全是圓點的方格，圓越大＝內積越大」。內積的意思在 ML 課學過：兩個向量越朝同方向，內積越大。
-「q 破了」那一列全是 0：玩具數字讓這個 query 對誰都沒意見，下一頁 softmax 之後會變成平均看。
--->
-
----
-
-<div class="eyebrow">03 · 注意力 · 7：softmax，變成權重</div>
-
-# 第四步：除以 √d、softmax，每一列變成「加起來＝1」的權重
-
-<div class="grid grid-cols-[1fr_auto_1fr] gap-3 items-center mt-1">
-<div>
-
-<table class="vlines" style="font-size:19px;text-align:center">
-<thead><tr><th></th><th><span class="ck">k 螢幕</span></th><th><span class="ck">k 破了</span></th><th><span class="ck">k 退貨</span></th></tr></thead>
+<div class="expect" style="font-size:15px">C1 講師本機實跑（cosine，先減平均）：<br>
+<table class="tight" style="font-size:15px;margin-top:4px">
+<thead><tr><th>層</th><th>同意思（手機）</th><th>同意思（水果）</th><th>跨意思</th></tr></thead>
 <tbody>
-<tr><td><span class="cq">q 螢幕</span></td><td>0.5</td><td>0</td><td>0.5</td></tr>
-<tr><td><span class="cq">q 破了</span></td><td>0</td><td>0</td><td>0</td></tr>
-<tr><td><span class="cq">q 退貨</span></td><td>0.5</td><td>1</td><td>1</td></tr>
+<tr><td>0</td><td colspan="3">8 個向量完全一樣</td></tr>
+<tr><td>2</td><td>0.15</td><td>−0.04</td><td>−0.27</td></tr>
+<tr><td>4</td><td>0.49</td><td>0.08</td><td>−0.42</td></tr>
+<tr><td>12</td><td>0.52</td><td>0.50</td><td>−0.63</td></tr>
 </tbody>
 </table>
-<div class="shot-cap" style="text-align:center">分數 ÷ √d（√d ＝ 2）</div>
-
 </div>
-<div style="font-size:34px;color:var(--warm-accent)">→<div style="font-size:15px;text-align:center">softmax<br>每一列</div></div>
-<div>
 
-<table class="vlines" style="font-size:19px;text-align:center">
-<thead><tr><th><span class="ck">螢幕</span></th><th><span class="ck">破了</span></th><th><span class="ck">退貨</span></th><th>列和</th></tr></thead>
-<tbody>
-<tr><td>0.38</td><td>0.23</td><td>0.38</td><td>1</td></tr>
-<tr><td>0.33</td><td>0.33</td><td>0.33</td><td>1</td></tr>
-<tr><td>0.23</td><td><b>0.38</b></td><td><b>0.38</b></td><td>1</td></tr>
-</tbody>
-</table>
-<div class="shot-cap" style="text-align:center">注意力圖樣（attention pattern）</div>
+<div class="muted mt-2" style="font-size:15px">「蘋果」切成 <code>['＊', '＊', '果']</code>：取「果」這個 token</div>
 
 </div>
 </div>
 
-<div class="mt-2" style="font-size:19px;text-align:center">
-softmax（ <span class="cq">Q</span> <span class="ck">Kᵀ</span> ÷ √d ）：論文裡的那一半公式，就是這張方格
-</div>
-
-<div class="takeaway mt-2">原始分數可以是任何實數；softmax 把每一列變成 0～1、加起來＝1 的「看多少」。這張權重方格就叫注意力圖樣。</div>
+<CellRef id="C1" kind="run">8 句「蘋果」（4 句手機品牌、4 句水果）：每一層的「果」兩兩比 cosine，畫第 0／4／12 層的 2D 圖</CellRef>
 
 <!--
-★ 注意力 6（5 分）：對應影片 9:17–11:01。影片按「欄」做 softmax（每欄＝一個 query）；我們和 lab 一樣按「列」，意思相同。
-√d 的原因下一頁再講，這裡只要記得「分數先除以 √d 再 softmax」。權重方格的數字和 lab 印出的一樣：[0.384, 0.233, 0.384]、[0.333, 0.333, 0.333]、[0.233, 0.384, 0.384]。
+★ 實測（5 分）：這頁是真的，不是示意：同一個模型、同一個字，第 0 層（查表）8 個向量完全一樣；往上幾層，手機的 4 句互相變像（0.5），和水果的變不像（−0.6）。
+誠實說：向量會變，是注意力和 MLP 一起做的；但「把別的字的資訊帶過來」的只有注意力。2D 圖是 PCA 投影（把 896 維壓成 2 維看），只用來看分群。
+學員跟做：C1 跑 1 分。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · ΔE</div>
+
+# 注意力要做的事：算一支箭頭 ΔE，加上去
+
+<ManimClip scene="DeltaE" :to="2" alt="意思的地圖上，「果」查表的 E 箭頭停在兩區中間；注意力算出一支灰色的 ΔE 箭頭，接上去之後，E′ 落進「手機品牌」那一區；ΔE 來自句子前面的「手機」「品牌」" />
+
+<!--
+★ ΔE（3 分）：關鍵句：注意力不是把字「換成」別的向量，而是算一個變化 ΔE，加到原本的 E 上：E′ ＝ E ＋ ΔE。這支箭頭從前面相關的字來（手機、品牌）。
+這個「加上去」明天會叫殘差連接（L18）。地圖的方向是畫的（示意）。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · ΔE</div>
+
+# 一次一點：「裂了」加一支、「左下角」再加一支
+
+<ManimClip scene="OneAtATime" :to="2" alt="「左下角 裂了 的 螢幕」：螢幕的箭頭先被「裂了」推一段，變成「裂了的螢幕」，再被「左下角」推一段，變成「左下角裂了的螢幕」" />
+
+<!--
+★ 一次一點（2 分）：3Blue1Brown 2:53 起用 tower → Eiffel tower → miniature Eiffel tower；我們用客服單會出現的「左下角裂了的螢幕」。每個相關的字貢獻一支箭頭，意思一次精確一點。
+注意例子裡修飾的字都在「螢幕」前面：下一頁說明為什麼。
 -->
 
 ---
 
-<div class="eyebrow">03 · 注意力 · 8：Value，要加進去的內容</div>
+<div class="eyebrow">04 · 注意力 · 方向</div>
 
-# 第五步：按權重把每個字的 value 加起來，得到「要加進去的變化」
+# 只能往前看：決定意思的字放在後面，就分不開
 
-<div class="grid grid-cols-[1.25fr_1fr] gap-6 items-center mt-1">
-<div>
-
-<svg viewBox="0 0 520 290" style="width:100%" aria-label="以退貨為例：螢幕的 value [1,0] 乘 0.23、破了的 value [0,1] 乘 0.38、退貨的 value [1,1] 乘 0.38，加起來得到 [0.62, 0.77]，記為更新量">
-  <defs><marker id="v-a" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--v)"/></marker></defs>
-  <g style="font-size:18px" fill="var(--text)">
-  <rect x="0" y="10" width="170" height="44" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2.5"/><text x="12" y="38">v₁　螢幕 [1, 0]</text>
-  <rect x="0" y="80" width="170" height="44" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2.5"/><text x="12" y="108">v₂　破了 [0, 1]</text>
-  <rect x="0" y="150" width="170" height="44" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2.5"/><text x="12" y="178">v₃　退貨 [1, 1]</text>
-  <text x="196" y="38">× 0.23</text><text x="196" y="108">× 0.38</text><text x="196" y="178">× 0.38</text>
-  </g>
-  <g stroke="var(--v)" stroke-width="2.5"><line x1="172" y1="32" x2="192" y2="32"/><line x1="172" y1="102" x2="192" y2="102"/><line x1="172" y1="172" x2="192" y2="172"/>
-  <path d="M290,32 L340,100" fill="none" marker-end="url(#v-a)"/><path d="M290,102 L335,104" fill="none" marker-end="url(#v-a)"/><path d="M290,172 L340,112" fill="none" marker-end="url(#v-a)"/></g>
-  <rect x="344" y="78" width="170" height="60" rx="10" fill="var(--v-soft)" stroke="var(--v)" stroke-width="3"/>
-  <text x="360" y="104" style="font-size:18px" fill="var(--v-text)">加總＝Δe</text><text x="360" y="128" style="font-size:18px" fill="var(--v-text)">[0.62, 0.77]</text>
-  <text x="0" y="240" style="font-size:17px" fill="var(--muted-text)">以「退貨」為例：用它那一列的權重（0.23、0.38、0.38）</text>
-  <text x="0" y="266" style="font-size:17px" fill="var(--muted-text)">其他列做一樣的事，三個字同時更新</text>
-</svg>
-
-</div>
-<div style="font-size:18px">
-
-- <span class="cv">value v</span> ＝ <span class="cv">W_V</span> × e：這個字「如果被注意到，要送出什麼內容」
-- <span class="ck">key</span> 用來**比**，<span class="cv">value</span> 用來**拿**
-- 權重大的字，貢獻多；加總就是這個字要**加到自己向量上的變化**
-- 真實模型：<b>e′₃ ＝ e₃ ＋ <span class="cv">Δe</span></b>（原本的向量，加上這個變化）：「退貨」變成「有原因的退貨」
-
-</div>
+<div class="grid grid-cols-2 gap-5 mt-2" style="font-size:17px">
+<div class="node node--primary"><strong>決定意思的字在前面：分得開</strong><small>手機品牌是<b>蘋果</b>／早餐吃了一顆<b>蘋果</b><br>第 12 層：同意思 cosine 約 0.5，跨意思約 −0.6（第 14 頁）</small></div>
+<div class="node node--warm"><strong>決定意思的字在後面：完全一樣</strong><small>這個<b>蘋果</b>手機殼裂了／這個<b>蘋果</b>很甜<br>「果」在 25 層裡的向量，一個數字都沒變</small></div>
 </div>
 
-<div class="takeaway mt-2">把全部放在一起：Attention（Q, K, V）＝ softmax（<span class="cq">Q</span><span class="ck">Kᵀ</span> ÷ √d）<span class="cv">V</span></div>
+<div class="expect mt-2">C1 講師本機實跑（最後一行）：<br><code>「這個蘋果手機殼裂了」vs「這個蘋果很甜」：「果」在 25 層裡最大的差 0.000000（模型只看得到前面的字）</code></div>
+
+<div class="mt-3" style="font-size:18px">
+
+- GPT 這類模型是**一個字一個字往後寫**的：寫到「果」的時候，後面的字還不存在
+- 所以每個字只准看**自己和前面**的字；第 21 頁會在方格上畫出來（遮罩）
+- 最後一個字看得到整句：模型要預測下一個字時，用的就是它
+
+</div>
+
+<div class="takeaway mt-2">讀一句話時，每個字只收集它前面的字；越後面的字，收集得越多。</div>
 
 <!--
-★ 注意力 7（6 分）：對應影片 13:10–15:44。影片：value 矩陣乘上第一個字的 e 得到 value 向量，按權重縮放，加總得到 Δe，再加回原本的 embedding。我們玩具的 V 只有 2 個數字，讓加總可以手算；真實 V 和 e 一樣長。
-lab 的輸出（只做到加權和，沒有「加回 e」）：[0.767, 0.616]、[0.667, 0.667]、[0.616, 0.767]。
+★ 只能往前看（3 分）：講師備課時第一次的實驗就失敗了：把決定意思的字放在後面（「我的蘋果手機充不了電」），怎麼量都分不開。原因就是這頁：「果」看不到後面。這個失敗正好說明了遮罩。
+補充：BERT 這類「讀懂用」的模型兩邊都看得到；今天和明天的 GPT 類只看前面。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · Query</div>
+
+# Query：每個字問一個問題
+
+<ManimClip scene="Query" :to="2" alt="「藍色 無線 耳機 壞了」：耳機冒出對話框「前面有形容我的字嗎？」；耳機的嵌入 E（896 個數字）乘上 W_Q，變成 query q（64 個數字）；最後每個字都用同一個 W_Q 各得一個 q" />
+
+<!--
+★ Query（5 分）：3Blue1Brown 6:14 起：名詞問「我前面有形容詞嗎？」。我們的例子是「耳機」問。務必說：這個問題是為了講解編的；真實的 W_Q 學到什麼很難讀（第 30 頁會看真的）。
+W_Q 就是一個 nn.Linear（03a 學過）：Qwen2.5-0.5B 每個頭把 896 個數字變成 64 個（896 ÷ 14 個頭）；GPT-3 是 12,288 → 128。W_Q 裡的數字是訓練學出來的。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · Key</div>
+
+# Key：每個字準備一個回答；對得上＝內積大
+
+<ManimClip scene="Key" :to="2" alt="每個字乘上 W_K 得到 key；在 query／key 空間裡，耳機的 q 和藍色、無線的 k 方向接近，內積 3.2、3.6；耳機自己 1.2、壞了 2.4" />
+
+<!--
+★ Key（5 分）：3Blue1Brown 7:47 起：key 是「可能回答 query 的東西」，兩者方向對齊就代表對得上。query 和 key 住在同一個比較小的空間（64 維，畫成 2 維），才能比。
+內積在 D4-2 用過（cosine 就是長度都是 1 的內積）。這四個數就是下一頁方格裡「耳機」那一列。
+常見誤解：key 和 value 是同一個。key 用來「比」，value 用來「拿」（第 22 頁）。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · 方格</div>
+
+# 分數方格：點越大，越對得上
+
+<ManimClip scene="ScoreGrid" :to="2" alt="四乘四的方格：每一列是一個字的 q（左邊 字→E→W_Q→q），每一欄是一個字的 k（上面 字→E→W_K→k）；先亮「耳機」那一列，再填滿整張，點越大分數越高" />
+
+<!--
+★ 方格（4 分）：3Blue1Brown 8:27 起的畫法：「一個全是圓點的方格，圓越大＝內積越大」。他的 query 在欄，我們放在列，和論文、lab、softmax(dim=-1) 一致。
+全部一次算完就是 Q × Kᵀ（矩陣相乘）。方格裡的數字是學出來的嗎？不是：方格是每次讀一句話時，用 W_Q、W_K 現算的。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · softmax 與遮罩</div>
+
+# ÷√d、softmax、遮罩：每一列變成「看多少」
+
+<ManimClip scene="ScoreGrid" :from="3" :to="5" alt="「耳機」那一列分數 3.2、3.6、1.2、2.4，除以 √d 再 softmax 變成 0.31、0.37、0.11、0.21；接著右上三角形的格子標紅、填 −∞；softmax 之後變成 0，「耳機」那一列變成 0.39、0.47、0.14、0" />
+
+<!--
+★ softmax 與遮罩（5 分）：softmax 是 DL 課第 16 頁學過的：把一列分數變成 0～1、加起來＝1。÷√d 的原因在第 26 頁的實驗。
+遮罩：第 17 頁的「只能往前看」，在方格上就是右上三角形全部設成 −∞，softmax 之後變 0。「壞了」和耳機其實有關，但它在後面，耳機看不到它。
+這張 softmax 之後的方格叫注意力圖樣（attention pattern）。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · Value</div>
+
+# Value：每個字給出的變化，照權重加起來就是 ΔE
+
+<ManimClip scene="ValueSum" :to="2" alt="每個字乘上 W_V 得到 value；「耳機」那一列的權重 0.39、0.47、0.14、0 分別乘上 v，頭接尾加起來得到 ΔE；ΔE 接到耳機的 E 後面，E′ 落進「藍色無線耳機」那一區" />
+
+<!--
+★ Value（5 分）：3Blue1Brown 13:10 起：value 是「如果被看到，要加進什麼」。權重大的字貢獻多；加起來就是第 15 頁那支 ΔE。
+每一列都做一樣的事：四個字同時各得到自己的 ΔE。value 的方向是畫的（示意），權重沿用上一頁。
 -->
 
 ---
 
-<div class="eyebrow">03 · 注意力 · 9：照著算一次</div>
+<div class="eyebrow">04 · 注意力 · 整理</div>
 
-# 照著算一次：「螢幕」這個 query 怎麼看三個字
+# 一條式子：剛才的每一頁，都是它的一部分
 
-<div class="grid grid-cols-[1fr_1.15fr] gap-6 mt-1" style="font-size:17px">
+<div class="mt-6" style="font-size:34px;text-align:center;letter-spacing:.02em">
+Attention ＝ <span class="cq" style="padding:2px 8px">softmax</span> ( <span class="cq" style="padding:2px 8px">Q</span> <span class="ck" style="padding:2px 8px">Kᵀ</span> ÷ <span style="border:2px solid var(--border);border-radius:6px;padding:0 8px">√d</span> ) <span class="cv" style="padding:2px 8px">V</span>
+</div>
+
+<div class="grid grid-cols-5 gap-3 mt-6" style="font-size:16px">
+<div class="node"><strong>Q</strong><small>每個字的問題：E × W_Q（第 18 頁）</small></div>
+<div class="node"><strong>K</strong><small>每個字的回答：E × W_K（第 19 頁）</small></div>
+<div class="node"><strong>Q Kᵀ</strong><small>分數方格，列＝query（第 20 頁）</small></div>
+<div class="node"><strong>÷√d、softmax</strong><small>每一列加起來＝1；生成時加遮罩（第 21 頁）</small></div>
+<div class="node"><strong>× V</strong><small>照權重加 value ＝ ΔE（第 22 頁）</small></div>
+</div>
+
+<div class="takeaway mt-6">只有 W_Q、W_K、W_V 是訓練出來的；方格是每讀一句話就現算一次。</div>
+
+<!--
+★ 式子（2 分）：整條式子今天只出現這一次，每一項都指回前面畫過的圖。請學員指著式子說：「Q 是第幾頁？」
+-->
+
+---
+
+<div class="eyebrow">04 · 注意力 · 練習</div>
+
+# 練習：手算「退貨」這一列
+
+<div class="grid grid-cols-[1fr_1.3fr] gap-5 mt-1" style="font-size:16px">
 <div>
 
-<table class="vlines">
-<thead><tr><th></th><th><span class="ck">key（k）</span></th><th><span class="cv">value（v）</span></th></tr></thead>
+<table class="vlines tight">
+<thead><tr><th></th><th><span class="ck">key</span></th><th><span class="cv">value</span></th></tr></thead>
 <tbody>
 <tr><td>螢幕</td><td>[1, 0, 0, 0]</td><td>[1, 0]</td></tr>
 <tr><td>破了</td><td>[0, 0, 2, 0]</td><td>[0, 1]</td></tr>
 <tr><td>退貨</td><td>[1, 0, 1, 0]</td><td>[1, 1]</td></tr>
 </tbody>
 </table>
-<div class="mt-2"><span class="cq">query「螢幕」</span>：q ＝ &#91;1, 0, 0, 0&#93;<br>d ＝ 每個 key 向量的長度（這裡 4 個數），√d ＝ 2</div>
 
-</div>
-<div class="steps">
-  <div><span class="num">1</span>內積 <span class="cq">q</span>·<span class="ck">k</span>（對應位置相乘再相加）：<b>1、0、1</b></div>
-  <div><span class="num">2</span>÷ √d：<b>0.5、0、0.5</b></div>
-  <div><span class="num">3</span>softmax：e^0.5 ≈ 1.65、e^0 ＝ 1 → 1.65 ÷ 4.30 … → <b>0.38、0.23、0.38</b></div>
-  <div><span class="num">4</span>加權相加 <span class="cv">value</span>：0.38×[1,0] ＋ 0.23×[0,1] ＋ 0.38×[1,1] ＝ <b>[0.77, 0.62]</b></div>
-</div>
-</div>
+<div class="node mt-2"><strong>照著做：「螢幕」這一列</strong><small>q ＝ [1, 0, 0, 0]，d ＝ 4，√d ＝ 2<br>q·k：1、0、1 → ÷2：0.5、0、0.5<br>softmax：<b>0.38、0.23、0.38</b><br>輸出：0.38×[1,0] ＋ 0.23×[0,1] ＋ 0.38×[1,1] ＝ [0.77, 0.62]</small></div>
 
-```python
-weights = torch.softmax(Q @ K.T / math.sqrt(d), dim=-1)   # 每個 query 對每個 key 的權重
-out = weights @ V                                          # 按權重把 value 加起來
-```
-
-<div class="muted" style="font-size:16px">讀作：「<span class="cq">Q</span> 和每個 <span class="ck">K</span> 做內積、除以根號 d、變成加總為 1 的權重，再拿權重去混合 <span class="cv">V</span>」。lab 印出的第一列：<code>[0.384, 0.233, 0.384]</code>。</div>
-
-<!--
-★ Q、K、V（7 分）：一步一步在白板上寫。softmax 是 DL 課第 16 頁學過的（把分數變成加起來為 1 的機率），這裡不重教。
-Q、K、V 從哪來？真實模型裡是同一個字的嵌入乘上三個不同的可訓練矩陣（W_Q、W_K、W_V）；今天的玩具直接給數字，讓手算可行。
-常見誤解：key 和 value 是同一個東西。key 用來「比」，value 用來「拿」。
--->
-
----
-
-<div class="eyebrow">03 · 注意力 · 10：為什麼除以 √d</div>
-
-# 為什麼要除以 √d：不讓 softmax 變成「只看一個」
-
-<div class="grid grid-cols-2 gap-6 mt-4" style="font-size:19px">
-<div class="node node--warm"><strong>不除：最大權重 0.812</strong><small>d ＝ 64 的隨機向量，內積是 64 項相加，數字很大；softmax 幾乎把全部權重給一個字，其他字的梯度接近 0，學不動</small></div>
-<div class="node node--primary"><strong>除以 √64 ＝ 8：最大權重 0.273</strong><small>分數縮回合理範圍，8 個字都分得到一些注意力</small></div>
-</div>
-
-<div class="shot-cap mt-2">lab 第 4 部分：1 個 query、8 個 key、d ＝ 64、seed 0（講師本機實跑）</div>
-
-<div class="takeaway mt-4">向量越長，內積越大；除以 √d 把分數拉回來，softmax 才不會太早「只看一個」。</div>
-
-<!--
-★ √d（3 分）：只要一句話：d 越大，內積的數值範圍越大（大約跟 √d 成正比），所以除以 √d。不推導。
--->
-
----
-
-<div class="eyebrow">03 · 注意力 · 練習</div>
-
-# 練習：手算「退貨」這個 query
-
-<div class="grid grid-cols-[1fr_1.3fr] gap-6 mt-1" style="font-size:17px">
-<div>
-
-用「照著算一次」頁的 key 和 value 表；<br><span class="cq">query「退貨」</span>：q ＝ <code>&#91;1, 0, 1, 0&#93;</code>，<span class="nw">√d ＝ 2</span>
-
-<div class="node mt-2"><strong>用得到的數字</strong><small>e^0 ＝ 1、e^0.5 ≈ 1.65、e^1 ≈ 2.72</small></div>
+<div class="muted mt-1" style="font-size:14px">e^0 ＝ 1、e^0.5 ≈ 1.65、e^1 ≈ 2.72；這題不加遮罩</div>
 
 </div>
 <div>
 
-<table class="fill tight vlines">
+<span class="cq">query「退貨」</span>：q ＝ <code>&#91;1, 0, 1, 0&#93;</code>
+
+<table class="fill tight vlines mt-1">
 <thead><tr><th style="width:22%">步驟</th><th>螢幕</th><th>破了</th><th>退貨</th></tr></thead>
 <tbody>
 <tr><td>q·k</td><td class="blank"><FillIn id="att.s1" hint="例：3……" /></td><td class="blank"><FillIn id="att.s2" /></td><td class="blank"><FillIn id="att.s3" /></td></tr>
@@ -865,17 +670,16 @@ Q、K、V 從哪來？真實模型裡是同一個字的嵌入乘上三個不同�
 </div>
 </div>
 
-<div class="muted mt-2" style="font-size:16px">做完後：lab 第 4 部分印出的「退貨」那一列，就是你的權重列。</div>
-
 <!--
-★ 無 AI 檢核點（8 分）：個人作業、不收回。要學員自己發現：「退貨」最注意的不是「螢幕」，而是「破了」和自己。權重的三個數加起來一定等於 1，可以自我檢查。
+★ 無 AI 檢核點（6 分）：個人作業、不收回。要學員自己發現：「退貨」最注意的不是「螢幕」，而是「破了」和自己。權重的三個數加起來一定等於 1，可以自我檢查。
+這組數字是 lab C2 的玩具 Q、K、V（不是訓練出來的），等一下 C2 會印出同一列。
 -->
 
 ---
 hostOnly: true
 ---
 
-<div class="eyebrow">03 · 注意力 · 練習解答</div>
+<div class="eyebrow">04 · 注意力 · 練習解答</div>
 
 # 練習解答：「退貨」看「破了」和自己最多
 
@@ -889,177 +693,98 @@ hostOnly: true
 </tbody>
 </table>
 
-<div class="takeaway mt-4">怎麼判斷：權重加起來 ＝ 1；lab 印出 <code>[0.233, 0.384, 0.384]</code>、輸出 <code>[0.616, 0.767]</code>。</div>
+<div class="takeaway mt-4">怎麼判斷：權重加起來 ＝ 1；C2 印出 <code>{'螢幕': 0.233, '破了': 0.384, '退貨': 0.384}</code>、輸出 <code>[0.616, 0.767]</code>。</div>
 
 <!--
-★ 解答（2 分）：7.09 ＝ 1.65 ＋ 2.72 ＋ 2.72。和「螢幕」那一列比：同一組 key 和 value，換一個 query，權重就換了：這就是「軟性查表」。
+★ 解答（2 分）：7.09 ＝ 1.65 ＋ 2.72 ＋ 2.72。和「螢幕」那一列比：同一組 key 和 value，換一個 query，權重就換了。
 -->
 
 ---
 
-<div class="eyebrow">03 · 注意力 · 回到客服單</div>
+<div class="eyebrow">04 · 注意力 · 程式</div>
 
-# 回到回覆客服單：解碼器當 query，客服單當 key 和 value
+# 寫成三行程式：式子的三段，各一行
 
-<svg viewBox="0 0 900 250" style="width:100%" aria-label="左邊客服單的每個字都有青色 key 和紅色 value；右邊解碼器正在寫換貨，發出黃色 query，用權重從客服單裡取資訊">
-  <defs><marker id="x-a" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 z" fill="var(--q)"/></marker></defs>
-  <text x="20" y="28" style="font-size:18px" fill="var(--primary)">編碼器讀完的客服單（每個字都留著，不壓成一個 c）</text>
-  <g style="font-size:17px" fill="var(--text)">
-  <rect x="20" y="50" width="100" height="40" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="2.5"/><text x="36" y="76">左耳</text>
-  <rect x="140" y="50" width="130" height="40" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="2.5"/><text x="156" y="76">沒有聲音</text>
-  <rect x="290" y="50" width="90" height="40" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="2.5"/><text x="312" y="76">……</text>
-  <rect x="400" y="50" width="110" height="40" rx="8" fill="var(--k-soft)" stroke="var(--k)" stroke-width="2.5"/><text x="416" y="76">換貨嗎</text>
-  <rect x="20" y="96" width="100" height="30" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2"/><text x="40" y="118" style="font-size:15px" fill="var(--v-text)">value</text>
-  <rect x="140" y="96" width="130" height="30" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2"/><text x="180" y="118" style="font-size:15px" fill="var(--v-text)">value</text>
-  <rect x="290" y="96" width="90" height="30" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2"/><text x="312" y="118" style="font-size:15px" fill="var(--v-text)">value</text>
-  <rect x="400" y="96" width="110" height="30" rx="8" fill="var(--v-soft)" stroke="var(--v)" stroke-width="2"/><text x="430" y="118" style="font-size:15px" fill="var(--v-text)">value</text>
-  </g>
-  <text x="600" y="28" style="font-size:18px" fill="var(--secondary)">解碼器（正在寫回覆）</text>
-  <rect x="610" y="150" width="200" height="50" rx="8" fill="var(--q-soft)" stroke="var(--q)" stroke-width="3"/><text x="630" y="182" style="font-size:18px" fill="var(--q-text)">query：下一個字…</text>
-  <g stroke="var(--q)" stroke-width="3" fill="none"><path d="M610,172 C400,215 150,190 70,132" marker-end="url(#x-a)" stroke-dasharray="6 4"/><path d="M610,174 C500,200 250,175 205,132" marker-end="url(#x-a)" stroke-dasharray="6 4"/><path d="M610,178 C560,178 480,160 455,132" marker-end="url(#x-a)" stroke-width="5"/></g>
-  <text x="20" y="236" style="font-size:17px" fill="var(--muted-text)">粗線＝這一步看最多的字；每寫一個字，query 都不一樣，看的位置也跟著變</text>
-</svg>
+<CellRef id="C2" kind="todo" prompt>在 C2 格的 TODO 寫 attention()：第 23 頁那條式子。一步一行，存成冒號前的變數名稱。<br>
+1. scores：每個 query 和每個 key 的內積，再除以 √d（Q、K、d；math.sqrt）<br>
+2. weights：scores 的每一列做 softmax，讓每一列加起來＝1（torch.softmax，dim 要選「每一列」）<br>
+3. out：用 weights 把 V 加權相加<br>
+規則：只改 C2 的 TODO；只用上面的名稱；不要加 import；每行上面加一行中文註解，寫意思和 shape（n 個字）。<br>
+檢查：每一列的和要是 1，「退貨」那一列要和第 24 頁的手算一樣；不對就說明錯在哪裡，不要硬改數字。</CellRef>
 
-<div class="mt-1" style="font-size:18px">
+<div class="expect">C2 講師本機實跑：<code>每一列的和： tensor([1., 1., 1.])</code>　<code>「退貨」那一列： {'螢幕': 0.233, '破了': 0.384, '退貨': 0.384}</code></div>
 
-- 這就是 seq2seq 缺的那一塊：解碼器每寫一個字，用自己的 <span class="cq">query</span> 去比客服單每個字的 <span class="ck">key</span>，**自己決定要回頭看哪個位置**
-- 取回來的是 <span class="cv">value</span> 的加權和，不再是被壓扁的單一向量 c
-- query 和 key 來自**不同**的序列：這叫交叉注意力（cross-attention）。前面手算的是同一句話的字互看，叫自注意力（self-attention）
+<CellRef id="C3" kind="run">為什麼要 ÷√d：d ＝ 64 的隨機向量，不除和除以 √64 各做一次 softmax</CellRef>
 
-</div>
+<div class="expect">C3 講師本機實跑：<code>不除 √d，最大的權重： 0.812</code>　<code>除以 √d，最大的權重： 0.273</code>：不除就太早「只看一個字」</div>
 
 <!--
-★ 橋 7（5 分）：回扣開場的問題：「解碼器不知道該看原句哪個位置」。影片 17:57–19:10 也講到 cross-attention：翻譯時，key 來自一個語言、query 來自另一個語言，注意力圖樣就是兩種語言的字對字對應；而且通常不需要遮罩。
-這張圖是示意（沒有實跑的權重）；真實的熱力圖在 lab 第 5 部分。
+★ 程式（5 分）：常見錯誤：softmax(dim=0)：變成每一「欄」加起來＝1，數字看起來也在 0～1 之間，但意思錯了；「每一列的和」那行會抓到。
+√d 只要一句話：d 越大，內積的數字範圍越大，所以除以 √d 拉回來。學員跟做：C2 寫 3 分、C3 跑不到 1 分。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · 成本</div>
+
+# 方格是 n × n：token 數再平方
+
+<ManimClip scene="GridGrows" :to="2" height="340px" alt="一張客服單 23 個 token 是 23 乘 23 的小方格 529 格；1,000 個 token 是 1,000,000 格，客服單的方格只剩角落一點；4,000 個 token 是 16,000,000 格" />
+
+<CellRef id="C4" kind="run">token 數 → 一張方格幾格；Qwen2.5-0.5B 每次要算幾張方格</CellRef>
+
+<!--
+★ n²（3 分）：接回前半段：前半段算 token 數付錢，這裡 token 數還要再平方，才是注意力的計算量。這也是 context window 很貴、長文件比較慢的原因。Qwen2.5-0.5B：24 層 × 14 個頭 ＝ 336 張方格（C4 從模型設定讀出來）。
+學員跟做：C4 跑不到 1 分。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · cross-attention</div>
+
+# 同一招換欄位：self-attention 和 cross-attention
+
+<ManimClip scene="SelfCross" :to="2" alt="左邊 self-attention 方格的列和欄都是「藍色 無線 耳機 壞了」，有遮罩；變成 cross-attention 後，列換成圖的四個小塊，欄換成提示詞 a、pink、backpack、park，沒有遮罩；式子一樣，只換了 K、V 從哪裡來" />
+
+<!--
+★ self vs cross（3 分）：機制鏈：L14 第 20 頁「圖的每一塊去查每一個字」，今天終於知道怎麼算：Q 來自 U-Net 裡圖的每一塊，K、V 來自 CLIP 讀完的提示詞。提示詞整句一起給，所以不用遮罩。
+seq2seq（第 12 頁）的解法也是 cross-attention：解碼器寫每一個字時當 query，去查客服單每個字的 key、value，自己決定回頭看哪裡（Bahdanau 2014 的想法，附錄）。3Blue1Brown 18:22 起也講到：翻譯時 query 來自一個語言、key 來自另一個語言。
+-->
+
+---
+clicks: 2
+class: manim-page
+---
+
+<div class="eyebrow">04 · 注意力 · cross-attention</div>
+
+# IP-Adapter ＝ 兩個 cross-attention 相加
+
+<ManimClip scene="TwoCrossAdd" :to="2" alt="圖的四個小塊用同一組 Q：左邊查提示詞（SD1.5 原本的，凍結），得到 ΔE（文字）；右邊查參考照的 4 個 token（IP-Adapter 多接的，訓練過），得到 ΔE（參考照）；ΔE ＝ ΔE（文字）＋ scale × ΔE（參考照）" />
+
+<div class="src">IP-Adapter：Ye et al., 2023（decoupled cross-attention）；L15 第 11 頁</div>
+
+<!--
+★ IP-Adapter（3 分）：L15 第 11 頁說「IP-Adapter 在旁邊多接一組查參考照的連線」，這頁把它畫成式子：同一個 Q，一次查提示詞、一次查參考照（參考照先用影像編碼器變成 4 個 token），兩支 ΔE 相加。SD1.5 原本的 W_K、W_V 不動，只有新的那一組是訓練過的。
+L15 A3 調的 scale 0.3／0.6／0.9 就是乘在第二支 ΔE 上的倍數；scale ＝ 0 等於沒裝。
 -->
 
 ---
 
-<div class="eyebrow">04 · 延伸 · 只認名字</div>
+<div class="eyebrow">05 · Measure（量測）</div>
 
-# 注意力還有三個延伸：遮罩、多頭、n² 成本（只認名字）
+# 真實模型在看哪裡？（剛才的例子是編的）
 
-<div class="grid grid-cols-3 gap-4 mt-3" style="font-size:18px">
-<div class="node"><strong>遮罩（masking）</strong><small>GPT 寫字時，後面的字還沒出現，所以後面的字不能影響前面的字：softmax 前把那些格子設成 −∞。L18 再講</small></div>
-<div class="node"><strong>多頭（multi-head）</strong><small>同時跑很多組 Q、K、V，每一組學一種「上下文怎麼改意思」（例：形容詞改名詞、代名詞指誰）。L18 再講</small></div>
-<div class="node node--warm"><strong>成本是 n²</strong><small>注意力圖樣是 n × n 的方格，字數加倍，格子變 4 倍：這就是 context window 很貴的原因</small></div>
-</div>
-
-<div class="takeaway mt-4">注意力＝ Q、K、V 三個矩陣＋一張權重方格。其餘都是這個基本款的變化。</div>
-
-<div class="src">內容對應 3Blue1Brown〈Visualizing Attention〉的後半段（masking、multi-head、n² 的 context 成本）</div>
-
-<!--
-○ 選修（2 分）：只讓學員聽過名字，不展開。「n² 是 context window 昂貴的原因」可以呼應今天前半段的成本計算：token 越多，錢越多，算得越慢。
--->
-
----
-
-<div class="eyebrow">04 · 延伸 · 只認名字</div>
-
-# LSTM、GRU：幫 RNN 加上「閘門」
-
-<div class="grid grid-cols-2 gap-6 mt-4" style="font-size:19px">
-<div class="node"><strong>LSTM（長短期記憶）、GRU（閘門循環單元）</strong><small>在 RNN 的小筆記本上加幾個「閘門」：決定哪些舊筆記要擦、哪些新內容要寫進去。比 RNN 記得久</small></div>
-<div class="node node--warm"><strong>還是同一個瓶頸</strong><small>仍然一個字等一個字算；仍然只有一本固定大小的筆記本。注意力和 Transformer 讓它們在 LLM 裡退場</small></div>
-</div>
-
-<div class="takeaway mt-4">看到 LSTM、GRU：知道是「加了閘門的 RNN」就夠了。</div>
-
-<div class="src">官方課程地圖列有 LSTM／GRU；DL 課沒有教（curriculum-analysis）</div>
-
-<!--
-○ 選修（2 分）：只認名字，不講閘門公式。語音、感測器時間序列等小型任務仍然常用。
--->
-
----
-
-<div class="eyebrow">附錄 · 備用</div>
-
-# 注意力的由來：翻譯模型「回頭看」原句（選讀）
-
-<div class="mt-4" style="font-size:19px">
-
-- 2014 年 Bahdanau 等人：seq2seq 的解碼器每寫一個字，對編碼器的**每一個** h 算分數、softmax、加權相加
-- 它是「解碼器看編碼器」（跨序列）；今天手算的是「一句話裡的字互相看」（self-attention，自注意力）
-- 2017 年 *Attention Is All You Need*：乾脆拿掉 RNN，只留注意力 → Transformer（明天）
-
-</div>
-
-<div class="takeaway mt-4">從「RNN ＋ 注意力」到「只要注意力」：拿掉一個字等一個字的限制，才能用 GPU 平行算。</div>
-
-<div class="src">Bahdanau, Cho, Bengio, 2014（S5，待確認）；Vaswani et al., 2017（S6，待確認）</div>
-
-<!--
-△ 附錄（1 分）：學員問「注意力是誰發明的」時再講。
--->
-
----
-
-<div class="eyebrow">05 · Lab L5-1</div>
-
-# Lab 1／3：Specify
-
-<div style="font-size:17px" class="mt-1">
-
-**打開筆記本**：<code>lab17-tokens-attention.ipynb</code>（在 <code>materials/</code>）→ Open in Colab（<code>colab.research.google.com/github/LinTzuYu0925/GAI_tutorial/blob/day5-done/17-tokens-attention-bridge/materials/lab17-tokens-attention.ipynb</code>）；執行階段：**CPU 就可以**（Colab「執行階段 → 變更執行階段類型 → CPU」）；四個部分：token 與成本 → 自己寫 BPE → 嵌入與詞袋 → 注意力
-
-<strong>【目標】</strong>估出每月成本；手寫注意力，再看真實模型在看哪裡<br>
-<strong>【輸入與輸出】</strong>40 張合成客服單（從課程 GitHub 下載）→ token 表、每月成本；Q <code>&#91;3,4&#93;</code>、K <code>&#91;3,4&#93;</code>、V <code>&#91;3,2&#93;</code> → 權重 <code>&#91;3,3&#93;</code>、輸出 <code>&#91;3,2&#93;</code><br>
-<strong>【限制】</strong>只用合成資料；不呼叫任何付費 API<br>
-<strong>【驗收】</strong>① 成本和你的手算一致　② 權重每一列加起來 ＝ 1　③ 「退貨」那一列 ＝ 練習答案
-
-</div>
-
-<div class="takeaway mt-3">兩個 TODO：<code>monthly_cost()</code> 的算式、<code>attention()</code> 的三行。</div>
-
-<!--
-★ Lab 開始（3 分）：這是橋接 lab，用三頁的簡化流程（和 L03 一樣）。第 3、4 部分會下載 Qwen2.5-0.5B（約 1 GB），CPU 執行階段也跑得動：講師本機 CPU 讀模型約 5 秒、熱力圖不到 1 秒。
--->
-
----
-
-<div class="eyebrow">05 · Lab L5-1</div>
-
-# Lab 2／3：Generate → Execute
-
-<PromptBox>
-這是 PyTorch 筆記本，請只填兩個 # TODO：<br>
-① monthly_cost()：每張輸入＝客服單 token，輸出＝REPLY_RATIO 倍；乘單價（每 100 萬 token），再乘 TICKETS_PER_DAY × DAYS<br>
-② attention()：scores ＝ Q @ K.T ÷ √d；weights ＝ 每一列 softmax；out ＝ weights @ V<br>
-不要改資料和其他格子。每一行加中文註解。
-</PromptBox>
-
-<div class="muted" style="font-size:15px">Agent 寫出來應該像這樣（對照用）：</div>
-
-```python
-scores = Q @ K.T / math.sqrt(d)          # 每個 query 和每個 key 的相似度
-weights = torch.softmax(scores, dim=-1)  # 每一列加起來 = 1
-out = weights @ V                        # 按權重混合 value
-```
-
-<div class="steps mt-1" style="font-size:16px">
-  <div><span class="num">1</span>預期輸出：<code>「退貨」那一列： {'螢幕': 0.23…, '破了': 0.38…, '退貨': 0.38…}</code></div>
-  <div><span class="num">2</span>沒有 Agent 額度：照上面三行填；卡住開 <code>-solution.ipynb</code></div>
-</div>
-
-<div class="node node--warm mt-1" style="font-size:16px"><strong>常見錯誤</strong><small><code>softmax(dim=0)</code>：變成每一「欄」加起來 ＝ 1，權重的意思就錯了。驗收 ② 會抓到</small></div>
-
-<!--
-★ 執行（16 分）：dim＝-1 是「沿著最後一個維度」，也就是每一列。學員最常寫成 dim=0，數字看起來也是 0～1 之間，但每一列加起來不是 1。
--->
-
----
-
-<div class="eyebrow">05 · Lab L5-1</div>
-
-# Lab 3／3：Audit：真實模型在看哪裡？
-
-<div class="grid grid-cols-[0.8fr_1.2fr] gap-5 mt-1 items-start">
+<div class="grid grid-cols-[0.85fr_1.15fr] gap-5 mt-1 items-start">
 <div>
 
-<img class="photo" src="/attention_heatmap.png" alt="Qwen2.5-0.5B 第 12 層的注意力熱力圖，只有左下三角形有顏色，大多集中在對角線附近" style="width:100%">
-<div class="shot-cap">第 12 層；每層有好幾組 Q、K、V（頭，明天細講），這裡取平均、拿掉第一欄。講師本機實跑；＊＝一個字的部分位元組</div>
+<img class="photo" src="/lab17-d1-heatmap.png" alt="Qwen2.5-0.5B 第 12 層的注意力熱力圖，只有左下三角形有顏色，大多集中在對角線附近" style="height:300px">
 
 </div>
 <div style="font-size:16px">
@@ -1068,37 +793,48 @@ out = weights @ V                        # 按權重混合 value
 
 | 看什麼 | 實際 |
 |---|---|
-| 只有左下三角有顏色？ | 是：每個字只看自己和**前面**的字（明天的 causal mask，因果遮罩） |
-| 第一個 token 拿多少？ | 平均 0.47：模型的「休息站」，先拿掉 |
+| 只有左下三角有顏色？ | 是：每個字只看自己和**前面**的字（第 21 頁的遮罩） |
+| 第一個 token 拿多少？ | 平均 0.47：模型的「休息站」，先拿掉再畫 |
 | 「換」最注意？ | 自己 0.26、只 0.16、可以 0.13 |
 
-<div class="steps mt-1" style="font-size:16px"><div><span class="num">1</span>延伸：<code>LAYER</code> 改成 2 或 20，只重跑那一格</div><div><span class="num">2</span>交付三行成本便條：tokenizer、每月成本＋查價日期、個資風險</div></div>
+<div class="node node--warm mt-2"><strong>第 18–22 頁的「耳機問形容詞」是編的</strong><small>真實的頭學到什麼，要像這樣量出來；而且每一層、每個頭都不一樣</small></div>
 
 </div>
 </div>
+
+<CellRef id="D1" kind="run">Qwen2.5-0.5B 讀一句客服單，畫第 12 層的注意力（所有頭平均，拿掉第一個 token）</CellRef>
 
 <div class="takeaway mt-1">熱力圖是線索，不是模型做決定的理由。</div>
 
 <!--
-★ 稽核（8 分）：誠實講結果：這一層大多看附近的字，「換」最注意「只」和「可以」：合理，但不是每一層、每個頭都這樣。可以請學員把 LAYER 改成 2 或 20 重跑那一格，比較看看（一次只改一件事）。
-注意力圖常被當成「模型的解釋」，但有研究指出它不一定反映模型做決定的原因（S8，待確認）：當線索看就好。
+★ Measure（5 分）：3Blue1Brown 5:44 也明講他的形容詞例子是編的。誠實講結果：這一層大多看附近的字，「換」最注意「只」和「可以」：合理，但不是每一層、每個頭都這樣。可以請學員把 LAYER 改成 2 或 20 重跑 D1，比較看看（一次只改一件事）。
+注意力圖常被當成「模型的解釋」，但有研究指出它不一定反映模型做決定的原因（S8，待確認）：當線索看就好。學員跟做：D1 跑不到 1 分。
 -->
 
 ---
 
-<div class="eyebrow">06 · 風險（Risk）</div>
+<div class="eyebrow">06 · 遷移練習</div>
 
-# 風險：真實客服單有個資，不能直接貼到免費 API
+# 遷移練習：行銷部的單
 
-<div class="grid grid-cols-2 gap-6 mt-3" style="font-size:18px">
-<div class="node node--warm"><strong>客服單裡常有</strong><small>姓名、電話、地址、訂單編號、信用卡末四碼。依個資法，蒐集、處理、利用個資都要有特定目的（細節由法務確認）；免費方案的服務條款可能允許廠商把輸入拿去改進模型</small></div>
-<div class="node node--primary"><strong>今天的做法</strong><small>只用合成資料；正式上線前先去識別化（遮掉個資），並讀清楚服務條款與資料存放地區（L19）</small></div>
+<div class="ticket mt-2">
+  <div class="ticket-head">【需求單 #L17-T】部門：行銷部<span>公司：曜嶼電子 <span class="fiction" style="color:#fff;border-color:#fff">虛構</span></span></div>
+  <dl>
+    <dt>問題</dt><dd>每週把 30 份、每份約 5,000 字的產品說明書丟給 LLM 摘要，要花多少？為什麼長文件比較慢？</dd>
+  </dl>
 </div>
 
-<div class="takeaway mt-4">算成本用合成資料就夠了：token 數只跟長度、語言和 tokenizer 有關，不需要真的個資。</div>
+<div class="grid grid-cols-3 gap-3 mt-3" style="font-size:16px">
+<div class="node"><strong>1　數 token</strong><small>用 A1 的「每個 token 幾個字」估一份說明書幾個 token</small></div>
+<div class="node"><strong>2　算錢</strong><small>同一條成本算式：每週份數 ×（輸入 ＋ 摘要輸出）× 單價</small></div>
+<div class="node"><strong>3　說明慢在哪</strong><small>用 C4：一份說明書的方格，是一張客服單的幾倍？</small></div>
+</div>
+
+<div class="muted mt-3" style="font-size:16px">不用訓練，也不用自己寫注意力：今天的兩個工具（token 成本、n²）就夠了。寫在筆記本最後的「交付」格。</div>
 
 <!--
-★ 風險（3 分）：法條細節由法務判斷，這裡只建立習慣：送出去之前先問「裡面有沒有個資」。L19 會把資料落地、服務條款、授權放進決策表。
+★ 遷移練習（4 分）：個人、不收回。參考答案：Qwen2.5 每個 token 約 1.25 字 → 一份約 4,000 token；C4：4,000 個 token 的方格是一張客服單的約 3 萬倍；所以實務上會切段（chunk）分批摘要。成本照算式代入學員查到的單價。
+「遷移」在這裡是「把今天的方法用到新的單」，不是遷移學習。
 -->
 
 ---
@@ -1111,18 +847,18 @@ out = weights @ V                        # 按權重混合 value
   <span class="chip">token 數 × 單價</span><span class="arrow">→</span>
   <span class="chip">BPE：常見的合併</span><span class="arrow">→</span>
   <span class="chip">嵌入：編號查表</span><span class="arrow">→</span>
-  <span class="chip">詞袋丟掉順序</span><span class="arrow">→</span>
-  <span class="chip">RNN：一本小筆記本</span><span class="arrow">→</span>
-  <span class="chip">seq2seq：一個向量</span><span class="arrow">→</span>
-  <span class="chip">注意力：每個字都回頭看</span>
+  <span class="chip">RNN、seq2seq：一個向量</span><span class="arrow">→</span>
+  <span class="chip">E′ ＝ E ＋ ΔE</span><span class="arrow">→</span>
+  <span class="chip">Q、K → 方格 → softmax、遮罩 → V</span><span class="arrow">→</span>
+  <span class="chip">cross：換 K、V 的來源</span>
 </div>
 
-<div class="takeaway mt-6">注意力 ＝ query 和每個 key 比 → ÷√d → softmax → 按權重混合 value。</div>
+<div class="takeaway mt-6">注意力 ＝ 每個字問（Q）、每個字答（K）、照「看多少」把每個字給的（V）加起來，變成 ΔE 加回自己。</div>
 
-<div class="muted mt-3" style="font-size:17px">明天的 GPT：把這一格疊很多層、開很多頭，再加上「不准偷看後面」的遮罩。</div>
+<div class="muted mt-3" style="font-size:17px">明天的 GPT：把這一格疊 24 層、每層開 14 個頭，再加上位置。</div>
 
 <!--
-★ 總整理（2 分）：請學員不看投影片，說出 Q、K、V 各是什麼（查詢、標籤、內容）。
+★ 總整理（2 分）：請學員不看投影片，說出 Q、K、V 各是什麼，以及 self 和 cross 差在哪裡。
 -->
 
 ---
@@ -1138,17 +874,17 @@ out = weights @ V                        # 按權重混合 value
 同一張繁中客服單，用不同 tokenizer 算出的 token 數不同，主要原因是？
 </Mcq>
 
-<Mcq id="quiz1.q2" :n="2" :answer="0"
-  :options="['取出表格中對應的那一列向量', '把編號除以詞彙表大小', '把編號轉成 one-hot 後輸出', '計算編號的雜湊值']"
-  :why="['', '除以詞彙表大小是正規化，不是嵌入。', 'one-hot 乘嵌入矩陣的結果等於查表，但嵌入層輸出的是那一列向量，不是 one-hot。', '雜湊沒有可學習的參數，嵌入向量是訓練出來的。']"
-  explain="嵌入層是一張「詞彙表大小 × d」的表，編號就是列號，直接取出那一列向量。">
-嵌入層（embedding）對一個 token 編號做的事是？
+<Mcq id="quiz1.q2" :n="2" :answer="2"
+  :options="['嵌入表裡「蘋果」有好幾列', '注意力把「蘋果」換成另一個字的向量', '注意力算出 ΔE 加到「蘋果」上，ΔE 來自前面相關的字', '模型偷看了後面的字']"
+  :why="['嵌入表一個 token 只有一列；第 0 層 8 句完全一樣。', '不是換掉，是加上一個變化：E′ ＝ E ＋ ΔE。', '', '這類模型只看得到前面的字（第 17 頁：後面的字改了，「果」一個數字都沒變）。']"
+  explain="查表的 E 都一樣；注意力用前面的字算出 ΔE，加上去之後 E′ 才帶有這句話的意思。">
+同一個「蘋果」，到第 12 層時，手機品牌的句子和水果的句子分成兩群。原因是？
 </Mcq>
 
 <FillClear group="quiz1" corner />
 
 <!--
-★ 檢核 1／2（2 分）：學員自己點；點錯會出現「再想想」和該選項錯在哪，可再點一次。答案：1 B、2 A。
+★ 檢核 1／2（2 分）：學員自己點；點錯會出現「再想想」和該選項錯在哪，可再點一次。答案：1 B、2 C。
 -->
 
 ---
@@ -1158,30 +894,29 @@ out = weights @ V                        # 按權重混合 value
 # 隨堂檢核 2／2（iPAS 題型）：點選答案
 
 <Mcq id="quiz2.q3" :n="3" :answer="1"
-  :options="['詞彙表太小', '整句被壓成一個固定長度的向量', 'softmax 太慢', '不能用 GPU']"
-  :why="['詞彙表大小和 seq2seq 的瓶頸無關。', '', 'softmax 不是瓶頸。', 'RNN 能用 GPU，只是不能平行處理整句。']"
-  explain="編碼器把整句壓成一個固定長度的向量交給解碼器，句子越長越塞不下；注意力就是為了解這個瓶頸。">
-seq2seq（RNN 編碼器－解碼器）處理長句時的主要瓶頸是？
+  :options="['讓每一欄加起來等於 1', '後面的字不能影響前面的字：右上角設成 −∞，softmax 後變 0', '把分數太小的格子拿掉', '除以 √d 的另一種寫法']"
+  :why="['softmax 是每一列加起來等於 1，和遮罩無關。', '', '遮罩看的是位置（前後），不是分數大小。', '÷√d 是縮小分數範圍，和遮罩是兩件事。']"
+  explain="寫到某個字時，後面的字還不存在，所以方格右上三角形（後面的字）先設成 −∞，softmax 之後權重是 0。">
+注意力方格的「遮罩」在做什麼？
 </Mcq>
 
-<Mcq id="quiz2.q4" :n="4" :answer="2"
-  :options="['讓權重加起來等於 1', '減少參數量', '避免分數太大、softmax 只集中在一個字', '讓輸出變成正數']"
-  :why="['讓權重加總為 1 是 softmax 本身的作用，不是除以 √d。', '除以 √d 不改變參數量。', '', 'softmax 的輸出本來就是正數，和除以 √d 無關。']"
-  explain="d 大時內積變大，softmax 會幾乎只剩一個字有權重；除以 √d 把分數縮回合理範圍。">
-注意力分數除以 √d 的目的？
+<Mcq id="quiz2.q4" :n="4" :answer="3"
+  :options="['Q、K、V 都來自提示詞', 'Q 來自提示詞，K、V 來自圖', '公式和 self-attention 不同，不用 softmax', 'Q 來自圖的每一塊，K、V 來自提示詞；式子一樣']"
+  :why="['那樣圖就沒有去查文字了。', '方向反了：是圖去查文字，所以 Q 在圖這邊。', 'cross-attention 一樣是 softmax(QKᵀ ÷ √d) V，只換了 K、V 的來源。', '']"
+  explain="cross-attention 只換 K、V 從哪裡來：Stable Diffusion 裡，圖的每一塊當 query，去查提示詞的 key、value；IP-Adapter 再多查一次參考照。">
+Stable Diffusion 用 cross-attention 把提示詞加進圖裡。哪一個說法正確？
 </Mcq>
 
 <FillClear group="quiz2" corner />
 
 <!--
-★ 檢核 2／2（2 分）：學員自己點；點錯會出現「再想想」和該選項錯在哪，可再點一次。答案：3 B、4 C。
+★ 檢核 2／2（2 分）：答案：3 B、4 D。
 全部答案與理由：
-1 B：每個 tokenizer 的詞彙表來自自己的訓練資料，繁中常用字詞有沒有收進去，決定一句話被切成幾個 token。
-2 A：嵌入層是一張「詞彙表大小 × d」的表，編號就是列號，直接取出那一列向量。
-3 B：編碼器把整句壓成一個固定長度的向量交給解碼器，句子越長越塞不下；注意力就是為了解這個瓶頸。
-4 C：d 大時內積變大，softmax 會幾乎只剩一個字有權重；除以 √d 把分數縮回合理範圍。
+1 B：每個 tokenizer 的詞彙表來自自己的訓練資料。
+2 C：查表的 E 都一樣；注意力用前面的字算出 ΔE，加上去。
+3 B：後面的字還不存在，右上三角形設成 −∞，softmax 後權重 0。
+4 D：cross-attention 只換 K、V 的來源；圖的每一塊當 query。
 -->
-
 
 ---
 hostOnly: true
@@ -1195,10 +930,70 @@ hostOnly: true
 
 - 客服主管：不信任黑盒子，先懂它怎麼寫
 - 寫字 ＝ 預測下一個 token，一直重複（L02 的文字接龍）
-- 今天的注意力 → 多頭、遮罩、位置編碼 → Transformer 區塊 → 自己訓練一個迷你 GPT
+- 今天的注意力 → 多頭、殘差（E′ ＝ E ＋ ΔE）、位置編碼 → Transformer 區塊 → 自己訓練一個迷你 GPT
 
 </div>
 
 <!--
-★ 下一步（1 分）：預告。今天的 attention() 明天會直接用到。
+★ 下一步（1 分）：預告。今天的 attention() 和遮罩方格明天會直接用到。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 只認名字</div>
+
+# 多頭（multi-head）：同時問好幾個問題
+
+<div class="grid grid-cols-2 gap-6 mt-4" style="font-size:19px">
+<div class="node"><strong>一個頭 ＝ 一組 W_Q、W_K、W_V</strong><small>今天畫的一張方格，就是一個頭。每個頭問不同的問題（例：形容詞改名詞、代名詞指誰）</small></div>
+<div class="node node--primary"><strong>多頭：各算各的 ΔE，再加起來</strong><small>Qwen2.5-0.5B 每層 14 個頭（C4 讀出來的）；每個頭的方格各自產生一支 ΔE</small></div>
+</div>
+
+<div class="takeaway mt-4">多頭＝同一層並排好幾張方格；L18 會寫成程式。</div>
+
+<div class="src">3Blue1Brown〈Attention in transformers, step-by-step〉19:19 起（多頭）</div>
+
+<!--
+△ 附錄（0 分）：學員問到才講。L18 細講。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 只認名字</div>
+
+# LSTM、GRU：幫 RNN 加上「閘門」
+
+<div class="grid grid-cols-2 gap-6 mt-4" style="font-size:19px">
+<div class="node"><strong>LSTM（長短期記憶）、GRU（閘門循環單元）</strong><small>在 RNN 的小筆記本上加幾個「閘門」：決定哪些舊筆記要擦、哪些新內容要寫進去。比 RNN 記得久</small></div>
+<div class="node node--warm"><strong>還是同一個瓶頸</strong><small>仍然一個字等一個字算；仍然只有一本固定大小的筆記本。注意力和 Transformer 讓它們在 LLM 裡退場</small></div>
+</div>
+
+<div class="takeaway mt-4">看到 LSTM、GRU：知道是「加了閘門的 RNN」就夠了。</div>
+
+<div class="src">官方課程地圖列有 LSTM／GRU；DL 課沒有教（curriculum-analysis）</div>
+
+<!--
+△ 附錄（0 分）：只認名字，不講閘門公式。語音、感測器時間序列等小型任務仍然常用。
+-->
+
+---
+
+<div class="eyebrow">附錄 · 選讀</div>
+
+# 注意力的由來：翻譯模型「回頭看」原句
+
+<div class="mt-4" style="font-size:19px">
+
+- 2014 年 Bahdanau 等人：seq2seq 的解碼器每寫一個字，對編碼器的**每一個** h 算分數、softmax、加權相加
+- 它是「解碼器看編碼器」：今天第 28 頁的 cross-attention
+- 2017 年 *Attention Is All You Need*：乾脆拿掉 RNN，只留注意力 → Transformer（明天）
+
+</div>
+
+<div class="takeaway mt-4">從「RNN ＋ 注意力」到「只要注意力」：拿掉一個字等一個字的限制，才能用 GPU 平行算。</div>
+
+<div class="src">Bahdanau, Cho, Bengio, 2014（S5，待確認）；Vaswani et al., 2017（S6，待確認）</div>
+
+<!--
+△ 附錄（0 分）：學員問「注意力是誰發明的」時再講。
 -->

@@ -92,43 +92,41 @@ Lab L5-2 (`lab18-mini-gpt.ipynb`, ~60 min): character-level GPT on the course �
 
 ---
 
-## D5-3 · IT/Legal: 「雲端 API 還是自架模型？成本、個資法、延遲」 (K6, goal 9) → `19-api-vs-self-host`
+## D5-3 · IT/Legal: 「雜亂訊息變成一張表：雲端 API 還是自架？」 (K6, goal 9) → `19-api-vs-self-host`
+
+**Replanned 2026-12-09** (instructor): the task changed from ticket triage to **messy free text → a structured table**, so the class lab and the homework share one pipeline. The class lab is follow-along (I do / we do); the homework repeats the same steps on new data with less help (you do, §2.7.3). Self-hosting stays, on the same task, so the decision table compares like with like.
 
 ```
-【需求單 #D5-3】部門：資訊部／法務（虛構公司：曜嶼電子）
-問題：           客服單分類要用雲端 API 還是自架開放模型？
-現況痛點：       法務擔心個資外流；資訊部擔心成本與延遲
-成功指標（KPI）： 每 1,000 張的成本、延遲、品質評分；有效 JSON 比例
-可用資料：       合成繁中客服單
-限制與法規：     個資法、資料落地；免費方案提示可能被再利用；開放權重授權依大小不同
-為何現有工具不夠： D1-2 只做過一次呼叫，沒有比較與結構化輸出
-今天要用的工具：  Claude API（anthropic SDK）、transformers generate、4-bit（bitsandbytes）
+【需求單 #L19】部門：客服中心＋資訊部／法務（虛構公司：曜嶼電子）
+問題：           4 個通路（LINE、Email、官網表單、門市電話）的訂單訊息，要整理成一張表
+現況痛點：       寫法亂（上禮拜三、3.99k、壹仟貳佰玖拾、a-20455、門市名稱）；法務擔心個資外流；資訊部擔心成本
+成功指標（KPI）： 和標準答案表比的格子正確率、編造幾格、交給人工幾則；每 1,000 則的成本
+可用資料：       24 則合成訂單訊息＋標準答案表
+限制與法規：     個資先遮再送；免費額度的輸入可能被再利用；開放權重授權依大小不同
+今天要用的工具：  Gemini（google-genai）、regex、pandas、transformers generate、4-bit（bitsandbytes）
 ```
 
-Objectives: read an SDK call's anatomy and its token usage; request JSON in the prompt, parse with `json.loads`, retry on failure; generate with `transformers`; load in 4-bit and do the VRAM arithmetic; fill the open-vs-closed decision table.
+Objectives: mask PII locally with regex before anything leaves the machine; read one SDK call and turn `usage` into cost per 1,000; write the rules (`SYSTEM`) that define the table; batch 8 messages per call with ids; validate every row and route failures to a person; build a typed DataFrame and score it against our answer table (cell accuracy, made-up values, missed values); run the same pipeline self-hosted in fp16 and 4-bit; fill the decision table.
 
-| # | Title | Mark | Takeaway | Content / visual | Lab · cite |
-|---|---|---|---|---|---|
-| 1–3 | Cover · Ticket · Objectives | ★ | — | — | — |
-| 4 | Frame: the decision table | ★ | Cost, privacy, licence, latency, quality | Empty table filled by the end | D1-1 |
-| 5 | Try: SDK call anatomy | ★ | messages, system, max_tokens, usage | Code + reading | Vibe 11–12, D1-2 |
-| 6 | Token usage → cost per 1,000 tickets | ★ | Arithmetic from `usage` | Worked example | D5-1 |
-| 7 | JSON via prompt + json.loads + retry | ★ | Validate, don't trust | Code | — |
-| 8 | Practice: will this parse? | ★ | Predict which outputs break json.loads | FillIn | L5-3 |
-| 9 | Answer (hostOnly) | ★ | — | — | — |
-| 10 | transformers `generate` + chat templates | ★ | Same task, self-hosted | Code | D5-4 preview |
-| 11 | Quantisation = fewer bits per weight | ★ | 4-bit ≈ 0.5 byte/param | D1-4 arithmetic extended | D1-4, DL pp.67–72 |
-| 12 | Practice: VRAM at fp16 vs 4-bit | ★ | 7B fits after all | FillIn | D1-4 practice |
-| 13 | Answer (hostOnly) | ★ | — | — | — |
-| 14 | Ollama/GGUF on a laptop; TTFT | ○ | Instructor demo | — | — |
-| 15 | NF4, GPTQ, AWQ | △ | Named | — | — |
-| 16 | Deferred to the Agent module | ★ | Streaming, schema-enforced output, tool calling | Hand-off box | roadmap §13 |
-| 17–23 | Lab L5-3 pages 1–7 | ★ | Same triage three ways | `lab19-triage.ipynb` | L5-3 |
-| 24 | Ship: triage assistant (Day 5 ship) | ★ | Gradio | Screenshot placeholder | — |
-| 25 | Risk: residency, prompt reuse, licence by size | ★ | — | Table | §9.2 |
-| 26–28 | Summary · 隨堂檢核 · 下一步 (hostOnly) | ★ | — | MCQ ×4 | — |
+| Block | Slides | Cells | Notes |
+|---|---|---|---|
+| Frame | 1–5: cover, ticket, objectives, goal picture (3 messages → 3 rows), decision table | — | |
+| Find | 6–7: ask AI first; check price, free-tier data use, licence, T4 fit | S1 | Gemini 3.5 Flash-Lite + Qwen2.5-1.5B-Instruct (Apache-2.0; 3B is "other") |
+| Try | 8–11: look at the data; mask PII; one SDK call; usage → cost | A1, A2 (todo), A3, B1, B2 (todo) | B1 uses a weak prompt on purpose: the model invents fields and asks for the customer's phone |
+| Open | 12–17: rules; per-row validation; practice + answer (hostOnly); batching; the table | B3 (read), B4 (todo), B5, B6, B7 (todo) | |
+| Measure | 18–20: compare with our answer table (red cells); practice "why is this cell red?" (PickIn) + answer | B8 | Scoring code is ours; students only read the red cells |
+| Self-host | 21–25: chat template + generate; quantisation; 7B-on-T4 practice + answer; fp16 vs 4-bit | C1, C2, C3 | |
+| Decide, ship | 26–27: decision table with numbers; Gradio (one message → one row) | D1, D2 | |
+| Extend, hand-off, risk | 28 Ollama ○; 29 deferred to the Agent module; 30 risk | — | |
+| Close | 31 solution card; 32 transfer drill (= homework ticket); 33 summary; 34–35 quiz ×4 (Mcq) | — | |
+| Homework | 36 overview; 37/39/41 homework 1–3; 38/40/42 answers (hostOnly, L20 opening) | — | |
+| Appendix | 43 NF4/GPTQ/AWQ △; 44 next (hostOnly) | — | |
 
-Lab L5-3 (`lab19-triage.ipynb`, ~60 min): cloud API (skips without a key), HF fp16, 4-bit; rubric score, latency, cost per 1,000; valid-JSON rate.
+Lab L5-3 (`lab19-order-table.ipynb`, T4, ~60 min of follow-along): its solution ships to students as the reference (`site.config.json` lists only that solution).
+
+Homework (`lab19b-repair-table.ipynb`, CPU, Gemini only): 40 repair-intake notes from the 維修中心 → serial, product, issue, purchase_date, warranty (12 months), city. The new parts are masking email and street addresses (keeping the county or city), writing `SYSTEM` and `CHECKS` for the new columns, and date arithmetic for the warranty. Its solution is not shipped.
+
+Data for both comes from `materials/src/make_data.py` (seeded; fake phones in 000 blocks, example.com emails).
 
 ---
 

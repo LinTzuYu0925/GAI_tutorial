@@ -33,9 +33,9 @@ from datetime import date
 import pandas as pd
 print("python", platform.python_version(), "| pandas", pd.__version__)
 
-RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/main/19-api-vs-self-host/materials/data"
+RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/main/19-api-vs-self-host/materials/data_upload"
 def read_text(name):
-    local = os.environ.get("LAB_DATA_DIR") or ("data" if os.path.exists(os.path.join("data", name)) else None)
+    local = os.environ.get("LAB_DATA_DIR") or ("data_upload" if os.path.exists(os.path.join("data_upload", name)) else None)
     return open(os.path.join(local, name), encoding="utf-8").read() if local else \
         urllib.request.urlopen(f"{RAW}/{name}").read().decode("utf-8")
 

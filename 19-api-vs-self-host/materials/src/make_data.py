@@ -3,8 +3,10 @@
 Everything here is written by the course: no real customer, order, phone number or e-mail.
 Phone numbers use a 000 block (0912-000-341) and e-mails use example.com so they cannot reach anyone.
 
-Lab (lab19-order-table):      data/orders_messy.jsonl (24 messages) + data/orders_gold.csv (our answer table)
-Homework (lab19b-repair-table): data/repair_notes.jsonl (40 notes) + data/repair_gold.csv
+Lab (lab19-order-table):      data_upload/orders_messy.jsonl (24 messages) + data_upload/orders_gold.csv (our answer table)
+Homework (lab19b-repair-table): data_upload/repair_notes.jsonl (40 notes) + data_upload/repair_gold.csv
+  (data_upload/, not data/: the root .gitignore ignores every data/ folder, and lab and homework data must be in git
+   so Colab can download it from GitHub)
 
 The answer tables are typed by hand next to each message and checked by the asserts below
 (allowed values, date format, warranty = purchase date + 12 months is after the received date).
@@ -15,6 +17,7 @@ from datetime import date
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "data"
+OUT_UPLOAD = Path(__file__).resolve().parent.parent / "data_upload"
 
 CATALOG = ["AirMove 藍牙耳機", "NC700 降噪耳罩", "智慧手錶 S2", "20000mAh 行動電源",
            "65W 快充頭", "磁吸無線充電盤", "智慧檯燈 L1", "空氣清淨機 P3"]
@@ -230,12 +233,12 @@ def check_repairs():
             assert wty == ("是" if expiry > received else "否"), (rid, dt, wty)
 
 
-def write(name_jsonl, name_csv, rows, fields):
-    OUT.mkdir(exist_ok=True)
-    with open(OUT / name_jsonl, "w", encoding="utf-8", newline="\n") as f:
+def write(name_jsonl, name_csv, rows, fields, out=OUT):
+    out.mkdir(exist_ok=True)
+    with open(out / name_jsonl, "w", encoding="utf-8", newline="\n") as f:
         for r in rows:
             f.write(json.dumps({k: r[k] for k in ("id", "channel", "received", "text")}, ensure_ascii=False) + "\n")
-    with open(OUT / name_csv, "w", encoding="utf-8", newline="") as f:
+    with open(out / name_csv, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["id", "channel"] + fields)
         for r in rows:
@@ -250,5 +253,5 @@ if __name__ == "__main__":
               for i, c, r, t, g in ORDERS]
     repairs = [{"id": i, "channel": c, "received": RECEIVED_HW, "text": t, "gold": dict(zip(REPAIR_FIELDS, g))}
                for i, c, t, g in REPAIRS]
-    write("orders_messy.jsonl", "orders_gold.csv", orders, ORDER_FIELDS)
-    write("repair_notes.jsonl", "repair_gold.csv", repairs, REPAIR_FIELDS)
+    write("orders_messy.jsonl", "orders_gold.csv", orders, ORDER_FIELDS, OUT_UPLOAD)
+    write("repair_notes.jsonl", "repair_gold.csv", repairs, REPAIR_FIELDS, OUT_UPLOAD)

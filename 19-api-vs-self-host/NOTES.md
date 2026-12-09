@@ -10,8 +10,8 @@
 | `slides.md` | 投影片（44 頁，其中 7 頁 hostOnly） |
 | `teaching-plan.md` | 時間表、回家作業、課前清單 |
 | `materials/src/make_data.py` | 產生兩份合成資料和標準答案表（固定 seed） |
-| `materials/data/orders_messy.jsonl`、`orders_gold.csv` | 課堂：24 則訂單訊息＋標準答案表 |
-| `materials/data/repair_notes.jsonl`、`repair_gold.csv` | 作業：40 則送修登記＋標準答案表 |
+| `materials/data_upload/orders_messy.jsonl`、`orders_gold.csv` | 課堂：24 則訂單訊息＋標準答案表 |
+| `materials/data_upload/repair_notes.jsonl`、`repair_gold.csv` | 作業：40 則送修登記＋標準答案表（放 `data_upload/`：根目錄 `.gitignore` 擋掉所有 `data/`，作業資料要進 repo，Colab 才下載得到） |
 | `materials/src/lab19-order-table.py` | 課堂 lab 原始檔（跟做，有格子編號）；解答會發給學員 |
 | `materials/src/lab19b-repair-table.py` | 回家作業原始檔（CPU、只用 Gemini）；解答不發 |
 | `research/lab-runs.md`、`research/runs/` | 實跑紀錄與原始輸出 |

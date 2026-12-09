@@ -33,9 +33,9 @@ if device == "cuda":
     free, total = torch.cuda.mem_get_info()
     print("GPU:", torch.cuda.get_device_name(0), f"| 可用 VRAM {free/1e9:.1f} / {total/1e9:.1f} GB")
 
-RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/main/19-api-vs-self-host/materials/data"
+RAW = "https://raw.githubusercontent.com/LinTzuYu0925/GAI_tutorial/main/19-api-vs-self-host/materials/data_upload"
 def read_text(name):
-    local = os.environ.get("LAB_DATA_DIR") or ("data" if os.path.exists(os.path.join("data", name)) else None)  # 講師本機測試，或 zip／git 下載時筆記本旁的 data/；Colab 從網址下載
+    local = os.environ.get("LAB_DATA_DIR") or ("data_upload" if os.path.exists(os.path.join("data_upload", name)) else None)  # 講師本機測試，或 zip／git 下載時筆記本旁的 data_upload/；Colab 從網址下載
     return open(os.path.join(local, name), encoding="utf-8").read() if local else \
         urllib.request.urlopen(f"{RAW}/{name}").read().decode("utf-8")
 

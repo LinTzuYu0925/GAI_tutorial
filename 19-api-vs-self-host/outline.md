@@ -108,8 +108,8 @@
 
 | | 筆記本 | 資料與模型 | 執行階段 | 時間 | 備案 |
 |---|---|---|---|---|---|
-| L5-3（課堂跟做） | `materials/lab19-order-table.ipynb`（解答 `-solution.ipynb`，學員看得到） | 24 則合成訂單訊息（`data/orders_messy.jsonl`）＋標準答案表（`data/orders_gold.csv`）；`gemini-3.5-flash-lite`；`Qwen/Qwen2.5-1.5B-Instruct` fp16 與 4-bit | T4 | 跟做約 45 分（C2、C3 待 T4 實測） | 沒有金鑰：Part B 跳過，看講師數字；沒有 GPU：Part C 很慢，4-bit 跳過 |
-| 回家作業 | `materials/lab19b-repair-table.ipynb`（解答不放學員專區，L20 開場對答案） | 40 則合成送修登記（`data/repair_notes.jsonl`）＋標準答案表（`data/repair_gold.csv`）；只用 Gemini | CPU | 約 60 分 | 沒有金鑰無法做：請先在課堂設好 |
+| L5-3（課堂跟做） | `materials/lab19-order-table.ipynb`（解答 `-solution.ipynb`，學員看得到） | 24 則合成訂單訊息（`data_upload/orders_messy.jsonl`）＋標準答案表（`data_upload/orders_gold.csv`）；`gemini-3.5-flash-lite`；`Qwen/Qwen2.5-1.5B-Instruct` fp16 與 4-bit | T4 | 跟做約 45 分（C2、C3 待 T4 實測） | 沒有金鑰：Part B 跳過，看講師數字；沒有 GPU：Part C 很慢，4-bit 跳過 |
+| 回家作業 | `materials/lab19b-repair-table.ipynb`（解答不放學員專區，L20 開場對答案） | 40 則合成送修登記（`data_upload/repair_notes.jsonl`）＋標準答案表（`data_upload/repair_gold.csv`）；只用 Gemini | CPU | 約 60 分 | 沒有金鑰無法做：請先在課堂設好 |
 
 資料由 `materials/src/make_data.py` 產生（逐則手寫、附標準答案，assert 檢查清單值、日期、保固）。
 

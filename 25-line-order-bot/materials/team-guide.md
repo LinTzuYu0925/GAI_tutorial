@@ -1,7 +1,7 @@
 # 第 2 階段團隊指南：先定架構，再用 GitHub 分工
 
 > 4 個人各寫各的，最後一定合不起來。這份講三件事：**怎麼先把介面定好**、**怎麼用 GitHub 一起改同一份程式**、**伺服器和 score.py 在哪裡跑**。
-> 要做到什麼看 `phase2-requirements.md`；外面的介面看 `contract/`。
+> 要做到什麼看 `phase2-requirements.md`；從頭到尾一步一步怎麼做看 `phase2-guide.md`；外面的介面看 `contract/`。
 
 ## 1. Ports and adapters：核心不認識 LINE
 

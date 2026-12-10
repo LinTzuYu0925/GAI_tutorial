@@ -80,7 +80,7 @@
 | Contract | `materials/contract/`（types、bot_api、webhook.md、llm_cache、examples）、`check_contract.py` | 已完成 |
 | 評分 | `materials/score.py`（direct／webhook，模擬 LINE 聊天頁，`--cache`） | 已完成；webhook 模式用講師的參考伺服器測過 |
 | LINE 接頭雛形 | `materials/team-kit/server.py`、`bot.py`（假核心）、`server-guide.md` | 已完成：`--smoke` 7/7＋2/2；參考 bot 經過它 webhook 模式 92.9（和 direct 相同）；**還沒接過真的 LINE channel** |
-| 指南 | `phase1-guide.md`、`phase2-requirements.md`、`team-guide.md`；AI 協作紀錄表格在指南裡 | 已完成 |
+| 指南 | `phase1-guide.md`、`phase2-requirements.md`、`phase2-guide.md`、`team-guide.md`；AI 協作紀錄表格在指南裡 | 已完成 |
 | Colab 啟動筆記本、CI 範例 | `materials/team-kit/`（colab_launcher.ipynb、check.yml、ARCHITECTURE.md、.env.example） | 已寫好；啟動筆記本和 CI 待實跑 |
 
 ## 5. 常見誤解

@@ -19,7 +19,8 @@
     { "label": "Day 3", "decks": ["09-gan-upscaling", "10-cyclegan-line-b", "11-ddpm-from-scratch", "12-diffusion-anomaly"] },
     { "label": "Day 4", "decks": ["13-conditional-diffusion-cfg", "14-stable-diffusion-studio", "15-lora-brand", "16-bakeoff-memo"] },
     { "label": "Day 5", "decks": ["17-tokens-attention-bridge", "18-mini-gpt", "19-api-vs-self-host", "20-qlora-sft"] },
-    { "label": "Day 6", "decks": ["21-music-and-voice", "22-catalog-search", "23-ship-clinic", "24-demo-day"] }
+    { "label": "Day 6", "decks": ["21-music-and-voice", "22-catalog-search", "23-ship-clinic", "24-demo-day"] },
+    { "label": "挑戰", "decks": ["25-line-order-bot"] }
   ],
   "decks": {
     "_comment": "Set \"solution\": true on a deck to add its 解答 button and put the -solution.ipynb in its zip; a list of file names ships only those solutions. \"hidden\": true leaves a deck off the site.",

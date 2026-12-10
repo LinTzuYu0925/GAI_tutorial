@@ -1,10 +1,23 @@
 """LINE 接頭（adapter）雛形：照 contract/webhook.md 寫好的。只多用一個套件：python-dotenv。
 
-放在 repo 最上層（和 bot.py 同一層）。你們**不用改這個檔案**，只要：
+放在 repo 最上層（和 bot.py 同一層）。這是**半成品**，你們要把它補完：
+  已經寫好（不用動）：設定和金鑰、--test、HTTP 伺服器、/health、/table、驗簽章、
+                      每個群組一份 state、呼叫 bot.handle()。
+  要你們寫：只有說明、沒有程式的函式，照 contract/webhook.md 寫：
+    call_line     對 LINE 送 HTTP 請求（帶 Authorization: Bearer 金鑰），回傳結果
+    line_reply    用 reply API 送回覆：一次最多 5 則；X-Order-Bot-Kind 標頭（webhook.md 第 3 節）
+    line_name     查顯示名稱（群組成員 API 或個人資料 API）；查過就記在 names
+    line_content  下載語音、照片（{DATA}/v2/bot/message/{id}/content），存進 MEDIA，回傳路徑
+    get           從 Reply／OrderLine 拿欄位：dataclass 和 dict 都要能用
+    to_event      LINE 的訊息事件 → 契約的 Event（id、ts、user、type、text、file）
+    to_row        /table 要回傳 OrderLine 的欄位（contract/types.py）：現在寫的是錯的，要改
+  寫完的標準：server.py --test 開著，score.py --smoke 的「必過」全部 ✓。
+
+怎麼開：
   1. 填 LINE_CHANNEL_SECRET、LINE_CHANNEL_ACCESS_TOKEN：
      筆電 → 複製 .env.example 成 .env 再填；Colab → 放 Secrets（啟動器會幫你放進環境變數）
-  2. 接真的 LINE：     python -X utf8 server.py
-     給 score.py 測：  python -X utf8 server.py --test      （回覆改送到 score.py 的模擬 LINE）
+  2. 給 score.py 測：  python -X utf8 server.py --test      （回覆改送到 score.py 的模擬 LINE）
+     接真的 LINE：     python -X utf8 server.py
 
 它做的事：驗簽章 → 把 LINE 的訊息變成契約的 Event → 呼叫 bot.handle() → 把 Reply 用 LINE 的
 reply API 送回群組。點餐邏輯全部在 bot.py，這裡一行都沒有：這就是 ports and adapters。

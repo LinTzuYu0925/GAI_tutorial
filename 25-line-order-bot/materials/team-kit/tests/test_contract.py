@@ -1,6 +1,6 @@
 """契約測試：bot.py 有沒有照 contract 的規定（new_state／handle／export_table）。
 
-複製到你們 repo 的 tests/。CI（check.yml）每個 PR 都跑：python -m pytest -q tests
+複製到你們 repo 的 tests/。CI（check.yml）每次 push 到 dev 都跑：python -m pytest -q tests
 
 - 用 tools/contract/examples/example.jsonl 的 5 則訊息，只檢查「格式對不對」，不檢查點得對不對
   （點得對不對交給 score.py）。所以假的 bot.py 和你們真正的核心都要通過。

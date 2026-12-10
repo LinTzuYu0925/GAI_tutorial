@@ -2,7 +2,7 @@
 
 `score.py --mode webhook` 用這份規格，從外面測你們的 LINE 接頭（adapter）。真的 LINE 也走同一條路，所以**照 LINE 官方的格式做，不另外發明**。這份只多規定四件事：設定從 `.env` 讀、三個網址、回覆加一個 header、10 秒內回完。
 
-> **`team-kit/server.py` 已經照這份規格寫好了**（說明：`team-kit/server-guide.md`）：填兩個金鑰就能接 LINE，`python server.py --test` 給 score.py 測。下面是給想自己寫接頭、或想看懂它在做什麼的人。
+> **`team-kit/server.py` 是照這份規格寫的骨架**（說明：`team-kit/server-guide.md`）：伺服器、驗簽章、`/health`、`/table` 寫好了，和 LINE 說話的函式（回覆、下載、查名字、轉成 `Event`）要你們照下面第 3、4 節補完。補完後 `python server.py --test` 給 score.py 測。
 >
 > 寫好之後先跑 `python -X utf8 tools/score.py --smoke`：逐項檢查這份文件的規定，打 ✗ 的會說怎麼修（見 `team-guide.md` 第 2 節）。
 

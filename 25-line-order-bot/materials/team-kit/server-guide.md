@@ -1,17 +1,17 @@
 # LINE 接頭雛形：`server.py`＋`bot.py` 使用說明
 
-這兩個檔案幫你們把「接上 LINE」這一段先做好，你們可以專心寫點餐邏輯：
+這兩個檔案是「接上 LINE」這一段的骨架：
 
 | 檔案 | 是什麼 | 要不要改 |
 |---|---|---|
-| `server.py` | LINE 接頭（adapter）：驗簽章、把 LINE 訊息變成契約的 `Event`、呼叫 `bot.handle()`、把回覆送回群組、提供 `/health` 和 `/table` | **不用改** |
+| `server.py` | LINE 接頭（adapter）：驗簽章、把 LINE 訊息變成契約的 `Event`、呼叫 `bot.handle()`、把回覆送回群組、提供 `/health` 和 `/table` | **要補完**：伺服器、驗簽章、`/health`、`/table` 已經寫好；和 LINE 說話的函式（`call_line`、`line_reply`、`line_name`、`line_content`、`get`、`to_event`）只有說明，`to_row` 是錯的。照 `contract/webhook.md` 寫，寫完 `score.py --smoke` 必過全部 ✓ |
 | `bot.py` | 假的核心：每則訊息回「收到：…」，表是空的 | **要改**：換成你們真正的核心 |
 
 兩個都複製到 repo **最上層**（和 `tools/`、`.env` 同一層，見 `team-guide.md` 的 repo 結構）。`server.py` 只多用一個套件 **python-dotenv**（L19 用過的 `load_dotenv`）：已經寫在 `team-kit/requirements.txt`（和 `requirements-ci.txt`），一起複製到 repo 最上層；筆電上 `pip install -r requirements.txt`，Colab 啟動器會自己裝。
 
 ```
 order-bot/
-├─ server.py      ← 照抄
+├─ server.py      ← 複製過來，補完 LINE 的函式
 ├─ bot.py         ← 先照抄，之後換成你們的核心
 ├─ requirements.txt、requirements-ci.txt ← 照抄，之後加你們自己的套件
 ├─ tests/test_contract.py ← 照抄：bot.py 有沒有照契約（CI 會跑）
@@ -19,7 +19,7 @@ order-bot/
 └─ tools/         ← score.py、contract/、menu.json、phase2/
 ```
 
-**你們要填的只有兩個值**：`LINE_CHANNEL_SECRET`、`LINE_CHANNEL_ACCESS_TOKEN`。其他設定都有預設值。放哪裡和 L19 一樣有兩種方法：
+**要填的設定只有兩個值**：`LINE_CHANNEL_SECRET`、`LINE_CHANNEL_ACCESS_TOKEN`。其他設定都有預設值。放哪裡和 L19 一樣有兩種方法：
 
 | | 放哪裡 | 怎麼變成環境變數 |
 |---|---|---|
@@ -109,7 +109,7 @@ python -X utf8 tools/score.py --smoke                    # ① 接頭檢查：�
 python -X utf8 tools/score.py --phase 2 --mode webhook   # ② 整份開發集走一遍、打分數
 ```
 
-- ①：用這兩個檔案原封不動跑，應該是「必過 7/7、之後要過 2/2」。
+- ①：`server.py` 補完、配上假的 `bot.py`，應該是「必過 7/7、之後要過 2/2」。還沒補完的函式會讓對應的項目 ✗，正好告訴你們還差哪裡。
 - ②：跑的時候打開 `http://localhost:8765`，會看到模擬的 LINE 群組一則一則跑。跑完的報告在 `report.html`。假的 `bot.py` 只會回「收到」，所以分數接近 0，這是正常的。
 
 ### 同時開著真的 LINE，又想測？
@@ -139,14 +139,14 @@ handle(event, state)     # → (新的 state, [Reply, ...])
 export_table(state)      # → [OrderLine, ...]
 ```
 
-把 `bot.py` 裡這三個函式換成你們真正的核心，`server.py` 一行都不用動。換完照順序檢查：
+把 `bot.py` 裡這三個函式換成你們真正的核心，`server.py` 補完之後就不用再動。換完照順序檢查：
 
 1. `python -X utf8 tools/check_contract.py --phase 2 --bot bot.py`
 2. `python -X utf8 tools/score.py --phase 2 --bot bot.py`（direct）
 3. `server.py --test`＋`score.py --phase 2 --mode webhook`：分數要和第 2 步一樣
 4. 真的 LINE 群組手打幾則
 
-`server.py` 幫你們處理好的事（不用在 `bot.py` 再做）：
+`server.py` 負責的事（寫在 server.py，不用在 `bot.py` 再做）：
 
 - 每個群組一份 state（用 `groupId` 分開）
 - `Event.user` 是 LINE 上的顯示名稱（不是 userId）

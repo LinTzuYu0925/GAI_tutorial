@@ -16,9 +16,9 @@
 
 聽完第 2 階段說明，學員能夠：
 
-3. **說明**外面的介面（contract）和裡面的介面（各組自訂）的差別，並在第 0 週交出架構 PR。
+3. **說明**外面的介面（contract）和裡面的介面（各組自訂）的差別，並在第 0 週交出架構。
 4. **說明**每一層需求要解決的問題、要用哪一堂學過的工具。
-5. **說明**分組用 GitHub 的流程：issue → branch → PR + CI → review → merge。
+5. **說明**分組用 GitHub 的流程：issue → branch → 自己跑檢查 → merge 進 dev → CI；截止前 dev → main。
 
 ## 2. 概念地圖
 
@@ -31,7 +31,7 @@
 | 事件紀錄（event log） | 一則訊息一行 JSON，可以重播 | 同一份測驗大家都能重跑 | L17 JSONL | `{"id","ts","user","type","text"}` | 用 LINE 匯出的 .txt 就好（語音會不見） |
 | Contract（外面的介面） | 機器人和評分程式之間固定的函式和型別 | 每組做法不同，評分卻要一樣 | — | `handle(event, state)` | 每組自己定格式 |
 | Port／Adapter（裡面的介面） | 核心不認識 LINE 和模型，透過介面換零件 | 四個人分頭做還合得起來 | — | 雲端 NLU ↔ 自架 NLU | 先寫再說，最後再接 |
-| CI | 每個 PR 自動跑檢查和評分 | 改壞了馬上知道 | — | GitHub Actions | CI 要 GPU |
+| CI | 每次 push 到 dev 自動跑檢查和評分 | 改壞了馬上知道 | — | GitHub Actions | CI 要 GPU |
 | 簡體字率 | 回覆和表格裡簡體字的數量 | 小模型會飄簡體 | L19、L20 | 0 才合格 | 換提示詞就好 |
 
 ## 3. 投影片順序（草稿，約 31 頁）
@@ -57,16 +57,16 @@
 | 17 | 標準答案裡有什麼 | C · 資料 | final_orders、should_clarify、notes | ★ | 是 |
 | 18 | 外面的介面我們定、裡面的介面你們定 | C · 架構 | contract：Event → handle → Reply、export_table | ★ | 是 |
 | 19 | Ports and adapters：核心不認識 LINE | C · 架構 | 同一個 handle，接 LINE、接評分、接 Gradio | ★ | 是 |
-| 20 | 第 0 週：架構 PR 要交什麼 | C · 架構 | ARCHITECTURE.md、型別、介面、假零件、check_contract 通過、--smoke 必過 | ★ | 是 |
-| 21 | 第 0 週檢查點：LINE 接頭先通 | C · 架構 | team-kit 的 server.py 已寫好，只填兩個 LINE 金鑰；server.py --test＋score.py --smoke 逐項 ✓／✗（實跑節錄） | ★ | 是 |
+| 20 | 第 0 週：架構要交什麼 | C · 架構 | ARCHITECTURE.md、型別、介面、假零件、check_contract 通過、--smoke 必過 | ★ | 是 |
+| 21 | 第 0 週檢查點：LINE 接頭先通 | C · 架構 | team-kit 的 server.py 是骨架，補完 LINE 的函式、填兩個金鑰；server.py --test＋score.py --smoke 逐項 ✓／✗（實跑節錄） | ★ | 是 |
 | 22 | 需求 L1–L3：狀態、追問、對菜單、分帳 | C · 需求 | 各自用到哪一堂 | ★ | 是 |
-| 23 | 需求 L4、L6：語音、照片、不被訊息騙 | C · 需求 | 「先問 AI」找 ASR；聊天內容是資料不是指令 | ★ | 是 |
+| 23 | 需求 L4、L6：語音、照片、不被訊息騙 | C · 需求 | 「先問 AI」找 ASR；手寫照片用 VLM（必做）；聊天內容是資料不是指令 | ★ | 是 |
 | 24 | 需求 L5：用數字做決定 | C · 需求 | 正確率、編造 vs 漏掉、該問有沒有問、成本、延遲、個資 | ★ | 是 |
 | 25 | 需求 L7：自架，而且 0 個簡體字 | C · 需求 | 方法不限；提示：L20 的 QLoRA | ★ | 是 |
 | 26 | 伺服器放哪裡 | C · 部署 | Colab T4 + tunnel（預設）、筆電、免費主機、分離部署 | ★ | 是 |
 | 27 | score.py 在三個地方跑 | C · Measure | 筆電、Colab、GitHub Actions；模擬 LINE 聊天畫面 | ★ | 是 |
-| 28 | GitHub 分組流程 | C · 團隊 | issue → branch → PR + CI → review → merge；金鑰不進 git | ★ | 是 |
-| 29 | 角色分工與個人責任 | C · 團隊 | 每人負責一個模組、互相 review、自己的 AI 協作紀錄 | ★ | 是 |
+| 28 | GitHub 分組流程 | C · 團隊 | issue → branch → merge 進 dev → CI；截止前 dev → main；金鑰不進 git | ★ | 是 |
+| 29 | 角色分工與個人責任 | C · 團隊 | 每人負責一個模組、自己合併進 dev、自己的 AI 協作紀錄 | ★ | 是 |
 | 30 | 交什麼、怎麼評分、時程 | C · 評分 | 隱藏測驗、決策備忘、現場展示、個人項目 | ★ | 是 |
 | 31 | 講師備註：測試卡、時段、隱藏資料存放 | 講師 | | ★ | 否（hostOnly） |
 
@@ -81,7 +81,7 @@
 | 評分 | `materials/score.py`（direct／webhook，模擬 LINE 聊天頁，`--cache`） | 已完成；webhook 模式用講師的參考伺服器測過 |
 | LINE 接頭雛形 | `materials/team-kit/server.py`、`bot.py`（假核心）、`server-guide.md` | 已完成：`--smoke` 7/7＋2/2；參考 bot 經過它 webhook 模式 92.9（和 direct 相同）；**還沒接過真的 LINE channel** |
 | 指南 | `phase1-guide.md`、`phase2-requirements.md`、`team-guide.md`；AI 協作紀錄表格在指南裡 | 已完成 |
-| Colab 啟動筆記本、CI 範例 | `materials/team-kit/`（colab_launcher.ipynb、check.yml、ARCHITECTURE.md、PR 範本、.env.example） | 已寫好；啟動筆記本和 CI 待實跑 |
+| Colab 啟動筆記本、CI 範例 | `materials/team-kit/`（colab_launcher.ipynb、check.yml、ARCHITECTURE.md、.env.example） | 已寫好；啟動筆記本和 CI 待實跑 |
 
 ## 5. 常見誤解
 

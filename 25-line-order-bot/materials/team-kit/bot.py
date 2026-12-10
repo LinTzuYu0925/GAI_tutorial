@@ -1,7 +1,7 @@
 """假的核心（stub）：還沒有點餐邏輯，只會回「收到」。
 
 和 server.py 一起放在 repo 最上層，就能先把 LINE 接通、讓 `score.py --smoke` 全部 ✓。
-之後把這三個函式換成你們真正的核心；server.py 不用改。
+之後把這三個函式換成你們真正的核心；server.py 補完之後就不用為了 bot.py 再改。
 
 契約（contract/bot_api.py）：
     new_state()                    -> 一個群組的狀態（格式你們自己定）

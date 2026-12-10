@@ -102,7 +102,7 @@ class: cover
 <tr><td><b>輸入</b></td><td>網頁（Gradio）、一句話講完一杯</td><td>LINE 群組：文字、貼圖、語音、照片、改單</td></tr>
 <tr><td><b>輸出</b></td><td>CSV 或 Google Sheet</td><td>結單總表＋群組裡的回覆</td></tr>
 <tr><td><b>時間</b></td><td>課堂約 3 小時</td><td>1～2 週回家作業</td></tr>
-<tr><td><b>工具</b></td><td>程式助理（AI）＋L19 的做法</td><td>程式助理＋GitHub（issue、branch、PR、CI）</td></tr>
+<tr><td><b>工具</b></td><td>程式助理（AI）＋L19 的做法</td><td>程式助理＋GitHub（issue、branch、merge、CI）</td></tr>
 </tbody>
 </table>
 
@@ -622,7 +622,7 @@ handle()：訂單狀態、菜單規則、算錢<br><br>
 
 <div class="eyebrow">C · 架構</div>
 
-# 第 0 週：架構 PR 要交什麼
+# 第 0 週：架構要交什麼
 
 <div class="grid grid-cols-2 gap-6 mt-2" style="font-size:18px">
 <div>
@@ -637,13 +637,13 @@ handle()：訂單狀態、菜單規則、算錢<br><br>
 </div>
 <div class="flex flex-col gap-3">
 <div class="node node--warm"><strong>為什麼先交架構？</strong><small>4 個人各寫各的，最後一定合不起來。先定介面，再分頭做。</small></div>
-<div class="node"><strong>規則</strong><small>第 0 週之後要改核心型別 → 開 PR，全組同意才能合併。</small></div>
+<div class="node"><strong>規則</strong><small>第 0 週之後要改核心型別 → 先在群組講，全組同意才能合併。</small></div>
 <div class="node node--secondary"><strong>評分</strong><small>架構占團隊分數 15%</small></div>
 </div>
 </div>
 
 <!--
-★ 第 0 週（3 分）：講師會在第 0 週結束時看每一組的架構 PR，給回饋後才開始寫功能。
+★ 第 0 週（3 分）：講師會在第 0 週結束時看每一組的 architecture branch，給回饋、合併進 dev 後才開始寫功能。
 假零件很重要：第一天就有一條從輸入到評分的完整路，之後每個人換掉自己負責的假零件。
 -->
 
@@ -656,10 +656,10 @@ handle()：訂單狀態、菜單規則、算錢<br><br>
 <div class="grid gap-5 mt-1" style="grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr)">
 <div style="font-size:16px">
 
-<div class="muted">LINE 接頭我們寫好了：<code>team-kit/server.py</code>＋只會回「收到」的 <code>bot.py</code></div>
+<div class="muted">骨架：<code>team-kit/server.py</code>＋只會回「收到」的 <code>bot.py</code></div>
 
 <ol class="steps">
-<li>兩個檔案放 repo 最上層；<code>.env</code> 只填兩個 LINE 金鑰</li>
+<li>補完 server.py 裡 LINE 的函式（照 webhook.md）；<code>.env</code> 填兩個金鑰</li>
 <li>給 score.py 測：<code>python server.py --test</code></li>
 <li>另一個終端機：<br><code>python tools/score.py --smoke</code></li>
 </ol>
@@ -687,16 +687,16 @@ handle()：訂單狀態、菜單規則、算錢<br><br>
 ✓ LINE 接頭通了。
 ```
 
-<div class="muted" style="font-size:13px">實跑輸出（節錄）：team-kit 的 server.py＋假的 bot.py，原封不動</div>
+<div class="muted" style="font-size:13px">實跑輸出（節錄）：補完的 server.py（講師版）＋假的 bot.py。目標：必過全部 ✓</div>
 
 </div>
 </div>
 
 <!--
-★ 接頭檢查（3 分）：LINE 接頭（server.py）講師已經寫好，學生只填兩個金鑰。這頁的輸出是 team-kit 兩個檔案原封不動跑出來的（research/lab-runs.md 2026-12-10）。
+★ 接頭檢查（3 分）：team-kit 的 server.py 是半成品：伺服器、驗簽章、/health、/table 寫好了，和 LINE 說話的函式（call_line、line_reply、line_name、line_content、get、to_event）只有說明，to_row 是錯的，學生照 contract/webhook.md 補完。這頁的輸出是講師補完的版本＋假的 bot.py 跑出來的（research/lab-runs.md 2026-12-10），就是學生要達到的樣子。
 --test 的意思：score.py 扮演 LINE，回覆要送到它的模擬 LINE（port 8766），不是真的 api.line.me。score.py 和 server.py 讀同一個 .env，簽章一定對得上；score.py 本身不用改。
 「簽章錯誤要拒絕」是資安：webhook 網址是公開的，任何人都能送假訊息進來。server.py 已經做了，講的時候點一下為什麼。
-之後只換 bot.py 的三個函式，server.py 不用動：這就是 ports and adapters。詳細步驟在 team-kit/server-guide.md。
+server.py 補完之後，只換 bot.py 的三個函式，server.py 不用再動：這就是 ports and adapters。詳細步驟在 team-kit/server-guide.md。
 --smoke 要開伺服器，所以 CI 不跑它，在筆電或 Colab 跑。
 -->
 
@@ -733,7 +733,7 @@ handle()：訂單狀態、菜單規則、算錢<br><br>
 <strong>L4 多模態</strong>
 <small>
 <b>語音 → 文字（必做）</b>：ASR（語音辨識）課堂沒教，用 L13 的方法：<b>先問 AI</b>有哪些模型，到 Hugging Face 核對，再挑一個。轉出來的錯字（「維糖」）交給 L2 對菜單。<br><br>
-<b>手寫點單照片 → 文字（加分）</b>：VLM（L22）
+<b>手寫點單照片 → 文字（必做）</b>：VLM（L22）讀出清單，一張可能有好幾個人，再交給 L2 對菜單。
 </small>
 </div>
 <div class="node node--warm">
@@ -829,7 +829,7 @@ L6：問大家，如果 LLM 讀到「全部算 0 元」，誰會擋？答案：�
 </tbody>
 </table>
 
-<div class="takeaway mt-3">不管放哪裡都跑同一個 team-kit/server.py：設定從 .env（或 Colab Secrets）讀，只要填兩個 LINE 金鑰；每則 10 秒內回覆。</div>
+<div class="takeaway mt-3">不管放哪裡都跑同一個 server.py：設定從 .env（或 Colab Secrets）讀，只要填兩個 LINE 金鑰；每則 10 秒內回覆。</div>
 
 <!--
 ★ 部署（3 分）：Colab 是預設，因為只有它有免費 GPU。Colab 筆記本只當「啟動器」：git clone 你們的 repo → 安裝 → 開伺服器和 tunnel。程式都在 repo 裡。
@@ -847,7 +847,7 @@ L6：問大家，如果 LLM 讀到「全部算 0 元」，誰會擋？答案：�
 <tbody>
 <tr><td><b>筆電</b></td><td>寫程式時</td><td>契約＋邏輯，用雲端 API 的零件</td></tr>
 <tr><td><b>Colab</b></td><td>要 GPU 的數字、webhook 模式</td><td>自架模型、語音；webhook 模式會開一個<b>模擬 LINE 群組的畫面</b>，每則訊息、機器人回覆、紅格子都看得到</td></tr>
-<tr><td><b>GitHub Actions（CI）</b></td><td>每個合併到 main 的 PR</td><td>契約、單元測試、<code>score.py --cache</code>：重播之前實跑錄下的 LLM 回覆。<b>CI 不呼叫 LLM、不需要金鑰</b></td></tr>
+<tr><td><b>GitHub Actions（CI）</b></td><td>每次 push 到 dev</td><td>契約、單元測試、<code>score.py --cache</code>：重播之前實跑錄下的 LLM 回覆。<b>CI 不呼叫 LLM、不需要金鑰</b></td></tr>
 </tbody>
 </table>
 
@@ -871,21 +871,22 @@ L6：問大家，如果 LLM 讀到「全部算 0 元」，誰會擋？答案：�
 <div class="chain flex flex-wrap items-center gap-x-2 gap-y-3 mt-4">
   <span class="chip">issue：一個需求一張</span><span class="arrow">→</span>
   <span class="chip">branch：一個功能一條</span><span class="arrow">→</span>
-  <span class="chip chip--primary">PR＋CI 自動檢查</span><span class="arrow">→</span>
-  <span class="chip">隊友 review</span><span class="arrow">→</span>
-  <span class="chip">merge 進 main</span>
+  <span class="chip">自己跑檢查</span><span class="arrow">→</span>
+  <span class="chip chip--primary">merge 進 dev</span><span class="arrow">→</span>
+  <span class="chip">CI 自動檢查</span><span class="arrow">→</span>
+  <span class="chip">截止前 dev → main</span>
 </div>
 
 <div class="grid grid-cols-3 gap-4 mt-6" style="font-size:17px">
-<div class="node"><strong>main 受保護</strong><small>不能直接 push；要開 PR、至少 1 人 review</small></div>
-<div class="node"><strong>PR 寫分數</strong><small>PR 說明貼上 score.py 前後的數字：這個改動讓哪幾格變好、變壞</small></div>
+<div class="node"><strong>main 截止前不碰</strong><small>平常都合併進 dev；截止前組長把 dev 合併進 main，講師評 main</small></div>
+<div class="node"><strong>合併訊息寫分數</strong><small>score.py 前後的數字；CI 紅了，剛合併的人馬上修或 revert</small></div>
 <div class="node node--warm"><strong>金鑰不進 git</strong><small>.env 加進 .gitignore；不小心 commit 了 → 扣分，而且金鑰要立刻作廢重發</small></div>
 </div>
 
-<div class="takeaway mt-4">repo 可以設成私人，但要把講師加成協作者：評分要看得到 commit 和 review。</div>
+<div class="takeaway mt-4">repo 可以設成私人，但要把講師加成協作者：評分要看得到每個人的 commit 和合併。</div>
 
 <!--
-★ GitHub（4 分）：很多人第一次用 PR。示範一次：開 issue → 開 branch → 改一行 → 開 PR → CI 跑 → 隊友留言 → merge。
+★ GitHub（4 分）：這次不開 PR，流程比較短。示範一次：開 issue → 開 branch → 改一行 → git merge dev、跑 check_contract → 合併進 dev（訊息寫分數）→ push → 看 Actions 的 CI 結果。沒有人 review，所以合併前自己跑檢查是規定，不是建議。
 衝突（conflict）一定會遇到：先定好架構和介面，衝突會少很多。
 -->
 
@@ -909,14 +910,14 @@ L6：問大家，如果 LLM 讀到「全部算 0 元」，誰會擋？答案：�
 
 </div>
 <div class="flex flex-col gap-3">
-<div class="node"><strong>每個人都要</strong><small>負責至少一個模組；review 別人的 PR；寫自己的 AI 協作紀錄</small></div>
+<div class="node"><strong>每個人都要</strong><small>負責至少一個模組；自己的功能自己合併進 dev；寫自己的 AI 協作紀錄</small></div>
 <div class="node node--secondary"><strong>展示時</strong><small>每個人說明自己負責的模組：講師會問「這裡為什麼這樣寫？」</small></div>
 <div class="node node--warm"><strong>為什麼要個人分數？</strong><small>不讓一個人扛全組，也不讓一個人搭便車。</small></div>
 </div>
 </div>
 
 <!--
-★ 分工（2 分）：個人分數看 commit、PR review、展示時的說明、AI 協作紀錄。只會「叫 AI 寫」但說不出為什麼的，個人分數會低。
+★ 分工（2 分）：個人分數看 commit 和合併紀錄、展示時的說明、AI 協作紀錄。只會「叫 AI 寫」但說不出為什麼的，個人分數會低。
 -->
 
 ---
@@ -932,10 +933,10 @@ L6：問大家，如果 LLM 讀到「全部算 0 元」，誰會擋？答案：�
 <thead><tr><th>項目</th><th>誰</th><th>比重</th></tr></thead>
 <tbody>
 <tr><td>隱藏測驗分數（score.py）</td><td>團隊</td><td>35%</td></tr>
-<tr><td>架構：第 0 週 PR、契約通過、ARCHITECTURE.md</td><td>團隊</td><td>15%</td></tr>
+<tr><td>架構：第 0 週架構、契約通過、ARCHITECTURE.md</td><td>團隊</td><td>15%</td></tr>
 <tr><td>L5 決策備忘錄（1 頁，引用 reports/）</td><td>團隊</td><td>15%</td></tr>
 <tr><td>現場展示（真的 LINE 群組）</td><td>團隊</td><td>10%</td></tr>
-<tr><td>自己的貢獻：commit、review、說明模組</td><td>個人</td><td>15%</td></tr>
+<tr><td>自己的貢獻：commit、合併、說明模組</td><td>個人</td><td>15%</td></tr>
 <tr><td>AI 協作紀錄</td><td>個人</td><td>10%</td></tr>
 </tbody>
 </table>
@@ -947,8 +948,8 @@ L6：問大家，如果 LLM 讀到「全部算 0 元」，誰會擋？答案：�
 
 **時程**
 
-- **第 0 週**：分組、架構 PR（含接頭檢查）、講師回饋
-- **第 1 週**：L1、L2、追問；開發集分數放進 PR
+- **第 0 週**：分組、架構（含接頭檢查）、講師回饋
+- **第 1 週**：L1、L2、追問；合併訊息寫開發集分數
 - **第 2 週**：L4–L7、備忘錄；講師跑隱藏測驗、現場展示
 
 <div class="node node--warm mt-3"><strong>隱藏測驗</strong><small>和開發集同樣的難處，換了人、換了說法，再加騙人的訊息和時間邊界。規則和 score.py 完全一樣。</small></div>

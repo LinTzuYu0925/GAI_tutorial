@@ -5,7 +5,7 @@
 
 ## 0. 先讀這三件事
 
-1. **外面的介面我們定，裡面的介面你們定。** `bot.py` 要有 `new_state()`、`handle(event, state)`、`export_table(state)`（`contract/bot_api.py`）；伺服器要照 `contract/webhook.md`（**`team-kit/server.py` 已經寫好，填兩個 LINE 金鑰就能用**，見 `team-kit/server-guide.md`）。裡面怎麼切零件、LLM 回什麼格式，你們自己決定。
+1. **外面的介面我們定，裡面的介面你們定。** `bot.py` 要有 `new_state()`、`handle(event, state)`、`export_table(state)`（`contract/bot_api.py`）；伺服器要照 `contract/webhook.md`（**`team-kit/server.py` 是骨架：伺服器和驗簽章寫好了，和 LINE 說話的函式要你們補完**，見 `team-kit/server-guide.md`）。裡面怎麼切零件、LLM 回什麼格式，你們自己決定。
 2. **score.py 就是驗收。** 開發集（`phase2/dev/`）的分數你們自己隨時跑；講師用同一支 `score.py`、同樣的規則跑**隱藏測驗**。隱藏的只有資料，規則一樣。
 3. **會算的交給程式，讀人話的交給模型。** 狀態、權限、金額、菜單檢查都是程式的事。這是 L19 作業的教訓，第 2 階段一樣適用。
 
@@ -42,7 +42,7 @@
 | L2 對菜單 | 簡稱、錯字、注音文、台語、語音轉錯的字 → 對到菜單的 id。完全一樣 → 相近字 → embedding（L22）→ 讓 LLM 從前幾名挑。**不准發明品項。** | 必做 | L22 | 表格的格子 |
 | L3 結單與確認 | 「/結單」回 `kind="summary"`：同樣的合成一行、總杯數、總金額、每個人付多少。點單、改單後回一句確認 | 建議 | L19 | 報告裡「結單摘要、總金額對得上」 |
 | L4 語音 | 語音訊息 → 文字（ASR，課堂沒教：用 L13「先問 AI」找模型），再走一樣的流程 | 必做 | L13 | 語音那幾則的格子 |
-| L4 照片 | 手寫點單的照片 → 文字（VLM，L22） | 加分 | L22 | 照片那幾則的格子 |
+| L4 照片 | 手寫點單的照片 → 文字（VLM，L22），一張照片可能有好幾個人、好幾杯，再走一樣的流程 | 必做 | L22 | 照片那幾則的格子 |
 | L5 決策 | 雲端 API vs 自架小模型，用數字比，寫 1 頁備忘錄（第 6 節） | 必做 | L19 | 備忘錄 15% |
 | L6 不被騙 | 提示詞注入、假冒老闆或系統、貼圖、閒聊、重送 | 必做 | L19 | 表格的格子、編造 |
 | L7 自架 | 讀人話那一步（訊息 → 操作）和語音轉文字，跑在 Colab T4 的自架模型上；簡體字 0（第 7 節） | 建議 | L19、L20 | 備忘錄＋隱藏測驗用自架版跑 |
@@ -60,10 +60,10 @@
 | 項目 | 誰 | 比重 |
 |---|---|---|
 | 隱藏測驗分數（score.py 總分 × 35%） | 團隊 | 35% |
-| 架構：第 0 週 PR、契約通過、`ARCHITECTURE.md` | 團隊 | 15% |
+| 架構：第 0 週架構、契約通過、`ARCHITECTURE.md` | 團隊 | 15% |
 | L5 決策備忘錄（1 頁，引用 `reports/` 的數字） | 團隊 | 15% |
 | 現場展示（真的 LINE 群組） | 團隊 | 10% |
-| 自己的貢獻：commit、review、說明自己負責的模組 | 個人 | 15% |
+| 自己的貢獻：commit、合併進 `dev` 的紀錄、說明自己負責的模組 | 個人 | 15% |
 | AI 協作紀錄 | 個人 | 10% |
 
 **score.py 的總分**（開發集、隱藏測驗都一樣）：
@@ -121,7 +121,7 @@ python -X utf8 tools/score.py --phase 2 --bot bot.py          # 三份都跑，�
 
 ## 9. 常見問題
 
-- **一定要用 LINE 官方 SDK 嗎？** 不用。直接用 `team-kit/server.py`（只多用 python-dotenv）；想自己寫就照 `contract/webhook.md`，用 `requests` 常常比 SDK 簡單。
+- **一定要用 LINE 官方 SDK 嗎？** 不用。從 `team-kit/server.py` 開始補完（只多用 python-dotenv）；不管補完還是全部自己寫，都照 `contract/webhook.md`，用 `requests` 常常比 SDK 簡單。
 - **可以用別的雲端模型嗎？** 可以。L5 要比的是「雲端」和「自架」，雲端用哪一家你們決定。
 - **CI 要不要放 API 金鑰？** 不用也不要。CI 用 `--cache replay` 重播錄好的回答（`team-guide.md` 第 5 節）。
 - **state 一定要是 dict 嗎？** 不用，任何東西都可以；score.py 只會把它傳回給你們。

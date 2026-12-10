@@ -1,10 +1,10 @@
 # 複製到你們 repo 的 .github/workflows/check.yml
-# 每個要合併到 main 的 PR 自動跑：契約 → 單元測試 → score.py。
+# 每次 push 到 dev（和交作業時的 main）自動跑：契約 → 單元測試 → score.py。
 # 不呼叫任何模型、不需要金鑰：模型的回答用 --cache replay 重播 llm_cache.jsonl（team-guide.md 第 5 節）。
 name: check
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches: [dev, main]
 jobs:
   check:
     runs-on: ubuntu-latest

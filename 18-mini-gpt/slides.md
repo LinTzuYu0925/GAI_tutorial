@@ -58,7 +58,7 @@ class: cover
 </div>
 
 <!--
-★ 需求單（3 分）：今天的交付是「樣本表＋建議設定」，不是一個模型。主管要的是「看得懂、調得動」。語料是模板做的，沒有真實個資；模板裡故意留了一個錯，第 29 頁會用到。
+★ 需求單（3 分）：今天的交付是「樣本表＋建議設定」，不是一個模型。主管要的是「看得懂、調得動」。語料是模板做的，沒有真實個資；模板裡故意留了一個錯，第 30 頁會用到。
 -->
 
 ---
@@ -178,7 +178,7 @@ qwen.generate(**ids, max_new_tokens=40, do_sample=True, temperature=0.7, top_p=0
 
 <div class="grid grid-cols-3 gap-3 mt-2" style="font-size:16px">
 <div class="node"><strong>do_sample＝True</strong><small>照機率抽：每次不一樣（seed 固定就一樣）</small></div>
-<div class="node"><strong>temperature、top_p、top_k</strong><small>都在改那一排機率：第 22 頁打開</small></div>
+<div class="node"><strong>temperature、top_p、top_k</strong><small>都在改那一排機率：第 23 頁打開</small></div>
 <div class="node node--warm"><strong>注意：混進簡體字</strong><small>seed 0、2 寫出「那么」「听力问题」「蓝牙耳机」：小模型常見，L20 就是要修這個</small></div>
 </div>
 
@@ -186,7 +186,7 @@ qwen.generate(**ids, max_new_tokens=40, do_sample=True, temperature=0.7, top_p=0
 
 <!--
 ★ Try（4 分）：這就是業界的用法：不用自己寫迴圈，`generate()` 幫你跑「預測、抽一個、接上去」。三個 seed 三封不一樣；do_sample=False 永遠選第一名，每次都一樣。
-底線是模型自己寫的部分。誠實講：seed 0、2 混進了簡體字和大陸用語（實跑結果，沒有修改）；0.5B 的小模型很常見，L20 的需求單就是這個問題。另外 seed 0 把「耳機」誤會成耳朵：流暢 ≠ 正確（第 29 頁）。
+底線是模型自己寫的部分。誠實講：seed 0、2 混進了簡體字和大陸用語（實跑結果，沒有修改）；0.5B 的小模型很常見，L20 的需求單就是這個問題。另外 seed 0 把「耳機」誤會成耳朵：流暢 ≠ 正確（第 30 頁）。
 學員跟做：A2 跑 1 分。
 -->
 
@@ -281,60 +281,88 @@ class: manim-page
 
 <div class="eyebrow">02 · Open · 地圖第 2 塊 · MLP</div>
 
-# MLP：每個向量自己問一串問題
+# MLP：注意力搬來資訊後，每個向量自己問一串問題
 
-<svg viewBox="0 0 940 270" style="width:100%" aria-label="一個盒子裡由左到右：向量 E；乘上第一個矩陣，每一列是一個問題（是行動電源嗎？是耳機嗎？在問保固嗎？），得到 1.0、負 0.8、負 0.3；ReLU 把負的變 0，只留下 1.0；第二個矩陣的每一欄是一個方向，留下的那一欄是「20000mAh、不能托運」的方向；加起來得到 ΔE，再加回原本的 E；上方一條線把 E 繞過去接到加號">
+<svg viewBox="0 0 940 290" style="width:100%" aria-label="上排：例句「我買了一個行動電源，它很重」，正在處理「它」；注意力給「我」0.02、「買了一個」0.08、「行動電源」0.85，「很重」在後面被遮罩；所以 E′它 ＝ E它 ＋ 0.85 V行動電源 ＋ ⋯，「它」裡面有了行動電源的資訊。下排：MLP 只看這一支 E′：E′ 的每個元素都連到一個感知器，一個感知器問一個問題（是行動電源嗎？1.0；是耳機嗎？負 0.8；在問保固嗎？負 0.3），很多個感知器並排就是一層全連接；ReLU 把負的變 0；亮著的感知器連出去的權重是「20000mAh、不能托運」的方向，得到 ΔE；上方一條線把 E′ 繞過去，加回來">
   <defs><marker id="mlp-a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--primary)"/></marker></defs>
   <g style="font-size:16px">
-  <rect x="10" y="70" width="70" height="140" rx="8" fill="var(--soft-amber)" stroke="var(--warm-accent)"/>
-  <text x="22" y="132" fill="var(--text)">E</text><text x="16" y="156" style="font-size:13px" fill="var(--muted-text)">「行動電源」</text><text x="16" y="174" style="font-size:13px" fill="var(--muted-text)">那個位置</text>
+  <!-- 上排：注意力（第 8 頁）把別人的資訊搬進「它」 -->
+  <text x="10" y="18" style="font-size:15px;font-weight:700" fill="var(--warm-accent)">先：注意力（第 8 頁）＝開會，把別人的資訊加到自己身上</text>
+  <g style="font-size:13px" fill="var(--muted-text)" text-anchor="middle">
+    <text x="30" y="46">0.02</text><text x="98" y="46">0.08</text><text x="188" y="46" font-weight="700" fill="var(--warm-accent)">0.85</text><text x="249" y="46">0.01</text><text x="288" y="46">0.04</text><text x="340" y="46">遮罩</text>
+  </g>
+  <rect x="10" y="54" width="40" height="30" rx="5" fill="var(--warm-accent)" fill-opacity=".08" stroke="#b8b8b8"/>
+  <rect x="56" y="54" width="84" height="30" rx="5" fill="var(--warm-accent)" fill-opacity=".18" stroke="#b8b8b8"/>
+  <rect x="146" y="54" width="84" height="30" rx="5" fill="var(--warm-accent)" fill-opacity=".7" stroke="var(--warm-accent)" stroke-width="2"/>
+  <rect x="236" y="54" width="26" height="30" rx="5" fill="var(--warm-accent)" fill-opacity=".05" stroke="#b8b8b8"/>
+  <rect x="268" y="54" width="40" height="30" rx="5" fill="var(--warm-accent)" fill-opacity=".12" stroke="var(--primary)" stroke-width="3"/>
+  <rect x="314" y="54" width="52" height="30" rx="5" fill="#fff" stroke="#c8c8c8" stroke-dasharray="4 3"/>
+  <g text-anchor="middle">
+    <text x="30" y="75" fill="var(--text)">我</text><text x="98" y="75" fill="var(--text)">買了一個</text><text x="188" y="75" font-weight="700" fill="var(--text)">行動電源</text><text x="249" y="75" fill="var(--text)">，</text><text x="288" y="75" font-weight="700" fill="var(--primary)">它</text><text x="340" y="75" fill="#b0b0b0">很重</text>
+    <text x="288" y="102" style="font-size:13px" fill="var(--primary)">▲ 正在處理「它」</text>
+  </g>
+  <line x1="374" y1="69" x2="410" y2="69" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#mlp-a)"/>
+  <rect x="414" y="36" width="516" height="66" rx="8" fill="var(--soft-amber)" stroke="var(--warm-accent)"/>
+  <text x="428" y="60" style="font-size:19px" fill="var(--text)">E′<tspan baseline-shift="sub" style="font-size:13px">它</tspan> ＝ E<tspan baseline-shift="sub" style="font-size:13px">它</tspan> ＋ <tspan font-weight="700">0.85</tspan> V<tspan baseline-shift="sub" style="font-size:13px">行動電源</tspan> ＋ 0.08 V<tspan baseline-shift="sub" style="font-size:13px">買了一個</tspan> ＋ ⋯</text>
+  <text x="428" y="95" style="font-size:14px" fill="var(--muted-text)">「它」這支向量裡，現在有了「行動電源」的資訊</text>
+  <!-- 下排：MLP 只看這一支 E′ -->
+  <text x="10" y="128" style="font-size:15px;font-weight:700" fill="var(--secondary)">再：MLP＝回自己房間想（只看這一支，不再交流）</text>
+  <rect x="6" y="150" width="104" height="132" rx="8" fill="var(--soft-amber)" stroke="var(--warm-accent)"/>
+  <text x="16" y="200" fill="var(--text)">E′<tspan baseline-shift="sub" style="font-size:12px">它</tspan></text><text x="14" y="230" style="font-size:12px" fill="var(--muted-text)">已含</text><text x="10" y="248" style="font-size:12px" fill="var(--muted-text)">「行動電源」</text>
+  <circle cx="96" cy="176" r="4" fill="var(--warm-accent)"/><circle cx="96" cy="198" r="4" fill="var(--warm-accent)"/><circle cx="96" cy="220" r="4" fill="var(--warm-accent)"/><circle cx="96" cy="242" r="4" fill="var(--warm-accent)"/><circle cx="96" cy="264" r="4" fill="var(--warm-accent)"/>
   <g v-click>
-    <line x1="80" y1="140" x2="110" y2="140" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#mlp-a)"/>
-    <rect x="114" y="62" width="230" height="156" rx="8" fill="var(--surface)" stroke="#b8b8b8"/>
-    <text x="124" y="84" style="font-size:14px;font-weight:700" fill="var(--primary)">① 每一列＝一個問題（內積）</text>
-    <text x="124" y="114" fill="var(--text)">是「行動電源」嗎？</text><text x="300" y="114" fill="var(--text)">1.0</text>
-    <text x="124" y="144" fill="var(--text)">是「耳機」嗎？</text><text x="292" y="144" fill="var(--text)">−0.8</text>
-    <text x="124" y="174" fill="var(--text)">在問保固嗎？</text><text x="292" y="174" fill="var(--text)">−0.3</text>
-    <text x="124" y="204" style="font-size:13px" fill="var(--muted-text)">…… 共 4 倍寬（迷你 GPT 512 列）</text>
+    <rect x="118" y="150" width="242" height="132" rx="8" fill="var(--surface)" stroke="#b8b8b8"/>
+    <line x1="100" y1="176" x2="165" y2="192" stroke="var(--primary)" stroke-width="1.6"/><line x1="100" y1="198" x2="165" y2="192" stroke="var(--primary)" stroke-width="1.6"/><line x1="100" y1="220" x2="165" y2="192" stroke="var(--primary)" stroke-width="1.6"/><line x1="100" y1="242" x2="165" y2="192" stroke="var(--primary)" stroke-width="1.6"/><line x1="100" y1="264" x2="165" y2="192" stroke="var(--primary)" stroke-width="1.6"/><line x1="100" y1="176" x2="165" y2="222" stroke="#c4c4c4" stroke-width="1"/><line x1="100" y1="198" x2="165" y2="222" stroke="#c4c4c4" stroke-width="1"/><line x1="100" y1="220" x2="165" y2="222" stroke="#c4c4c4" stroke-width="1"/><line x1="100" y1="242" x2="165" y2="222" stroke="#c4c4c4" stroke-width="1"/><line x1="100" y1="264" x2="165" y2="222" stroke="#c4c4c4" stroke-width="1"/><line x1="100" y1="176" x2="165" y2="252" stroke="#c4c4c4" stroke-width="1"/><line x1="100" y1="198" x2="165" y2="252" stroke="#c4c4c4" stroke-width="1"/><line x1="100" y1="220" x2="165" y2="252" stroke="#c4c4c4" stroke-width="1"/><line x1="100" y1="242" x2="165" y2="252" stroke="#c4c4c4" stroke-width="1"/><line x1="100" y1="264" x2="165" y2="252" stroke="#c4c4c4" stroke-width="1"/>
+    <circle cx="176" cy="192" r="11" fill="#fff" stroke="var(--primary)" stroke-width="2.5"/><circle cx="176" cy="222" r="11" fill="#fff" stroke="var(--primary)" stroke-width="1.5"/><circle cx="176" cy="252" r="11" fill="#fff" stroke="var(--primary)" stroke-width="1.5"/>
+    <text x="128" y="168" style="font-size:14px;font-weight:700" fill="var(--primary)">① 一個感知器＝一個問題</text>
+    <text x="194" y="197" style="font-size:15px" fill="var(--text)">是行動電源嗎？</text><text x="322" y="197" font-weight="700" fill="var(--text)">1.0</text>
+    <text x="194" y="227" style="font-size:15px" fill="var(--text)">是耳機嗎？</text><text x="314" y="227" fill="var(--text)">−0.8</text>
+    <text x="194" y="257" style="font-size:15px" fill="var(--text)">在問保固嗎？</text><text x="314" y="257" fill="var(--text)">−0.3</text>
+    <text x="194" y="277" style="font-size:12px" fill="var(--muted-text)">…… 並排 512 個＝一層全連接</text>
   </g>
   <g v-click>
-    <line x1="344" y1="140" x2="374" y2="140" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#mlp-a)"/>
-    <rect x="378" y="62" width="150" height="156" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/>
-    <text x="388" y="84" style="font-size:14px;font-weight:700" fill="var(--primary)">② ReLU：只留「是」</text>
-    <text x="400" y="114" fill="var(--text)">1.0 → <tspan font-weight="700">1.0</tspan></text>
-    <text x="400" y="144" fill="var(--muted-text)">−0.8 → 0</text>
-    <text x="400" y="174" fill="var(--muted-text)">−0.3 → 0</text>
-    <text x="388" y="204" style="font-size:13px" fill="var(--muted-text)">留下來的＝「神經元」</text>
+    <line x1="360" y1="216" x2="388" y2="216" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#mlp-a)"/>
+    <rect x="392" y="150" width="150" height="132" rx="8" fill="var(--soft-blue)" stroke="var(--primary)"/>
+    <text x="402" y="172" style="font-size:14px;font-weight:700" fill="var(--primary)">② ReLU：只留「是」</text>
+    <text x="414" y="200" fill="var(--text)">1.0 → <tspan font-weight="700">1.0</tspan></text>
+    <text x="414" y="226" fill="var(--muted-text)">−0.8 → 0</text>
+    <text x="414" y="252" fill="var(--muted-text)">−0.3 → 0</text>
+    <text x="402" y="274" style="font-size:13px" fill="var(--muted-text)">亮著的神經元留下來</text>
   </g>
   <g v-click>
-    <line x1="528" y1="140" x2="558" y2="140" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#mlp-a)"/>
-    <rect x="562" y="62" width="230" height="156" rx="8" fill="var(--soft-teal)" stroke="var(--secondary)"/>
-    <text x="572" y="84" style="font-size:14px;font-weight:700" fill="var(--secondary)">③ 每個「是」加一個方向</text>
-    <text x="572" y="118" fill="var(--text)">1.0 × 那一欄</text>
-    <text x="572" y="146" fill="var(--text)">＝「20000mAh」</text>
-    <text x="572" y="172" fill="var(--text)">　＋「不能托運」的方向</text>
-    <text x="572" y="204" style="font-size:13px" fill="var(--muted-text)">＝ ΔE（MLP 給的）</text>
+    <line x1="542" y1="216" x2="570" y2="216" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#mlp-a)"/>
+    <rect x="574" y="150" width="220" height="132" rx="8" fill="var(--soft-teal)" stroke="var(--secondary)"/>
+    <text x="584" y="172" style="font-size:14px;font-weight:700" fill="var(--secondary)">③ 每個「是」加一個方向</text>
+    <text x="584" y="200" fill="var(--text)">1.0 × 它連出去的權重</text>
+    <text x="584" y="226" fill="var(--text)">＝「20000mAh」</text>
+    <text x="584" y="252" fill="var(--text)">　＋「不能托運」的方向</text>
+    <text x="584" y="274" style="font-size:13px" fill="var(--muted-text)">＝ ΔE（MLP 給的）</text>
   </g>
   <g v-click>
-    <line x1="792" y1="140" x2="842" y2="140" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#mlp-a)"/>
-    <circle cx="862" cy="140" r="18" fill="#fff" stroke="var(--primary)" stroke-width="2"/><text x="853" y="147" style="font-size:22px" fill="var(--primary)">＋</text>
-    <path d="M45,70 L45,30 L862,30 L862,118" fill="none" stroke="var(--warm-accent)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#mlp-a)"/>
-    <text x="380" y="22" style="font-size:14px" fill="var(--warm-accent)">④ 原本的 E 繞過去，加回來：E′ ＝ E ＋ ΔE</text>
-    <text x="830" y="190" fill="var(--text)">E′</text>
+    <line x1="794" y1="216" x2="842" y2="216" stroke="var(--primary)" stroke-width="2.5" marker-end="url(#mlp-a)"/>
+    <circle cx="862" cy="216" r="18" fill="#fff" stroke="var(--primary)" stroke-width="2"/><text x="853" y="223" style="font-size:22px" fill="var(--primary)">＋</text>
+    <path d="M51,150 L51,138 L862,138 L862,194" fill="none" stroke="var(--warm-accent)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#mlp-a)"/>
+    <text x="604" y="132" style="font-size:14px" fill="var(--warm-accent)">④ E′ 繞過去，加回來：E′ ＋ ΔE</text>
+    <text x="846" y="262" style="font-size:14px" fill="var(--text)">輸出</text>
   </g>
   </g>
 </svg>
 
-<div class="grid grid-cols-[1.2fr_1fr] gap-4 mt-1" style="font-size:16px">
-<div class="node node--warm"><strong>示意：例子是假設的</strong><small>真實的神經元很少只管一件事（附錄第 38 頁）。這組事實是語料裡真的有的：「行動電源容量 20000mAh，可以隨身帶上飛機，但不能托運」出現 366 次</small></div>
-<div class="node"><strong>這就是 DL 課的 MLP</strong><small>Linear → ReLU → Linear；每個位置各做各的，向量之間<b>不交流</b>（那是注意力的事）</small></div>
+<div class="grid grid-cols-2 gap-4" style="font-size:16px">
+<div class="node node--warm"><strong>注意力＝開會：決定「讀什麼」</strong><small>字和字交流，把別人的資訊加到自己身上</small></div>
+<div class="node node--secondary"><strong>MLP＝回房間想：決定「怎麼處理」</strong><small>只看自己這一支：Linear → ReLU → Linear</small></div>
 </div>
 
+<div class="src">示意：權重和問題都是假設的；真實的神經元很少只管一件事（附錄第 39 頁）。「行動電源容量 20000mAh，可以隨身帶上飛機，但不能托運」在語料裡真的出現 366 次。</div>
+
 <!--
-★ MLP（5 分）：照 3Blue1Brown DL 第 7 章（S16）6:07 起的講法，一次點一步：
-① 第一個矩陣每一列是一個「問題」：列和 E 做內積，對得上就是正的；② ReLU 把負的變 0，只留「是」，留下來的值叫神經元；③ 第二個矩陣每一欄是一個方向，每個「是」把它那一欄加進來；④ 加起來的就是 MLP 給的 ΔE，再加回原本的 E（上面那條繞過去的線）。
-3b1b 用「Michael Jordan → basketball」；我們換成語料裡真的有的「行動電源 → 20000mAh、不能托運」。強調「示意」：3b1b 也說真實的神經元很少這麼乾淨。第 29 頁會回來：模型寫出 2000mAh，就是這種事實「存了也會用錯」。
-常見誤解：「一個神經元＝一個事實」。
+★ MLP（6 分）：先分工，再機制。常見誤解：「MLP 把別的字的資訊加到自己身上」：不對，那是注意力做的。
+上排（不用點）：第 8 頁的注意力套在一句話上。「我買了一個行動電源，它很重。」模型處理到「它」時，E_它 本身不知道「它」指誰。注意力讓「它」看前面的字，給「行動電源」0.85，照權重把 V 加起來，E′_它 ＝ E_它 ＋ 0.85 V_行動電源 ＋ ⋯：「它」這支向量裡多了行動電源的資訊。「很重」在後面，遮罩擋住，看不到。比喻：開會，大家給意見，A 講一點、C 講很多，整理進我的筆記。
+下排，照 3Blue1Brown DL 第 7 章（S16）6:07 起的講法，一次點一步。比喻：回自己房間，拿會議紀錄出來分析、整理，但不再跟別人說話。
+① 一個感知器（DL 課的一個節點）＝一個問題：E′ 的每個元素都用一條線（一個權重）連到它，加權加總（內積），對得上就是正的。並排很多個感知器就是一層全連接（Dense／Linear）；寫成程式時，這些感知器的權重疊起來就是一個矩陣，每個感知器是一列。問一句：「如果沒有上一排的注意力，『它』會答『是行動電源』嗎？」答：不會，這個 1.0 是注意力搬進來的資訊才答得出來。
+② ReLU 把負的變 0，只留「是」，留下來的值叫神經元；③ 第二層：每個亮著的感知器連出去的那組權重是一個方向，乘上它的值加進來；④ 加起來的就是 MLP 給的 ΔE，再加回原本的 E′（上面那條繞過去的線）。
+一句話收：注意力決定「讀什麼」（像去翻資料、問別人），MLP 決定「怎麼處理」（拿到資料後自己想；也有人說注意力是 memory access、MLP 是 computation）。
+3b1b 用「Michael Jordan → basketball」；我們換成語料裡真的有的「行動電源 → 20000mAh、不能托運」。強調「示意」：權重、問題都是假設的，3b1b 也說真實的神經元很少這麼乾淨。第 30 頁會回來：模型寫出 2000mAh，就是這種事實「存了也會用錯」。
 -->
 
 ---
@@ -433,7 +461,7 @@ torch.cat([h(x) for h in self.heads], dim=-1)
 <div class="takeaway mt-1">多頭＝同一層並排好幾張方格，各自算一支 ΔE，接起來再混合；不是頭越多越好，總維度是固定的。</div>
 
 <!--
-★ 多頭（4 分）：兌現 L17 附錄第 36 頁的「L18 會寫成程式」。方格的點是示意。重點：總維度不變，頭多了，每個頭就變窄；所以「頭越多越好」是誤解。
+★ 多頭（4 分）：兌現 L17 附錄第 37 頁的「L18 會寫成程式」。方格的點是示意。重點：總維度不變，頭多了，每個頭就變窄；所以「頭越多越好」是誤解。
 -->
 
 ---
@@ -450,7 +478,7 @@ torch.cat([h(x) for h in self.heads], dim=-1)
 - 回想 L17 第 10 頁：只數字的詞袋分不出「先退款再寄回」和「先寄回再退款」
 - 注意力也一樣：**打亂字序，每個字拿到的 ΔE 不變**（分數只看 q、k 對不對得上）
 - 解法：每個位置加上一條**獨特的條紋**：和 **L11 的時間嵌入**同一個公式，「第幾步」換成「第幾個字」
-- Qwen 用的是 **RoPE**（旋轉位置編碼）：把位置「轉」進 q、k（附錄第 37 頁）
+- Qwen 用的是 **RoPE**（旋轉位置編碼）：把位置「轉」進 q、k（附錄第 38 頁）
 
 </div>
 <div>
@@ -565,7 +593,7 @@ hostOnly: true
 <div class="mt-3" style="font-size:18px">
 
 - 每一列和最後一支向量做**內積**：對得越上，分數越高（和 MLP 的「問題」同一招）
-- **logits**＝還沒變成機率的分數；溫度、top-k、top-p 都作用在這一排上（第 22 頁）
+- **logits**＝還沒變成機率的分數；溫度、top-k、top-p 都作用在這一排上（第 23 頁）
 - Qwen 的輸出矩陣和嵌入表**共用同一張**：`tie_word_embeddings = True`
 
 </div>
@@ -574,25 +602,7 @@ hostOnly: true
 
 <!--
 ★ 輸出層（4 分）：照 3Blue1Brown DL 第 5 章 20:22 的講法（S15）：最後一支向量乘上 unembedding 矩陣，變成一長串分數，每個分數旁邊是一個 token；softmax 變成機率。分數是 A1 的真實 logits。
-3b1b 也提到：訓練時每個位置的向量都拿來猜下一個字，比較有效率：這就是第 17 頁。
--->
-
----
-
-<div class="eyebrow">02 · Open · 三種用法</div>
-
-# BERT、T5、GPT：同一種區塊，三種接法
-
-<div class="grid grid-cols-3 gap-4 mt-3" style="font-size:17px">
-<div class="node"><strong>只有編碼器：BERT</strong><small>沒有遮罩，每個字都能看前後 → 擅長「讀懂」：分類、找關鍵字、做搜尋用的向量（L22）</small></div>
-<div class="node node--secondary"><strong>編碼器－解碼器：T5</strong><small>一邊讀完整句、一邊寫；寫的那一邊用 <b>cross-attention</b> 去查讀的那一邊（L17 第 28 頁）→ 翻譯、摘要</small></div>
-<div class="node node--primary"><strong>只有解碼器：GPT</strong><small>有遮罩，只看前面 → 擅長「接著寫」。今天的迷你 GPT、Qwen、Claude 都是這一種</small></div>
-</div>
-
-<div class="takeaway mt-4">差別只在「能不能看後面」和「有沒有兩段」；區塊本身都是同一種。</div>
-
-<!--
-★ 地圖（3 分）：看到新模型名字，先問：它是讀的（編碼器）、寫的（解碼器），還是兩段的？Whisper（語音轉文字）就是編碼器－解碼器。T5 的接法就是 L17 的 cross-attention：Q 來自寫的那邊，K、V 來自讀的那邊。
+3b1b 也提到：訓練時每個位置的向量都拿來猜下一個字，比較有效率：這就是第 16 頁。
 -->
 
 ---
@@ -625,8 +635,112 @@ class: manim-page
 <CellRef id="B2" kind="run"><code>get_batch()</code>：拿一批 64 句，印出輸入和答案</CellRef>
 
 <!--
-★ 64 道題（4 分）：L17 的遮罩只用一句帶過（放 L17 影片的遮罩段）。新的是：因為每一列只看前面，同一句話裡每個位置都可以當一道題，一次 forward 全部算完；3Blue1Brown 第 5 章也提到這是訓練有效率的原因。這也是為什麼訓練時一定要有遮罩（第 21 頁會看到拿掉的後果）。
+★ 64 道題（3 分）：L17 的遮罩只用一句帶過（放 L17 影片的遮罩段）。新的是：因為每一列只看前面，同一句話裡每個位置都可以當一道題，一次 forward 全部算完；3Blue1Brown 第 5 章也提到這是訓練有效率的原因。這也是為什麼訓練時一定要有遮罩（第 22 頁會看到拿掉的後果）。
+下一頁接著說：有遮罩的叫 Decoder，沒有遮罩的叫 Encoder。
 學員跟做：B2 跑不到 1 分。
+-->
+
+---
+
+<div class="eyebrow">03 · 怎麼學會的 · 編碼器與解碼器</div>
+
+# Encoder（編碼器）和 Decoder（解碼器）：只差一個遮罩
+
+<div class="grid grid-cols-2 gap-6 mt-2">
+<div class="flex gap-3 items-center">
+<svg viewBox="0 0 200 200" style="width:180px;flex:none" aria-label="編碼器的注意力方格：定、已、經、幫四個字，每一格都是綠色：每個字都看得到全部的字">
+  <g style="font-size:16px" text-anchor="middle" fill="var(--text)">
+    <text x="58" y="22">定</text><text x="98" y="22">已</text><text x="138" y="22">經</text><text x="178" y="22">幫</text>
+    <text x="18" y="62">定</text><text x="18" y="102">已</text><text x="18" y="142">經</text><text x="18" y="182">幫</text>
+  </g>
+  <g fill="var(--secondary)" fill-opacity=".55" stroke="#fff" stroke-width="3">
+    <rect x="38" y="36" width="40" height="40"/><rect x="78" y="36" width="40" height="40"/><rect x="118" y="36" width="40" height="40"/><rect x="158" y="36" width="40" height="40"/>
+    <rect x="38" y="76" width="40" height="40"/><rect x="78" y="76" width="40" height="40"/><rect x="118" y="76" width="40" height="40"/><rect x="158" y="76" width="40" height="40"/>
+    <rect x="38" y="116" width="40" height="40"/><rect x="78" y="116" width="40" height="40"/><rect x="118" y="116" width="40" height="40"/><rect x="158" y="116" width="40" height="40"/>
+    <rect x="38" y="156" width="40" height="40"/><rect x="78" y="156" width="40" height="40"/><rect x="118" y="156" width="40" height="40"/><rect x="158" y="156" width="40" height="40"/>
+  </g>
+</svg>
+<div class="node node--secondary" style="font-size:17px"><strong>Encoder：沒有遮罩</strong><small>每個字都看得到前後全部的字 → 比較容易<b>讀懂意思</b>（分類、搜尋）</small></div>
+</div>
+<div class="flex gap-3 items-center">
+<svg viewBox="0 0 200 200" style="width:180px;flex:none" aria-label="解碼器的注意力方格：定、已、經、幫四個字，只有左下三角形是藍色；右上三角形是灰色、打叉：每個字只看得到自己和前面的字">
+  <g style="font-size:16px" text-anchor="middle" fill="var(--text)">
+    <text x="58" y="22">定</text><text x="98" y="22">已</text><text x="138" y="22">經</text><text x="178" y="22">幫</text>
+    <text x="18" y="62">定</text><text x="18" y="102">已</text><text x="18" y="142">經</text><text x="18" y="182">幫</text>
+  </g>
+  <g fill="var(--primary)" fill-opacity=".55" stroke="#fff" stroke-width="3">
+    <rect x="38" y="36" width="40" height="40"/>
+    <rect x="38" y="76" width="40" height="40"/><rect x="78" y="76" width="40" height="40"/>
+    <rect x="38" y="116" width="40" height="40"/><rect x="78" y="116" width="40" height="40"/><rect x="118" y="116" width="40" height="40"/>
+    <rect x="38" y="156" width="40" height="40"/><rect x="78" y="156" width="40" height="40"/><rect x="118" y="156" width="40" height="40"/><rect x="158" y="156" width="40" height="40"/>
+  </g>
+  <g fill="#ececec" stroke="#fff" stroke-width="3">
+    <rect x="78" y="36" width="40" height="40"/><rect x="118" y="36" width="40" height="40"/><rect x="158" y="36" width="40" height="40"/>
+    <rect x="118" y="76" width="40" height="40"/><rect x="158" y="76" width="40" height="40"/>
+    <rect x="158" y="116" width="40" height="40"/>
+  </g>
+  <g style="font-size:16px" text-anchor="middle" fill="#a0a0a0">
+    <text x="98" y="62">×</text><text x="138" y="62">×</text><text x="178" y="62">×</text><text x="138" y="102">×</text><text x="178" y="102">×</text><text x="178" y="142">×</text>
+  </g>
+</svg>
+<div class="node node--primary" style="font-size:17px"><strong>Decoder：有遮罩</strong><small>每個字只看得到自己和前面，看不到後面 → 訓練時每個位置都在<b>猜下一個字</b>，學會「接著寫」</small></div>
+</div>
+</div>
+
+<div class="grid grid-cols-2 gap-6 mt-2" style="font-size:16px">
+<div class="muted">為什麼 Encoder 不拿來猜下一個字？答案就在眼前：看得到後面，等於偷看答案。</div>
+<div class="muted">上一頁的 64 道題能成立，就是因為 Decoder 有遮罩。</div>
+</div>
+
+<div class="takeaway mt-3">兩種都是同一個區塊（注意力＋MLP）；差別只在注意力有沒有遮罩。</div>
+
+<!--
+★ 編碼器與解碼器（3 分）：接上一頁的遮罩。左右兩張方格只差右上三角形：左邊每個字看得到全部（Encoder），右邊只看自己和前面（Decoder）。
+Encoder：前後文都看過，最容易讀懂「這句話在講什麼」：分類、找關鍵字、做搜尋用的向量。Decoder：看不到後面，所以每個位置都能當一道「猜下一個字」的題，學會的就是預測、接著寫。
+問一句：「如果 Encoder 也用猜下一個字來訓練，會發生什麼？」答：它看得到下一個字，直接抄，學不到東西（第 22 頁拿掉遮罩就是這個結果）。
+學員問 Encoder 怎麼訓練：BERT 用「挖空填字」：把幾個字蓋掉，叫它從前後文猜回來。注意：這裡的「蓋掉字」（[MASK]）和注意力的遮罩是兩件事。
+-->
+
+---
+
+<div class="eyebrow">03 · 怎麼學會的 · 三種接法</div>
+
+# BERT、T5、GPT：用 Encoder、Decoder 疊出來
+
+<div class="stacks mt-4">
+  <div class="nm">BERT</div>
+  <div class="row"><span class="b enc">Encoder</span><span class="ar">→</span><span class="b enc">Encoder</span><span class="ar">→</span><span class="b enc">Encoder</span><span class="ar">→</span><span class="b enc">Encoder</span></div>
+  <div class="use"><b>讀懂</b>：分類、找關鍵字、做搜尋用的向量（L22）</div>
+
+  <div class="nm">T5</div>
+  <div class="row"><span class="b enc">Encoder</span><span class="ar">→</span><span class="b enc">Encoder</span><span class="ar x">→<small>cross-attention</small></span><span class="b dec">Decoder</span><span class="ar">→</span><span class="b dec">Decoder</span></div>
+  <div class="use"><b>讀完整句再寫</b>：翻譯、摘要；Whisper（語音轉文字）也是</div>
+
+  <div class="nm">GPT</div>
+  <div class="row"><span class="b dec">Decoder</span><span class="ar">→</span><span class="b dec">Decoder</span><span class="ar">→</span><span class="b dec">Decoder</span><span class="ar">→</span><span class="b dec">Decoder</span></div>
+  <div class="use"><b>接著寫</b>：今天的迷你 GPT、Qwen、Claude 都是這一種</div>
+</div>
+
+<div class="src mt-3">示意：只畫 4 層。真實的層數：BERT-base 12 層、Qwen2.5-0.5B 24 層（A3 讀出）。T5 的 Decoder 用 cross-attention 去查 Encoder 讀完的結果（L17 第 28 頁）。</div>
+
+<div class="takeaway mt-2">看到新模型的名字，先問：它是 Encoder、Decoder，還是兩段都有？</div>
+
+<style>
+.stacks { display: grid; grid-template-columns: 70px auto 1fr; gap: 14px 16px; align-items: center; font-size: 17px; }
+.stacks .nm { font-size: 22px; font-weight: 700; color: var(--text); }
+.stacks .row { display: flex; align-items: center; gap: 6px; }
+.stacks .b { border-radius: 6px; padding: 6px 10px; font-weight: 700; font-size: 16px; }
+.stacks .enc { background: var(--soft-teal); border: 2px solid var(--secondary); color: var(--secondary); }
+.stacks .dec { background: var(--soft-blue); border: 2px solid var(--primary); color: var(--primary); }
+.stacks .ar { color: #9aa3b2; }
+.stacks .ar.x { display: flex; flex-direction: column; align-items: center; color: var(--warm-accent); line-height: 1; }
+.stacks .ar.x small { font-size: 12px; }
+.stacks .use { color: var(--muted-text); }
+</style>
+
+<!--
+★ 三種接法（2 分）：照上一頁的兩種積木，三種模型就是三種疊法。BERT 全是 Encoder：讀懂；GPT 全是 Decoder：接著寫；T5 前半讀、後半寫，中間用 L17 的 cross-attention 接起來：Q 來自寫的那邊，K、V 來自讀的那邊（所以不是單純接在後面）。
+看到新模型名字，先問這一句。Whisper（語音轉文字）就是 Encoder－Decoder。
 -->
 
 ---
@@ -658,7 +772,7 @@ class: manim-page
 
 <!--
 ★ loss（4 分）：MLE 用白話講就好：「找一組參數，讓訓練資料出現的機率最大」，取 −log 再平均就是 cross-entropy。不推導。
-誤解：loss 低＝聰明。我們的語料是模板，loss 才能低到 0.18；第 21 頁會看到 loss 更低、模型卻更爛的例子。
+誤解：loss 低＝聰明。我們的語料是模板，loss 才能低到 0.18；第 22 頁會看到 loss 更低、模型卻更爛的例子。
 -->
 
 ---
@@ -704,7 +818,7 @@ class: manim-page
 <div class="takeaway mt-1">寫字是一步一步學出來的：先學會常見的字，再學會詞，最後學會整句的模板。</div>
 
 <!--
-★ 講師權重（6 分）：先猜再跑。為什麼用講師的權重：訓練過程的快照沒有人公開（§2.7.5 理由 2），而且不用每個人花 13 分鐘訓練。想自己訓練：附錄第 39 頁的 D1（選修）。
+★ 講師權重（6 分）：先猜再跑。為什麼用講師的權重：訓練過程的快照沒有人公開（§2.7.5 理由 2），而且不用每個人花 13 分鐘訓練。想自己訓練：附錄第 40 頁的 D1（選修）。
 看表：第 0 步是亂碼（每個字機率差不多）；第 100 步已經會「您好，感謝……」這種最常見的片段；之後越來越像完整的模板句。
 學員跟做：B4 跑 1 分（下載 4 個約 1.8 MB 的權重檔）。
 -->
@@ -726,7 +840,7 @@ class: manim-page
 
 <!--
 ★ 從輸出回答（5 分）：答案：沒有遮罩時，每個位置都看得到「下一個字」（就是它的答案），所以訓練時只要學會「抄右邊那一格」，loss 就很低。真正寫字時，右邊還沒有字可以抄，它就不會了。
-這就是「遮罩讓模型變笨」的反面：遮罩讓考試公平。loss 低不等於會寫字：要看任務本身（第 24 頁的樣本表）。
+這就是「遮罩讓模型變笨」的反面：遮罩讓考試公平。loss 低不等於會寫字：要看任務本身（第 25 頁的樣本表）。
 學員跟做：B5 跑不到 1 分。
 -->
 
@@ -828,7 +942,7 @@ top-k、top-p 是兩把剪刀，把機率很低的尾巴剪掉，T 調高時能�
 
 - 有遮罩：舊的字**看不到**新的字 → 舊字的 K、V 永遠一樣
 - 所以存起來（**KV cache**），每多寫一個字只要算新的那一列
-- 代價：快取要放在記憶體裡，context 越長越大（附錄第 36 頁 GQA 就是在省它）
+- 代價：快取要放在記憶體裡，context 越長越大（附錄第 37 頁 GQA 就是在省它）
 
 </div>
 </div>
@@ -1016,7 +1130,7 @@ qwen.generate(**q_ids, max_new_tokens=100, do_sample=False, use_cache=True)
 
 <Mcq id="quiz1.q2" :n="2" :answer="0"
   :options="['T＝0.5 照抄率高，比較保守；T＝2.0 照抄率低，常寫出亂碼', 'T＝0.5 比較有創意', '溫度只影響速度', '兩個溫度寫出來一樣']"
-  :why="['', '相反：溫度低，機率更集中在第一名，比較保守。', '溫度改的是機率的形狀，不是速度。', '溫度改了機率，抽出來的字就不同（第 24 頁）。']"
+  :why="['', '相反：溫度低，機率更集中在第一名，比較保守。', '溫度改的是機率的形狀，不是速度。', '溫度改了機率，抽出來的字就不同（第 25 頁）。']"
   explain="溫度把同一排 logits 變尖（T 小）或變平（T 大）：T 小只敢寫最常見的字，照抄率高；T 大什麼字都可能被抽到。">
 同一個迷你 GPT，溫度 T＝0.5 和 T＝2.0 的差別，哪一個說法正確？
 </Mcq>

@@ -43,6 +43,7 @@
 | D6 | D6-2 | `22-catalog-search` | E-commerce: 繁中 photo search | K8 | L6-2 | Plan draft |
 | D6 | D6-3 | `23-ship-clinic` | Compliance: launch checklist + build | K9, K10 | L6-3 | Plan draft |
 | D6 | D6-4 | `24-demo-day` | CEO office: demo day | all | — | Plan draft |
+| Challenge (after D5-4) | — | `25-line-order-bot` | 福委會: 手搖飲團購 messages → order table (Phase 1 individual gate, web UI; Phase 2 teams of 4, live LINE bot, GitHub) | K6, K5, K7, K8, K10 | Starter kit + `score.py` | Design approved 2026-12-10; outline draft; menu pending ([brief](challenges/drink-order-bot.md)) |
 
 ## What "built" does not yet include (honest status)
 

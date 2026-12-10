@@ -18,3 +18,6 @@ exports/
 references/
 outputs/
 _site/
+
+# Instructor-only material (reference bots, hidden test sets): never commit (public repo)
+**/instructor/

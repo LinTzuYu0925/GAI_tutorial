@@ -237,7 +237,7 @@
 .task-meta { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 16.5px; line-height: 1.4; margin-top: 2px; }
 .task-meta b { color: var(--primary); white-space: nowrap; }
 .slidev-layout ol.steps { font-size: 16.5px; line-height: 1.4; margin: 4px 0 0; padding-left: 22px; }
-.slidev-layout ol.steps li { margin: 1px 0; }
+.slidev-layout ol.steps li { margin: 1px 0; font-size: inherit; line-height: inherit; }
 .slidev-layout table.fill td { font-size: 16px; padding: 4px 10px; vertical-align: middle; }
 .slidev-layout table.fill td.blank { height: 42px; background: #fff; }
 .slidev-layout table.fill td.blank { padding-top: 1px; padding-bottom: 1px; }

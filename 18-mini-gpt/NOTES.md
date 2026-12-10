@@ -7,7 +7,7 @@
 | 檔案 | 用途 |
 |---|---|
 | `outline.md` | 改版大綱（2026-12-09 講師核准） |
-| `slides.md` | 投影片（39 頁，其中 2 頁 hostOnly；36–39 附錄） |
+| `slides.md` | 投影片（40 頁，其中 2 頁 hostOnly；37–40 附錄） |
 | `teaching-plan.md` | 時間表 |
 | `materials/src/lab18-mini-gpt.py` | 筆記本原始檔（格子 S1、A1–A3、B1–B5、C1–C4、D1；寫格 B3、C1） |
 | `materials/src/train_checkpoints.py` | 講師訓練權重的腳本（模型程式和 B1 一樣） |
@@ -40,6 +40,7 @@
 | 2026-12-09 | 迷你 GPT 的 MLP 改用 ReLU（舊版 GELU），和第 9 頁的講法一致；輸出層改名 `unembed` |
 | 2026-12-09 | 遮罩 TODO（B3）放在載入權重（B4）之前：權重是有遮罩訓練的，先寫好遮罩才能載入 |
 | 2026-12-09 | 遷移練習：法務（不能有創意）＋行銷（越多樣越好）（講師） |
+| 2026-12-09 | BERT／T5／GPT 移到遮罩之後（講師）：16 遮罩（64 道題）→ 17 新頁 Encoder／Decoder（差一個遮罩）→ 18 BERT／T5／GPT 改成積木疊法；後面各頁 +1，頁碼引用、outline、teaching-plan、詞彙表同步 |
 
 ## 4. 本單元詞彙（中文統一）
 
@@ -54,11 +55,12 @@
 | positional encoding | 位置編碼 | 12 |
 | RoPE | 旋轉位置編碼 | 12 |
 | unembedding | 輸出矩陣 | 15 |
-| maximum likelihood | 最大概似 | 18 |
-| causal mask | 遮罩 | 19 |
-| temperature / top-k / top-p | 溫度／top-k／top-p | 22 |
-| KV cache | KV 快取 | 25 |
-| DiT | Diffusion Transformer | 28 |
-| hallucination | 幻覺 | 29 |
-| GQA | 分組查詢注意力 | 36 |
-| superposition | 疊加 | 38 |
+| encoder / decoder | 編碼器／解碼器 | 17 |
+| maximum likelihood | 最大概似 | 19 |
+| causal mask | 遮罩 | 20 |
+| temperature / top-k / top-p | 溫度／top-k／top-p | 23 |
+| KV cache | KV 快取 | 26 |
+| DiT | Diffusion Transformer | 29 |
+| hallucination | 幻覺 | 30 |
+| GQA | 分組查詢注意力 | 37 |
+| superposition | 疊加 | 39 |
